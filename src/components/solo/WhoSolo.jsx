@@ -136,7 +136,7 @@ export default function WhoSolo({ onBack }) {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <Lead color={COLOR}>{players.length ? "התור של" : "מוכנים?"}</Lead>
           <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>{name}</h2>
-          <div className="max-w-[34ch]"><Note>מחזיקים את הטלפון מול הפנים, והמסך פונה אל כל השאר. הם נותנים רמזים, ומישהו מהם לוחץ "נכון" או "לא הצליח/ה". אין שעון, ויש דמות אחת בכל תור.</Note></div>
+          <div className="max-w-[34ch]"><Note>המנחש/ת מחזיק/ה את הטלפון מול הפנים, והמסך פונה אל כל השאר. כולם רואים את הדמות חוץ ממנו/ה, ונותנים רמזים בלי להגיד את השם. אפשר לשאול שאלות שעונים עליהן כן או לא. כשמצליחים, מישהו אחר לוחץ "נכון".</Note></div>
         </div>
         <Btn full variant="primary" onClick={countdown}>מתחילים לספור</Btn>
       </SoloScreen>
