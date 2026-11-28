@@ -4,6 +4,7 @@ import { COLORS, GAME_DEFS } from "../../constants/theme";
 import { Btn, Avatar } from "../common/UIComponents";
 import PlayersPanel from "../common/PlayersPanel";
 import { RemoteNewGame } from "./NewGameViews";
+import CharacterPhoto from "../common/CharacterPhoto";
 
 /* Host remote: lets one phone press the host buttons (start the evening, pick a game, start a turn,
    "got it" / "skip", pause, next turn), so nobody has to walk up to the TV or use its remote.
@@ -119,6 +120,7 @@ function RemoteInner({ room, dispatch, onClose }) {
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <Trophy size={36} color={COLORS.amber} />
             <div className="font-black" style={{ color: COLORS.text }}>{screen === "whoami" && g.last ? `${turnPlayer.name} ${g.last.ok ? "ניחש/ה נכון" : "לא ניחש/ה"}. הדמות: ${g.last.word}` : `${turnPlayer.name} סיים/ה עם ${g.correct} נקודות`}</div>
+            {screen === "whoami" && g.last && <CharacterPhoto name={g.last.word} size="min(50vw, 28vh)" />}
             <Btn full variant="primary" onClick={() => dispatch({ type: "NEXT_TURN", game: screen })}><ArrowLeft size={18} /> תור הבא: {nextPlayer.name}</Btn>
           </div>
         )}

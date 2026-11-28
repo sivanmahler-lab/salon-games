@@ -9,6 +9,7 @@ import RemoteControl from "./RemoteControl";
 import { PlayerImposter, PlayerBoggle } from "./NewGameViews";
 import { LEXICON } from "../../data/lexicon";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
+import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { shareScores, cheer, buzz } from "../../utils/extras";
@@ -54,6 +55,7 @@ export function PlayerWhoAmI({ room, dispatch, myId }) {
         <Trophy size={36} color={COLORS.amber} />
         <div className="text-lg font-black" style={{ color: COLORS.text }}>{w.last ? (w.last.ok ? `${turnPlayer.name} ניחש/ה נכון!` : `${turnPlayer.name} לא ניחש/ה הפעם`) : "הסיבוב הזה הסתיים!"}</div>
         {w.last && <div className="text-base font-bold" style={{ color: COLORS.amber }}>הדמות הייתה: {w.last.word}</div>}
+        {w.last && <CharacterPhoto name={w.last.word} size="min(50vw, 28vh)" />}
         <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא...</p>
       </div>
     );

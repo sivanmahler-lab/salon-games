@@ -6,6 +6,7 @@ import { WHO } from "../../data/salonContent";
 import { parsePlayers, toggleCategory, whoPool, whoTurnName } from "../../game/whoLogic";
 import { useTimer, useWakeLock } from "../../utils/soloHelpers";
 import WhoRoom from "./WhoRoom";
+import CharacterPhoto from "../common/CharacterPhoto";
 import { Lead, Note, ScoreStrip, Section, SoloScreen, TextInput } from "./SoloUI";
 
 const COLOR = COLORS.purple;
@@ -177,6 +178,7 @@ export default function WhoSolo({ onBack }) {
         <Lead color={COLOR}>{name}</Lead>
         <h2 className="text-3xl font-black" style={{ color: ok ? COLORS.emerald : COLORS.coral, fontFamily: "Rubik, sans-serif" }}>{ok ? "ניחוש נכון!" : "לא הפעם"}</h2>
         <Note>{ok ? "נקודה אחת" : "בלי נקודה בתור הזה"}</Note>
+        {log[0] && <CharacterPhoto name={log[0].w} size="min(50vw, 28vh)" />}
       </div>
       <div className="mt-5 space-y-2">
         {log.map((x, i) => (
