@@ -13,6 +13,7 @@ import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import { LEXICON } from "../../data/lexicon";
 import { HostImposter, HostBoggle } from "./NewGameViews";
 import { TEAM_NAMES, teamTotals } from "../../game/aliasLogic";
+import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { saveNight, loadBoard, clearBoard, shareScores, cheer } from "../../utils/extras";
@@ -280,6 +281,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
                 : `${turnPlayer.name} סיים/ה עם ${g.correct} נקודות!`}
           </div>
           {gameKey === "whoami" && g.last && <div className="text-lg font-bold" style={{ color: COLORS.amber }}>הדמות הייתה: {g.last.word}</div>}
+          {gameKey === "whoami" && g.last && <CharacterPhoto name={g.last.word} />}
           {gameKey === "alias" && g.mode === "solo" && (
             <div className="flex flex-wrap justify-center gap-2 text-sm font-bold" style={{ color: COLORS.amber }}>
               {room.players.filter((p) => g.guessed?.[p.id]).map((p) => <span key={p.id}>{p.name} +{g.guessed[p.id]}</span>)}
