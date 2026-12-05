@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { GAME_DEFS } from "../constants/theme";
 import { shuffle, buildCharacters, buildShrinkRule, buildAliasDeck } from "../data/datasets";
-import { LEXICON } from "../data/lexicon";
+import { LEXICON } from "../data/lexiconStore";
 import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
 
 /* ----------------------------------------------------------------------------

@@ -7,7 +7,7 @@ import { Btn, GlassCard, Avatar, Logo, PartyCard } from "../common/UIComponents"
 import { Podium } from "./Podium";
 import RemoteControl from "./RemoteControl";
 import { PlayerImposter, PlayerBoggle } from "./NewGameViews";
-import { LEXICON } from "../../data/lexicon";
+import { LEXICON, loadLexicon } from "../../data/lexiconStore";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
@@ -377,6 +377,8 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
   const channelRef = useRef(null);
   const roomRef = useRef(null);
   roomRef.current = room;
+  const [, bump] = useState(0);
+  useEffect(() => { loadLexicon().then(() => bump((n) => n + 1)).catch(() => {}); }, []);
 
   useEffect(() => {
     let alive = true;
