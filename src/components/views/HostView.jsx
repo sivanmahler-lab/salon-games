@@ -10,7 +10,7 @@ import { Podium } from "./Podium";
 import PlayersPanel from "../common/PlayersPanel";
 import { notifyJoin } from "../../utils/notify";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
-import { LEXICON } from "../../data/lexicon";
+import { LEXICON, loadLexicon } from "../../data/lexiconStore";
 import { HostImposter, HostBoggle } from "./NewGameViews";
 import { TEAM_NAMES, teamTotals } from "../../game/aliasLogic";
 import CharacterPhoto from "../common/CharacterPhoto";
@@ -367,7 +367,7 @@ export function HostLexicon({ room, dispatch, onBack }) {
 
 function HostLexiconPlay({ room, dispatch, onBack }) {
   const L = room.lexicon;
-  const entry = LEXICON[L.wordIdx];
+  const entry = LEXICON[L.wordIdx] || { w: "", d: "" };
   const nameOf = (id) => room.players.find((p) => p.id === id)?.name || "?";
   const submitted = room.players.filter((p) => L.defs[p.id]);
   const voted = room.players.filter((p) => L.votes[p.id]);
@@ -655,10 +655,17 @@ function HostSetup({ kind, onContinue, onBack }) {
 export default function HostApp({ onExit, kind = "tv", resume = null }) {
   const [setupDone, setSetupDone] = useState(!!resume); // a phone taking over skips the setup steps
   const [roomCode] = useState(() => resume?.roomCode || generateRoomCode());
-  const [room, localDispatch] = useReducer(roomReducer, null, () => (resume?.room ? { ...resume.room, paused: false } : createInitialRoom()));
+  const [room, rawDispatch] = useReducer(roomReducer, null, () => (resume?.room ? { ...resume.room, paused: false } : createInitialRoom()));
   const channelRef = useRef(null);
   const roomRef = useRef(room);
   roomRef.current = room;
+  const [, bump] = useState(0);
+  // The lexicon loads in the background; a game that needs it waits until it is here.
+  const localDispatch = (action) => {
+    if (action.type === "START_GAME" && action.game === "lexicon" && !LEXICON.length) loadLexicon().then(() => rawDispatch(action)).catch(() => {});
+    else rawDispatch(action);
+  };
+  useEffect(() => { loadLexicon().then(() => bump((n) => n + 1)).catch(() => {}); }, []);
 
   useEffect(() => {
     const ch = createRoomChannel(normalizeRoomCode(roomCode));
