@@ -4,6 +4,7 @@ import { Zap, Brain, Stethoscope } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Logo } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
+import { trackStart } from "../../utils/stats";
 import AliasSolo from "./AliasSolo";
 import WhoSolo from "./WhoSolo";
 import PsySolo from "./PsySolo";
@@ -46,7 +47,7 @@ export default function SoloApp({ onExit }) {
           return (
             <button
               key={g.id}
-              onClick={() => setGame(g.id)}
+              onClick={() => { trackStart(g.id, "solo", null); setGame(g.id); }}
               className="flex w-full items-center gap-4 rounded-2xl border p-4 text-right transition-all active:scale-[0.98]"
               style={{ borderColor: COLORS.border, background: COLORS.surface }}
             >

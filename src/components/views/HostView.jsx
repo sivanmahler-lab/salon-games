@@ -16,6 +16,7 @@ import { TEAM_NAMES, teamTotals } from "../../game/aliasLogic";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
+import { trackStart } from "../../utils/stats";
 import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost } from "../../utils/extras";
 
 /* ============================================================================
@@ -662,6 +663,7 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
   const [, bump] = useState(0);
   // The lexicon loads in the background; a game that needs it waits until it is here.
   const localDispatch = (action) => {
+    if (action.type === "START_GAME") trackStart(action.game, "room", roomRef.current.players.length);
     if (action.type === "START_GAME" && action.game === "lexicon" && !LEXICON.length) loadLexicon().then(() => rawDispatch(action)).catch(() => {});
     else rawDispatch(action);
   };

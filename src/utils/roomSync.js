@@ -23,7 +23,7 @@ import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRou
 const SUPABASE_URL = "https://sshfawsafagentkefere.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_alsSqoA6sGOTUzG7HRCwqA_9MVgNxpK";
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 export function createRoomChannel(roomCode) {
   const channel = supabase.channel(`salon-room-${roomCode}`, { config: { broadcast: { self: false } } });
