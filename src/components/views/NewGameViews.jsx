@@ -275,7 +275,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
         {B.phase === "review" && (
           <>
             <div className="shrink-0 text-lg font-black" style={{ color: COLORS.text }}>עוברים על המילים</div>
-            <p className="shrink-0 text-sm font-bold" style={{ color: COLORS.amber }}>לחצו על שם של שחקן כדי לראות את המילים שלו</p>
+            <p className="shrink-0 text-sm font-bold" style={{ color: COLORS.amber }}>לחצו על שם של שחקן, ומקריאים בקול את המילים שלו. אם כולם מסכימים שמילה לא קבילה, מוחקים אותה.</p>
             <div className="flex shrink-0 flex-wrap justify-center gap-2">
               {room.players.map((p) => (
                 <button key={p.id} onClick={() => dispatch({ type: "BOG_SHOW", id: p.id })} className="rounded-xl border-2 px-4 py-2 font-black" style={{ borderColor: B.show === p.id ? COLORS.amber : COLORS.border, background: B.show === p.id ? `${COLORS.amber}22` : COLORS.surface, color: COLORS.text }}>
