@@ -6,6 +6,7 @@ import HostApp from "./components/views/HostView";
 import PlayerApp from "./components/views/PlayerView";
 import SoloApp from "./components/solo/SoloApp";
 import GuideScreen from "./components/views/GuideScreen";
+import StatsScreen from "./components/views/StatsScreen";
 import { SettingsButton } from "./components/common/ScoreButton";
 import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost } from "./utils/extras";
 
@@ -32,6 +33,7 @@ export default function App() {
     return new URLSearchParams(window.location.search).get("join") || "";
   });
 
+  const [showStats, setShowStats] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("stats"));
   const [next, setNext] = useState(null); // the mode chosen on the first screen, shown after the optional guide
   const goNext = () => {
     if (next?.type === "solo") setMode("solo");
@@ -60,7 +62,8 @@ export default function App() {
       `}</style>
       <GlowBG />
 
-      {mode === "entry" && (
+      {showStats && <StatsScreen onBack={() => { setShowStats(false); window.history.replaceState(null, "", window.location.pathname); }} />}
+      {!showStats && mode === "entry" && (
         <EntryScreen
           prefillCode={prefillCode}
           saved={saved}
