@@ -50,7 +50,7 @@ export default function ScoreButton({ rows, title = "הניקוד עכשיו", c
 }
 
 /* Look settings: light / dark, large text, sound. */
-export function SettingsButton({ prefs, onChange, showGear }) {
+export function SettingsButton({ prefs, onChange, showGear, onStats }) {
   const [open, setOpen] = useState(false);
   React.useEffect(() => {
     const h = () => setOpen(true);
@@ -77,6 +77,7 @@ export function SettingsButton({ prefs, onChange, showGear }) {
             <Row icon={prefs.light ? Sun : Moon} label="מצב בהיר" on={prefs.light} k="light" />
             <Row icon={Type} label="אותיות גדולות" on={prefs.large} k="large" />
             <Row icon={prefs.sound ? Volume2 : VolumeX} label="צלילים ורטט" on={prefs.sound} k="sound" />
+            {onStats && <button onClick={() => { setOpen(false); onStats(); }} className="mt-1 rounded-xl py-2 text-xs font-bold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>סטטיסטיקת משחקים (לבעלת האתר)</button>}
           </div>
         </div>
       )}

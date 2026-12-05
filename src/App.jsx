@@ -79,7 +79,7 @@ export default function App() {
       )}
       {mode === "guide" && <GuideScreen onDone={goNext} onSkip={goNext} onBack={() => { setNext(null); setMode("entry"); }} />}
       {mode === "host" && <HostApp onExit={exitToEntry} kind={hostKind} resume={resume} />}
-      <SettingsButton prefs={prefs} onChange={changePref} showGear={mode === "entry" || mode === "guide"} />
+      <SettingsButton prefs={prefs} onChange={changePref} showGear={mode === "entry" || mode === "guide"} onStats={() => setShowStats(true)} />
       {mode === "solo" && <SoloApp onExit={exitToEntry} />}
       {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={exitToEntry} onTakeover={(r) => { setResume(r); setJoinInfo(null); setMode("host"); }} />}
     </div>
