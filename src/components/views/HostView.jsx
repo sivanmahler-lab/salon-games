@@ -16,7 +16,7 @@ import { TEAM_NAMES, teamTotals } from "../../game/aliasLogic";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
-import { saveNight, loadBoard, clearBoard, shareScores, cheer } from "../../utils/extras";
+import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost } from "../../utils/extras";
 
 /* ============================================================================
    HOST — views
@@ -704,6 +704,24 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
     const before = el.style.fontSize;
     el.style.fontSize = "clamp(16px, 2.3vh, 44px)";
     return () => { el.style.fontSize = before; };
+  }, []);
+
+  // Keep the evening on this device, so a refresh or a closed tab brings it back from the same place.
+  useEffect(() => {
+    if (setupDone && room.players.length > 0) saveHost(roomCode, room, kind);
+  }, [room, setupDone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the host screen (the TV or the computer) from going dark while the evening is on.
+  useEffect(() => {
+    let lock = null;
+    let gone = false;
+    const ask = async () => {
+      try { if (!gone && !document.hidden && navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); } catch (e) { /* not allowed right now */ }
+    };
+    ask();
+    const again = () => { if (!document.hidden) ask(); };
+    document.addEventListener("visibilitychange", again);
+    return () => { gone = true; document.removeEventListener("visibilitychange", again); try { if (lock) lock.release(); } catch (e) { /* already released */ } };
   }, []);
 
   // The end of the evening: remember the points in the all-evenings scoreboard, and cheer.
