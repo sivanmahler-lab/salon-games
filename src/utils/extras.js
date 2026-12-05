@@ -91,3 +91,19 @@ export async function shareScores(players) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "salon-scores.png"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+
+/* ---------------- the host's evening, saved so a refresh or a closed tab does not lose it ---------------- */
+const HOST_KEY = "salon-host";
+const HOST_MAX_AGE = 12 * 60 * 60 * 1000;
+export function saveHost(roomCode, room, kind) {
+  try { lsSet(HOST_KEY, JSON.stringify({ roomCode, room, kind, at: Date.now() })); } catch (e) { /* storage full or blocked */ }
+}
+export function loadHost() {
+  try {
+    const d = JSON.parse(lsGet(HOST_KEY));
+    if (!d || !d.roomCode || !d.room || Date.now() - d.at > HOST_MAX_AGE) return null;
+    if (!d.room.players || d.room.players.length === 0) return null;
+    return d;
+  } catch (e) { return null; }
+}
+export function clearHost() { try { lsSet(HOST_KEY, ""); } catch (e) { /* storage blocked */ } }

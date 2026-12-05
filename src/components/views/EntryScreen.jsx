@@ -4,7 +4,7 @@ import { COLORS } from "../../constants/theme";
 import { Logo, GlassCard, Btn } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
 
-export default function EntryScreen({ onHost, onJoin, onSolo, prefillCode }) {
+export default function EntryScreen({ onHost, onJoin, onSolo, prefillCode, saved, onResume, onForget }) {
   const [sub, setSub] = useState(prefillCode ? "join" : "choose");
   const [code, setCode] = useState(prefillCode || "");
   const [name, setName] = useState("");
@@ -61,6 +61,16 @@ export default function EntryScreen({ onHost, onJoin, onSolo, prefillCode }) {
           מי אני, הפסיכולוג, אליאס ולקסיקון לועזי-עברי. בוחרים איך להציג את המסך הראשי, וכל השחקנים מצטרפים מהטלפונים שלהם. בלי התקנות.
         </p>
       </div>
+      {saved && (
+        <div className="w-full rounded-2xl border p-3 text-right" style={{ borderColor: COLORS.emerald, background: `${COLORS.emerald}1a` }}>
+          <div className="text-sm font-black" style={{ color: COLORS.text }}>יש ערב שלא נסגר ({saved.room.players.length} שחקנים)</div>
+          <div className="mb-2 text-xs" style={{ color: COLORS.muted }}>אפשר להמשיך מאיפה שעצרתם. השחקנים מתחברים מחדש לבד.</div>
+          <div className="flex gap-2">
+            <Btn full variant="primary" onClick={onResume}>המשך את הערב</Btn>
+            <Btn variant="ghost" onClick={() => { if (window.confirm("למחוק את הערב השמור?")) onForget(); }}>מחיקה</Btn>
+          </div>
+        </div>
+      )}
       <div className="w-full">
         <div className="mb-2 text-sm font-black" style={{ color: COLORS.text }}>איך רוצים לשחק הערב?</div>
         <div className="grid gap-2 landscape:grid-cols-3">

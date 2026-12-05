@@ -7,7 +7,7 @@ import PlayerApp from "./components/views/PlayerView";
 import SoloApp from "./components/solo/SoloApp";
 import GuideScreen from "./components/views/GuideScreen";
 import { SettingsButton } from "./components/common/ScoreButton";
-import { loadPrefs, savePref, applyLook, setSoundOn } from "./utils/extras";
+import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost } from "./utils/extras";
 
 export default function App() {
   const [mode, setMode] = useState("entry"); // entry | host | player | solo
@@ -38,7 +38,9 @@ export default function App() {
     else { setHostKind(next?.kind || "tv"); setMode("host"); }
     setNext(null);
   };
+  const [saved, setSaved] = useState(() => loadHost()); // an evening this device was hosting and did not close
   const exitToEntry = () => {
+    if (mode === "host") { clearHost(); setSaved(null); } // closing the room on purpose ends the saved evening
     setMode("entry");
     setJoinInfo(null);
     setResume(null);
@@ -61,6 +63,9 @@ export default function App() {
       {mode === "entry" && (
         <EntryScreen
           prefillCode={prefillCode}
+          saved={saved}
+          onResume={() => { setResume({ roomCode: saved.roomCode, room: saved.room }); setHostKind(saved.kind || "tv"); setMode("host"); }}
+          onForget={() => { clearHost(); setSaved(null); }}
           onHost={(kind) => { setNext({ type: "host", kind: kind || "tv" }); setMode("guide"); }}
           onSolo={() => { setNext({ type: "solo" }); setMode("guide"); }}
           onJoin={(info) => {
