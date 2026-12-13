@@ -4,6 +4,7 @@ import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
 import { useBeepWhen } from "../../utils/soloHelpers";
 import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS } from "../../game/newGames";
+import { useBoggleDict, notInDict, DICT_CREDIT } from "../../data/boggleDict";
 
 /* Screens of the two newer games: "המתחזה" (imposter) and Hebrew Boggle.
    The host screen never shows the secret word or who the imposter is (until the reveal). */
@@ -265,6 +266,7 @@ function TimerRing({ left, total }) {
 
 export function HostBoggle({ room, dispatch, onBack }) {
   const B = room.boggle;
+  const dict = useBoggleDict();
   const idx = boggleIndex(B);
     const gains = boggleScores(B);
   const shown = room.players.find((p) => p.id === B.show);
@@ -280,6 +282,8 @@ export function HostBoggle({ room, dispatch, onBack }) {
           "יש 2 דקות. מילה שמצאו שני שחקנים או יותר נמחקת לכולם.",
           "בסוף המנחה עובר על המילים ויכול למחוק מילה מפוקפקת בלחיצה עליה.",
           "ניקוד: 3-4 אותיות נקודה, 5 שתיים, 6 שלוש, 7 חמש, 8 ומעלה 11.",
+          "מילה שלא נמצאה ברשימת המילים מסומנת 'לא במילון'. היא לא נמחקת לבד, והקבוצה מחליטה אם להשאיר אותה.",
+          DICT_CREDIT,
         ]}
       />
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
@@ -326,15 +330,16 @@ export function HostBoggle({ room, dispatch, onBack }) {
               {!shown && <span className="m-auto text-sm" style={{ color: COLORS.muted }}>עוברים שחקן אחרי שחקן ודנים במילים שלו</span>}
               {shown && (
                 <>
-                  <div className="shrink-0 text-xs" style={{ color: COLORS.muted }}>המילים של {shown.name}. מילה כפולה נמחקת אוטומטית. מילה לא תקינה? לחצו עליה כדי למחוק אותה (ושוב כדי להחזיר).</div>
+                  <div className="shrink-0 text-xs" style={{ color: COLORS.muted }}>המילים של {shown.name}. מילה כפולה נמחקת אוטומטית. מילה לא תקינה? לחצו עליה כדי למחוק אותה (ושוב כדי להחזיר).{dict ? " מילה שמסומנת 'לא במילון' לא נמצאה ברשימת המילים, ואתם מחליטים אם להשאיר אותה." : ""}</div>
                   <div className="flex flex-wrap content-start justify-center gap-2">
                     {[...(B.words[shown.id] || [])].sort((a, b) => [...b].length - [...a].length || a.localeCompare(b, "he")).map((w) => {
                       const shared = idx[w].length > 1;
                       const removed = B.removed.includes(w);
                       const dead = shared || removed;
+                      const unknown = !dead && notInDict(dict, w);
                       return (
-                        <button key={w} disabled={shared} onClick={() => dispatch({ type: "BOG_TOGGLE", word: w })} className="rounded-lg border px-3 py-1 text-lg font-bold" style={{ borderColor: removed ? COLORS.coral : COLORS.border, color: dead ? COLORS.muted : COLORS.text, textDecoration: dead ? "line-through" : "none" }}>
-                          {w} {shared && <span className="text-[10px]">כפול</span>}
+                        <button key={w} disabled={shared} onClick={() => dispatch({ type: "BOG_TOGGLE", word: w })} className="rounded-lg border px-3 py-1 text-lg font-bold" style={{ borderColor: removed ? COLORS.coral : unknown ? COLORS.amber : COLORS.border, borderStyle: unknown ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.text, textDecoration: dead ? "line-through" : "none" }}>
+                          {w} {shared && <span className="text-[10px]">כפול</span>}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span>}
                         </button>
                       );
                     })}
@@ -368,6 +373,7 @@ const adjacent = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 && Math.a
 
 export function PlayerBoggle({ room, dispatch, myId }) {
   const B = room.boggle;
+  const dict = useBoggleDict();
   const [path, setPath] = useState([]);
   const [mine, setMine] = useState(() => B.words[myId] || []);
   const [msg, setMsg] = useState("");
@@ -431,7 +437,8 @@ export function PlayerBoggle({ room, dispatch, myId }) {
       <div className="flex min-h-0 flex-1 flex-wrap content-start justify-center gap-1.5 overflow-y-auto">
         {list.map((w) => {
           const dead = (idx[w] || []).length > 1 || B.removed.includes(w);
-          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: COLORS.border, color: dead ? COLORS.muted : COLORS.emerald, textDecoration: dead ? "line-through" : "none" }}>{w} {dead ? "" : `+${wordPoints(w)}`}</span>;
+          const unknown = !dead && notInDict(dict, w);
+          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown ? COLORS.amber : COLORS.border, borderStyle: unknown ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.emerald, textDecoration: dead ? "line-through" : "none" }}>{w} {dead ? "" : `+${wordPoints(w)}`}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}> לא במילון</span>}</span>;
         })}
       </div>
       <div className="shrink-0 text-center text-2xl font-black" style={{ color: COLORS.emerald }}>{gain} נקודות</div>
