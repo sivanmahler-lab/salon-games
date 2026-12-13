@@ -38,10 +38,14 @@ export const TRAIT_TAGS = [
 export const AVATAR_COLORS = ["#C9A7E8", "#F2A0A0", "#8FD3B6", "#F2C46B", "#9CC4EC", "#B7D98B", "#F6B8D1", "#E8C9A0"];
 
 export const GAME_DEFS = [
-  { id: "whoami", title: "מי אני?", desc: "דמות מצחיקה — כולם רואים חוץ מהמנחש/ת", icon: Brain, get color() { return COLORS.purple; } },
-  { id: "shrink", title: "הפסיכולוג", desc: "כלל התנהגות סודי לכל אחד, אחד/ת מאבחן/ת", icon: Stethoscope, get color() { return COLORS.emerald; } },
-  { id: "alias", title: "אליאס סלון", desc: "60 שניות, מסבירים מילה בלי להגיד אותה", icon: Zap, get color() { return COLORS.butter; } },
-  { id: "lexicon", title: "לקסיקון לועזי-עברי", desc: "מילה לועזית אחת, כולם ממציאים לה הגדרה, ומנחשים את האמיתית", icon: BookOpen, get color() { return COLORS.sky; } },
-  { id: "imposter", title: "המתחזה", desc: "כולם מקבלים מילה סודית חוץ ממתחזה אחד, ומנסים לחשוף אותו", icon: Ghost, get color() { return COLORS.coral; } },
-  { id: "boggle", title: "Boggle בוגל", desc: "לוח של 16 אותיות, 2 דקות, מי מוצא הכי הרבה מילים", icon: Grid3x3, get color() { return COLORS.lime; } },
+  { id: "whoami", players: "2 עד 10", max: 10, title: "מי אני?", desc: "דמות מצחיקה — כולם רואים חוץ מהמנחש/ת", icon: Brain, get color() { return COLORS.purple; } },
+  { id: "shrink", players: "3 עד 12", max: 12, title: "הפסיכולוג", desc: "כלל התנהגות סודי לכל אחד, אחד/ת מאבחן/ת", icon: Stethoscope, get color() { return COLORS.emerald; } },
+  { id: "alias", players: "2 עד 14", max: 14, title: "אליאס סלון", desc: "60 שניות, מסבירים מילה בלי להגיד אותה", icon: Zap, get color() { return COLORS.butter; } },
+  { id: "lexicon", players: "2 עד 8", max: 8, title: "לקסיקון לועזי-עברי", desc: "מילה לועזית אחת, כולם ממציאים לה הגדרה, ומנחשים את האמיתית", icon: BookOpen, get color() { return COLORS.sky; } },
+  { id: "imposter", players: "4 עד 10", max: 10, title: "המתחזה", desc: "כולם מקבלים מילה סודית חוץ ממתחזה אחד, ומנסים לחשוף אותו", icon: Ghost, get color() { return COLORS.coral; } },
+  { id: "boggle", players: "2 עד 8", max: 8, title: "Boggle בוגל", desc: "לוח של 16 אותיות, 2 דקות, מי מוצא הכי הרבה מילים", icon: Grid3x3, get color() { return COLORS.lime; } },
 ];
+
+/* recommended group size for a game, and a gentle note when the room is bigger than that */
+export const playersNote = (g, n) =>
+  n > g.max ? { over: true, text: `מומלץ עד ${g.max} משתתפים, מחוברים עכשיו ${n}` } : { over: false, text: `מומלץ ל-${g.players} משתתפים` };

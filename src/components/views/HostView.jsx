@@ -3,7 +3,7 @@ import {
   Users, Sparkles, Timer, Trophy, RefreshCw, Home, ArrowLeft, LogOut,
   ChevronLeft, Check, Copy, Stethoscope, DoorOpen, Eye, ExternalLink, Pause, Play, SkipForward, ThumbsUp, QrCode,
 } from "lucide-react";
-import { COLORS, CATEGORIES, GAME_DEFS } from "../../constants/theme";
+import { COLORS, CATEGORIES, GAME_DEFS, playersNote } from "../../constants/theme";
 import { createRoomChannel, generateRoomCode, normalizeRoomCode, roomReducer, createInitialRoom } from "../../utils/roomSync";
 import { Btn, GlassCard, Avatar, Logo, QRCode, TopBar, HostBarContext, openPlayers } from "../common/UIComponents";
 import { Podium } from "./Podium";
@@ -92,6 +92,7 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-bold leading-tight" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</span>
                       <span className="block text-xs leading-snug" style={{ color: COLORS.muted }}>{g.desc}</span>
+                      <PlayersLine g={g} n={room.players.length} />
                     </span>
                   </div>
                 );
@@ -186,6 +187,7 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
               <div className="flex-1">
                 <div className="text-lg font-bold" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</div>
                 <div className="text-xs" style={{ color: COLORS.muted }}>{need3 ? "דרושים 3 שחקנים לפחות" : g.desc}</div>
+                <PlayersLine g={g} n={room.players.length} />
               </div>
               <ChevronLeft size={20} color={COLORS.muted} className="landscape:hidden" />
             </button>
@@ -214,6 +216,11 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
 }
 
 const DISPLAY = "Fredoka, Rubik, sans-serif";
+
+function PlayersLine({ g, n }) {
+  const note = playersNote(g, n);
+  return <span className="mt-0.5 block text-xs font-bold leading-snug" style={{ color: note.over ? COLORS.amber : COLORS.muted }}>{note.over ? "⚠ " : "👥 "}{note.text}</span>;
+}
 /* cream in the dark look, near-white in the light look */
 const creamCard = () => (COLORS.ink === "#FFFFFF" ? "#FFFBF3" : "#F6EEDF");
 

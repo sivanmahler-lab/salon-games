@@ -1,6 +1,6 @@
 import React from "react";
 import { Play, Pause, SkipForward, ThumbsUp, ArrowLeft, Home, Trophy, Sparkles, RefreshCw, Stethoscope, Check } from "lucide-react";
-import { COLORS, GAME_DEFS } from "../../constants/theme";
+import { COLORS, GAME_DEFS, playersNote } from "../../constants/theme";
 import { Btn, Avatar } from "../common/UIComponents";
 import PlayersPanel from "../common/PlayersPanel";
 import { RemoteNewGame } from "./NewGameViews";
@@ -65,6 +65,7 @@ function RemoteInner({ room, dispatch, onClose }) {
             <button key={g.id} disabled={need3} onClick={() => dispatch({ type: "START_GAME", game: g.id })} className={`rounded-2xl border p-4 text-right ${need3 ? "opacity-40" : ""}`} style={{ borderColor: g.color, background: `${g.color}1a` }}>
               <div className="font-black" style={{ color: COLORS.text }}>{g.title}</div>
               <div className="text-xs" style={{ color: COLORS.muted }}>{need3 ? "דרושים 3 שחקנים לפחות" : g.desc}</div>
+              {(() => { const note = playersNote(g, room.players.length); return <div className="mt-0.5 text-xs font-bold" style={{ color: note.over ? COLORS.amber : COLORS.muted }}>{note.over ? "⚠ " : "👥 "}{note.text}</div>; })()}
             </button>
           ); })}
         </div>
