@@ -43,7 +43,7 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
             <div className="flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-center" style={{ borderColor: COLORS.border }}>
               <div className="text-xs font-bold" style={{ color: COLORS.amber }}>להצטרפות שחקן נוסף</div>
               <QRCode text={joinUrl} size={150} />
-              <div className="rounded-xl border px-3 py-1 text-lg font-black tracking-widest" style={{ borderColor: COLORS.border, color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>{roomCode}</div>
+              <div className="rounded-xl border px-3 py-1 text-lg font-black tracking-widest" style={{ borderColor: COLORS.border, color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{roomCode}</div>
             </div>
 
             <div className="flex flex-col gap-2">
@@ -64,7 +64,7 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
                     <button
                       onClick={() => (confirm === p.id ? (dispatch({ type: "LEAVE", id: p.id }), setConfirm(null)) : setConfirm(p.id))}
                       className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold"
-                      style={{ background: confirm === p.id ? COLORS.coral : `${COLORS.coral}22`, color: confirm === p.id ? "#0b0f1a" : COLORS.coral }}
+                      style={{ background: confirm === p.id ? COLORS.coral : `${COLORS.coral}22`, color: confirm === p.id ? COLORS.ink : COLORS.coral }}
                     >
                       <UserMinus size={13} /> {confirm === p.id ? "בטוח/ה?" : "הוצא"}
                     </button>

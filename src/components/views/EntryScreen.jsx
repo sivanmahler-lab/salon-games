@@ -29,7 +29,7 @@ export default function EntryScreen({ onHost, onJoin, onSolo, prefillCode, saved
               onChange={(e) => setName(e.target.value)}
               placeholder="כתבו כאן את השם"
               maxLength={16}
-              className="w-full rounded-2xl border-2 bg-transparent px-4 py-4 text-center text-2xl font-black outline-none focus:border-[#a855f7]"
+              className="w-full rounded-2xl border-2 bg-transparent px-4 py-4 text-center text-2xl font-black outline-none focus:border-[#F2A93B]"
               style={{ borderColor: name.trim() ? COLORS.emerald : COLORS.purple, color: COLORS.text, boxShadow: `0 0 0 4px ${COLORS.purple}33` }}
             />
           </div>
@@ -39,7 +39,7 @@ export default function EntryScreen({ onHost, onJoin, onSolo, prefillCode, saved
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="לדוגמה: אב1234"
-              className="w-full rounded-xl border bg-transparent px-3.5 py-3 text-center text-lg font-black tracking-widest outline-none focus:border-[#a855f7]"
+              className="w-full rounded-xl border bg-transparent px-3.5 py-3 text-center text-lg font-black tracking-widest outline-none focus:border-[#F2A93B]"
               style={{ borderColor: COLORS.border, color: COLORS.text }}
             />
           </div>

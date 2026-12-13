@@ -5,7 +5,7 @@ import { lsGet, lsSet } from "./soloHelpers";
 
 /* ---------------- look ---------------- */
 const DARK = { ...COLORS };
-const LIGHT = { bg: "#f5f3ee", bg2: "#ebe7de", surface: "#ffffff", surfaceAlt: "#ece8df", border: "#d4cfc3", emerald: "#047857", amber: "#b45309", purple: "#7e22ce", coral: "#e11d48", sky: "#0369a1", text: "#14192a", muted: "#5b6477" };
+const LIGHT = { bg: "#F6EEDF", bg2: "#EDE2CF", surface: "#FFFBF3", surfaceAlt: "#EFE4D2", border: "#D9CBB4", emerald: "#2F7A5F", amber: "#A85D0C", purple: "#7A4FA8", coral: "#B8473F", sky: "#2F6694", lime: "#55772A", butter: "#86650F", text: "#1F1613", muted: "#5A4A40", ink: "#FFFFFF" };
 
 export function loadPrefs() {
   try { return { light: lsGet("salon-light") === "1", large: lsGet("salon-large") === "1", sound: lsGet("salon-sound") !== "0" }; } catch (e) { return { light: false, large: false, sound: true }; }
@@ -70,18 +70,18 @@ export async function shareScores(players) {
   const W = 1080, H = 360 + rows.length * 110 + 120;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
-  g.fillStyle = "#090d16"; g.fillRect(0, 0, W, H);
-  const grad = g.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, "#a855f7"); grad.addColorStop(1, "#f59e0b");
+  g.fillStyle = "#1F1613"; g.fillRect(0, 0, W, H);
+  const grad = g.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, "#F2A93B"); grad.addColorStop(1, "#F2A0A0");
   g.fillStyle = grad; g.fillRect(0, 0, W, 16);
   g.direction = "rtl"; g.textAlign = "center";
-  g.fillStyle = "#f4f6fb"; g.font = "900 84px Rubik, Heebo, sans-serif"; g.fillText("משחקי סלון", W / 2, 150);
-  g.fillStyle = "#94a3b8"; g.font = "500 40px Heebo, sans-serif"; g.fillText(`הניקוד של הערב · ${new Date().toLocaleDateString("he-IL")}`, W / 2, 225);
+  g.fillStyle = "#F6EEDF"; g.font = "700 84px Fredoka, Rubik, Heebo, sans-serif"; g.fillText("משחקי סלון", W / 2, 150);
+  g.fillStyle = "#CDBFA8"; g.font = "500 40px Heebo, sans-serif"; g.fillText(`הניקוד של הערב · ${new Date().toLocaleDateString("he-IL")}`, W / 2, 225);
   rows.forEach((p, i) => {
     const y = 300 + i * 110;
-    g.fillStyle = i === 0 ? "#f59e0b33" : "#111b31"; g.fillRect(60, y, W - 120, 90);
-    g.textAlign = "right"; g.fillStyle = "#f4f6fb"; g.font = "800 44px Heebo, sans-serif";
+    g.fillStyle = i === 0 ? "#F2A93B33" : "#2C201B"; g.fillRect(60, y, W - 120, 90);
+    g.textAlign = "right"; g.fillStyle = "#F6EEDF"; g.font = "800 44px Heebo, sans-serif";
     g.fillText(`${["🥇", "🥈", "🥉"][i] || i + 1 + "."}  ${p.name}`, W - 90, y + 62);
-    g.textAlign = "left"; g.fillStyle = "#f59e0b"; g.font = "900 48px Rubik, sans-serif"; g.fillText(String(p.score), 90, y + 62);
+    g.textAlign = "left"; g.fillStyle = "#F2A93B"; g.font = "700 48px Fredoka, Rubik, sans-serif"; g.fillText(String(p.score), 90, y + 62);
   });
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
   const file = new File([blob], "salon-scores.png", { type: "image/png" });

@@ -51,7 +51,7 @@ export default function PsySolo({ onBack }) {
     return (
       <SoloScreen title="הפסיכולוג" onBack={onBack} center>
         <Lead color={COLOR}>לפני שממשיכים</Lead>
-        <h2 className="text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>הפסיכולוג מחוץ לחדר?</h2>
+        <h2 className="text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>הפסיכולוג מחוץ לחדר?</h2>
         <div className="max-w-[34ch]"><Note>שהוא לא יציץ. החוק יופיע במסך הבא.</Note></div>
         <div className="mt-6 w-full">
           <Btn full variant="success" onClick={() => { newRule(); setStage("rule"); }}>הצג את החוק</Btn>
@@ -78,7 +78,7 @@ export default function PsySolo({ onBack }) {
     return (
       <SoloScreen title="הפסיכולוג" onBack={onBack} center>
         <Lead color={COLOR}>החוק מוסתר</Lead>
-        <h2 className="text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>קוראים לפסיכולוג</h2>
+        <h2 className="text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>קוראים לפסיכולוג</h2>
         <div className="max-w-[34ch]"><Note>כולם זוכרים את החוק? אפשר להמשיך.</Note></div>
         <div className="mt-6 w-full">
           <Btn full variant="success" onClick={() => { setAsked(0); setQuestions(sampleQuestions()); setStage("play"); }}>הפסיכולוג חזר</Btn>

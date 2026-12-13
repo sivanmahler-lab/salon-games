@@ -10,9 +10,9 @@ import WhoSolo from "./WhoSolo";
 import PsySolo from "./PsySolo";
 
 const GAMES = [
-  { id: "alias", title: "אליאס", desc: "מסבירים מילה בלי להגיד אותה. הקבוצה מנחשת לפני שהזמן נגמר.", meta: "2–4 קבוצות · טיימר · ניקוד", icon: Zap, color: COLORS.amber },
-  { id: "who", title: "מי אני", desc: "הקבוצה נותנת רמזים, אחד מנחש. מקצועות, אוכל, מקומות, ישראלים ועוד.", meta: "טלפון אחד או כל אחד בטלפון שלו", icon: Brain, color: COLORS.purple },
-  { id: "psy", title: "הפסיכולוג", desc: "אחד יוצא מהחדר, כולם מסכימים על חוק סודי, והוא צריך לגלות אותו מהתשובות.", meta: "שאלות לדוגמה", icon: Stethoscope, color: COLORS.emerald },
+  { id: "alias", title: "אליאס", desc: "מסבירים מילה בלי להגיד אותה. הקבוצה מנחשת לפני שהזמן נגמר.", meta: "2–4 קבוצות · טיימר · ניקוד", icon: Zap, get color() { return COLORS.butter; } },
+  { id: "who", title: "מי אני", desc: "הקבוצה נותנת רמזים, אחד מנחש. מקצועות, אוכל, מקומות, ישראלים ועוד.", meta: "טלפון אחד או כל אחד בטלפון שלו", icon: Brain, get color() { return COLORS.purple; } },
+  { id: "psy", title: "הפסיכולוג", desc: "אחד יוצא מהחדר, כולם מסכימים על חוק סודי, והוא צריך לגלות אותו מהתשובות.", meta: "שאלות לדוגמה", icon: Stethoscope, get color() { return COLORS.emerald; } },
 ];
 
 
@@ -38,7 +38,7 @@ export default function SoloApp({ onExit }) {
         </button>
       </div>
 
-      <h1 className="mt-4 text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>משחקי סלון</h1>
+      <h1 className="mt-4 text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>משחקי סלון</h1>
       <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>טלפון אחד לכולם. מעבירים אותו בין השחקנים.</p>
 
       <div className="mt-6 space-y-3">
@@ -51,11 +51,11 @@ export default function SoloApp({ onExit }) {
               className="flex w-full items-center gap-4 rounded-2xl border p-4 text-right transition-all active:scale-[0.98]"
               style={{ borderColor: COLORS.border, background: COLORS.surface }}
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: `${g.color}22` }}>
-                <Icon size={22} color={g.color} />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}>
+                <Icon size={22} color={COLORS.ink} strokeWidth={2.2} />
               </div>
               <div className="flex-1">
-                <div className="font-black" style={{ color: COLORS.text }}>{g.title}</div>
+                <div className="text-lg font-bold" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</div>
                 <div className="text-xs leading-relaxed" style={{ color: COLORS.muted }}>{g.desc}</div>
                 <div className="mt-1 text-[11px]" style={{ color: g.color }}>{g.meta}</div>
               </div>

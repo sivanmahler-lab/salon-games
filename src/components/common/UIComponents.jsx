@@ -6,9 +6,8 @@ import { COLORS, AVATAR_COLORS } from "../../constants/theme";
 export function GlowBG() {
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: 0 }}>
-      <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full opacity-30 blur-3xl" style={{ background: COLORS.purple }} />
-      <div className="absolute top-1/2 -left-24 h-80 w-80 rounded-full opacity-20 blur-3xl" style={{ background: COLORS.amber }} />
-      <div className="absolute -bottom-32 right-1/4 h-72 w-72 rounded-full opacity-20 blur-3xl" style={{ background: COLORS.emerald }} />
+      <div className="absolute -top-32 -right-24 h-96 w-96 rounded-full opacity-[0.12] blur-3xl" style={{ background: COLORS.amber }} />
+      <div className="absolute -bottom-40 -left-24 h-96 w-96 rounded-full opacity-[0.07] blur-3xl" style={{ background: COLORS.coral }} />
     </div>
   );
 }
@@ -17,13 +16,13 @@ export function Btn({ children, onClick, variant = "primary", disabled, classNam
   const base = "inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-bold text-[15px] transition-all active:scale-95 disabled:opacity-40 disabled:active:scale-100 shadow-lg shadow-black/30";
   const style =
     variant === "primary"
-      ? { background: `linear-gradient(135deg, ${COLORS.purple}, #7c3aed)`, color: "#fff", boxShadow: "0 0 30px -8px rgba(168,85,247,.55)" }
+      ? { background: COLORS.amber, color: COLORS.ink }
       : variant === "gold"
-      ? { background: `linear-gradient(135deg, ${COLORS.amber}, #fbbf24)`, color: "#0b0f1a" }
+      ? { background: COLORS.text, color: COLORS.bg }
       : variant === "danger"
-      ? { background: COLORS.coral, color: "#fff" }
+      ? { background: COLORS.coral, color: COLORS.ink }
       : variant === "success"
-      ? { background: COLORS.emerald, color: "#06281d" }
+      ? { background: COLORS.emerald, color: COLORS.ink }
       : variant === "ghost"
       ? { background: "transparent", border: `1px solid ${COLORS.border}`, color: COLORS.text }
       : { background: COLORS.surfaceAlt, color: COLORS.text };
@@ -34,7 +33,7 @@ export function Btn({ children, onClick, variant = "primary", disabled, classNam
   );
 }
 
-export function Chip({ label, active, onClick, color = COLORS.purple, big }) {
+export function Chip({ label, active, onClick, color = COLORS.amber, big }) {
   return (
     <button
       onClick={onClick}
@@ -49,29 +48,29 @@ export function Chip({ label, active, onClick, color = COLORS.purple, big }) {
 
 export function GlassCard({ children, className = "" }) {
   return (
-    <div className={`rounded-3xl border p-5 backdrop-blur-xl ${className}`} style={{ background: "rgba(255,255,255,0.04)", borderColor: COLORS.border }}>
+    <div className={`rounded-3xl border p-5 ${className}`} style={{ background: COLORS.surface, borderColor: COLORS.border }}>
       {children}
     </div>
   );
 }
 
-export function PartyCard({ children, stampColor = COLORS.purple, stampLabel, big }) {
+export function PartyCard({ children, stampColor = COLORS.amber, stampLabel, big }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 16, rotate: 0 }}
       animate={{ opacity: 1, y: 0, rotate: -1.5 }}
       transition={{ type: "spring", stiffness: 260, damping: 22 }}
       className={`relative w-full rounded-2xl border-2 border-dashed shadow-2xl shadow-black/50 ${big ? "p-4" : "p-6"}`}
-      style={{ background: "#f8f5ee", borderColor: "#d9d2bf", color: "#1a1a1a" }}
+      style={{ background: "#F6EEDF", borderColor: "#D9CBB4", color: "#1F1613" }}
     >
       {stampLabel && (
-        <div className="absolute -top-3 right-4 rotate-[6deg] rounded-md px-2 py-0.5 text-[11px] font-black tracking-wide text-white shadow" style={{ background: stampColor }}>
+        <div className="absolute -top-3 right-4 rotate-[6deg] rounded-md px-2 py-0.5 text-[11px] font-black tracking-wide shadow" style={{ background: stampColor, color: COLORS.ink }}>
           {stampLabel}
         </div>
       )}
       <div
         className={`text-center font-black leading-snug ${big ? "" : "text-xl md:text-2xl"}`}
-        style={{ fontFamily: "Rubik, Heebo, sans-serif", ...(big ? { fontSize: "clamp(1.6rem, min(9vw, 11vh), 4.5rem)" } : {}) }}
+        style={{ fontFamily: "Fredoka, Rubik, Heebo, sans-serif", ...(big ? { fontSize: "clamp(1.6rem, min(9vw, 11vh), 4.5rem)" } : {}) }}
       >
         {children}
       </div>
@@ -82,7 +81,7 @@ export function PartyCard({ children, stampColor = COLORS.purple, stampLabel, bi
 export function Avatar({ index, name }) {
   const color = AVATAR_COLORS[index % AVATAR_COLORS.length];
   return (
-    <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl font-black text-[#0b0f1a]" style={{ background: color }}>
+    <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl font-black text-[#1F1613]" style={{ background: color }}>
       {(name || "").trim() ? name.trim()[0] : index + 1}
     </div>
   );
@@ -193,8 +192,8 @@ export function TopBar({ title, onBack, backLabel, right, helpTitle, helpSteps }
 export function Logo({ size = "text-xl" }) {
   return (
     <div className="flex flex-col items-center gap-1">
-      <div className={`${size} font-black tracking-tight`} style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>
-        SALON <span style={{ color: COLORS.purple }}>סלון</span>
+      <div className={`${size} font-black tracking-tight`} style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>
+        SALON <span style={{ color: COLORS.amber }}>סלון</span>
       </div>
     </div>
   );
@@ -202,7 +201,7 @@ export function Logo({ size = "text-xl" }) {
 
 // Renders a REAL, scannable QR code (via the `qrcode` package — client-side,
 // no network call at runtime). Requires: npm install qrcode
-export function QRCode({ text, size = 160 }) {
+export function QRCode({ text, size = 160, cssSize }) {
   const canvasRef = useRef(null);
   const [failed, setFailed] = useState(false);
 
@@ -215,7 +214,7 @@ export function QRCode({ text, size = 160 }) {
         return QRCodeLib.toCanvas(canvasRef.current, text, {
           width: size,
           margin: 1,
-          color: { dark: "#0b0f1a", light: "#ffffff" },
+          color: { dark: "#1F1613", light: "#ffffff" },
         });
       })
       .catch(() => {
@@ -227,15 +226,15 @@ export function QRCode({ text, size = 160 }) {
   if (failed) {
     return (
       <div
-        className="flex items-center justify-center rounded-lg bg-white p-3 text-center text-[11px] font-bold text-[#0b0f1a]"
-        style={{ width: size, height: size }}
+        className="flex items-center justify-center rounded-lg bg-white p-3 text-center text-[11px] font-bold text-[#1F1613]"
+        style={{ width: cssSize || size, height: cssSize || size }}
       >
         לא ניתן להציג QR — התקינו את החבילה "qrcode" (npm install qrcode)
       </div>
     );
   }
 
-  return <canvas ref={canvasRef} className="rounded-lg bg-white p-3" style={{ width: size, height: size }} />;
+  return <canvas ref={canvasRef} className="rounded-lg bg-white p-3" style={{ width: cssSize || size, height: cssSize || size }} />;
 }
 
 /* Victory banner for Who Am I: shows the character that was just guessed, for a few seconds. */

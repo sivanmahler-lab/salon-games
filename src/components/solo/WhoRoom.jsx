@@ -126,12 +126,12 @@ export default function WhoRoom({ modeSection }) {
 
       <div
         className="mt-4 flex items-baseline gap-2.5 rounded-2xl border px-4 py-3"
-        style={{ borderColor: myTurn ? COLOR : COLORS.border, background: myTurn ? `linear-gradient(135deg, ${COLORS.purple}, #7c3aed)` : "rgba(255,255,255,0.04)" }}
+        style={{ borderColor: myTurn ? COLOR : COLORS.border, background: myTurn ? COLORS.purple : COLORS.surface }}
       >
         {cur ? (
           <>
-            <span className="text-xs" style={{ color: myTurn ? "#fff" : COLORS.muted }}>התור של</span>
-            <b className="text-xl font-black" style={{ color: myTurn ? "#fff" : COLORS.text, fontFamily: "Rubik, sans-serif" }}>
+            <span className="text-xs" style={{ color: myTurn ? COLORS.ink : COLORS.muted }}>התור של</span>
+            <b className="text-xl font-black" style={{ color: myTurn ? COLORS.ink : COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>
               {cur.presence.name || "שחקן"}{myTurn ? " (אני)" : ""}
             </b>
           </>

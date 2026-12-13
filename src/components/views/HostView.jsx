@@ -41,9 +41,9 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
       <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto landscape:grid-cols-2 landscape:grid-rows-[minmax(0,1fr)] landscape:content-stretch landscape:overflow-hidden">
         {/* Right side: how to join */}
         <GlassCard className="flex flex-col items-center justify-center gap-2 text-center landscape:min-h-0 landscape:overflow-hidden">
-          <QRCode text={joinUrl} />
+          <QRCode text={joinUrl} size={360} cssSize="clamp(170px, 34vh, 360px)" />
           <div className="flex items-center gap-2">
-            <div className="rounded-xl border px-4 py-2 text-xl font-black tracking-widest" style={{ borderColor: COLORS.border, color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>
+            <div className="rounded-xl border px-5 py-2 text-3xl font-black tracking-widest" style={{ borderColor: COLORS.border, color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>
               {roomCode}
             </div>
             <button
@@ -82,14 +82,20 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
             <div className="mb-2 text-sm font-bold" style={{ color: COLORS.muted }}>המשחקים שישוחקו הערב</div>
             {/* on a wide screen (TV) the games sit two in a row, so the players' names below always have room */}
             <div className="grid gap-2 landscape:grid-cols-2 landscape:gap-1.5">
-              {GAME_DEFS.map((g) => (
-                <div key={g.id} className="flex min-w-0 items-center gap-3 rounded-2xl border px-3.5 py-2 text-right landscape:py-1" style={{ borderColor: g.color, background: `${g.color}1a` }}>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold" style={{ color: COLORS.text }}>{g.title}</span>
-                    <span className="block text-xs landscape:truncate" style={{ color: COLORS.muted }}>{g.desc}</span>
-                  </span>
-                </div>
-              ))}
+              {GAME_DEFS.map((g) => {
+                const Icon = g.icon;
+                return (
+                  <div key={g.id} className="flex min-w-0 items-center gap-3 rounded-2xl border px-3 py-2 text-right" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}>
+                      <Icon size={18} color={COLORS.ink} strokeWidth={2.2} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-bold leading-tight" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</span>
+                      <span className="block text-xs leading-snug" style={{ color: COLORS.muted }}>{g.desc}</span>
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </section>
 
@@ -174,11 +180,11 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
               className={`flex w-full ${need3 ? "opacity-40" : ""} items-center gap-4 rounded-2xl border p-4 text-right transition-all active:scale-[0.98] landscape:flex-col landscape:justify-center landscape:text-center`}
               style={{ borderColor: COLORS.border, background: COLORS.surface }}
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: `${g.color}22` }}>
-                <Icon size={22} color={g.color} />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}>
+                <Icon size={22} color={COLORS.ink} strokeWidth={2.2} />
               </div>
               <div className="flex-1">
-                <div className="font-black" style={{ color: COLORS.text }}>{g.title}</div>
+                <div className="text-lg font-bold" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</div>
                 <div className="text-xs" style={{ color: COLORS.muted }}>{need3 ? "דרושים 3 שחקנים לפחות" : g.desc}</div>
               </div>
               <ChevronLeft size={20} color={COLORS.muted} className="landscape:hidden" />
@@ -394,7 +400,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
 
       <div className={`flex min-h-0 flex-1 flex-col items-center text-center ${compact ? "justify-start gap-1.5" : "justify-center gap-3"}`}>
         {!compact && <div className="text-xs font-bold" style={{ color: COLORS.sky }}>המילה הלועזית</div>}
-        <div className="font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif", fontSize: compact ? "clamp(1.4rem, min(7vw, 5vh), 2.4rem)" : "clamp(2rem, min(10vw, 12vh), 5rem)" }}>{entry.w}</div>
+        <div className="font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif", fontSize: compact ? "clamp(1.4rem, min(7vw, 5vh), 2.4rem)" : "clamp(2rem, min(10vw, 12vh), 5rem)" }}>{entry.w}</div>
 
         {L.notice && L.phase === "check" && (
           <div className="rounded-xl border px-3 py-1.5 text-sm font-bold" style={{ borderColor: COLORS.amber, color: COLORS.amber }}>

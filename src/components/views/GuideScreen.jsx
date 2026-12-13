@@ -73,7 +73,7 @@ export default function GuideScreen({ onDone, onSkip, onBack }) {
             const Icon = g.icon;
             return (
               <div key={g.id} className="flex items-center gap-3 rounded-2xl border p-3" style={{ borderColor: i === 0 ? g.color : COLORS.border, background: i === 0 ? `${g.color}1a` : COLORS.surfaceAlt }}>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${g.color}22` }}><Icon size={20} color={g.color} /></div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}><Icon size={20} color={COLORS.ink} strokeWidth={2.2} /></div>
                 <div className="flex-1">
                   <div className="font-black" style={{ color: COLORS.text }}>{g.title}{i === 0 ? " ⭐" : ""}</div>
                   {why && <div className="text-xs" style={{ color: COLORS.muted }}>{why}</div>}

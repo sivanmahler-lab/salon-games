@@ -135,7 +135,7 @@ export default function WhoSolo({ onBack }) {
       <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : players.map((p) => ({ name: p, score: totals[p] || 0 }))}>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <Lead color={COLOR}>{players.length ? "התור של" : "מוכנים?"}</Lead>
-          <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>{name}</h2>
+          <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{name}</h2>
           <div className="max-w-[34ch]"><Note>המנחש/ת מחזיק/ה את הטלפון מול הפנים, והמסך פונה אל כל השאר. כולם רואים את הדמות חוץ ממנו/ה, ונותנים רמזים בלי להגיד את השם. אפשר לשאול שאלות שעונים עליהן כן או לא. כשמצליחים, מישהו אחר לוחץ "נכון".</Note></div>
         </div>
         <Btn full variant="primary" onClick={countdown}>מתחילים לספור</Btn>
@@ -148,7 +148,7 @@ export default function WhoSolo({ onBack }) {
       <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : players.map((p) => ({ name: p, score: totals[p] || 0 }))}>
         <Lead color={COLOR}>{name}</Lead>
         <div className="flex flex-1 items-center justify-center">
-          <div className="text-[8rem] font-black leading-none" style={{ color: COLOR, fontFamily: "Rubik, sans-serif" }}>{timer.left || "קדימה"}</div>
+          <div className="text-[8rem] font-black leading-none" style={{ color: COLOR, fontFamily: "Fredoka, Rubik, sans-serif" }}>{timer.left || "קדימה"}</div>
         </div>
       </SoloScreen>
     );
@@ -176,7 +176,7 @@ export default function WhoSolo({ onBack }) {
     <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : players.map((p) => ({ name: p, score: totals[p] || 0 }))}>
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
         <Lead color={COLOR}>{name}</Lead>
-        <h2 className="text-3xl font-black" style={{ color: ok ? COLORS.emerald : COLORS.coral, fontFamily: "Rubik, sans-serif" }}>{ok ? "ניחוש נכון!" : "לא הפעם"}</h2>
+        <h2 className="text-3xl font-black" style={{ color: ok ? COLORS.emerald : COLORS.coral, fontFamily: "Fredoka, Rubik, sans-serif" }}>{ok ? "ניחוש נכון!" : "לא הפעם"}</h2>
         <Note>{ok ? "נקודה אחת" : "בלי נקודה בתור הזה"}</Note>
         {log[0] && <CharacterPhoto name={log[0].w} size="min(50vw, 28vh)" />}
       </div>

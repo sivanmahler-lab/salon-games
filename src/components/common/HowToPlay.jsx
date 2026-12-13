@@ -108,7 +108,7 @@ export default function HowToPlay({ onClose }) {
     <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: COLORS.bg }} dir="rtl" role="dialog" aria-label="הוראות משחק">
       <div className="mx-auto max-w-md px-5 pb-10 pt-5 md:max-w-xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-2xl font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>איך משחקים?</h2>
+          <h2 className="text-2xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>איך משחקים?</h2>
           <button onClick={onClose} aria-label="סגירה" className="flex h-10 w-10 items-center justify-center rounded-full" style={{ background: COLORS.surfaceAlt, color: COLORS.text }}>
             <X size={20} />
           </button>
@@ -128,7 +128,7 @@ export default function HowToPlay({ onClose }) {
           ))}
         </div>
 
-        <button onClick={onClose} className="mt-6 w-full rounded-2xl py-3.5 text-base font-black" style={{ background: COLORS.purple, color: "#fff" }}>הבנתי, אפשר להתחיל</button>
+        <button onClick={onClose} className="mt-6 w-full rounded-2xl py-3.5 text-base font-black" style={{ background: COLORS.amber, color: COLORS.ink }}>הבנתי, אפשר להתחיל</button>
       </div>
     </div>
   );

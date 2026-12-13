@@ -186,7 +186,7 @@ export function PlayerLexicon({ room, dispatch, myId }) {
   const head = (
     <div className="shrink-0 text-center">
       <div className="text-xs font-bold" style={{ color: COLORS.sky }}>המילה הלועזית</div>
-      <div className="font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif", fontSize: "clamp(1.8rem, min(10vw, 9vh), 3rem)" }}>{entry.w}</div>
+      <div className="font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif", fontSize: "clamp(1.8rem, min(10vw, 9vh), 3rem)" }}>{entry.w}</div>
     </div>
   );
   const wrapCls = "relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col gap-3 overflow-hidden px-5 py-4 landscape:max-w-3xl";
@@ -236,7 +236,7 @@ export function PlayerLexicon({ room, dispatch, myId }) {
           maxLength={120}
           placeholder="הכתבו כאן את ההגדרה"
           aria-label="ההגדרה שלך"
-          className="min-h-0 flex-1 resize-none rounded-2xl border-2 bg-transparent p-3 text-lg font-bold outline-none focus:border-[#a855f7]"
+          className="min-h-0 flex-1 resize-none rounded-2xl border-2 bg-transparent p-3 text-lg font-bold outline-none focus:border-[#F2A93B]"
           style={{ borderColor: mine ? COLORS.emerald : COLORS.purple, color: COLORS.text }}
         />
         {mine && (
@@ -495,7 +495,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
     <>
       <JoinLeaveToasts players={room.players} />
       {(offline || silentFor >= 12) && (
-        <div role="alert" className="fixed inset-x-0 top-0 z-[88] flex flex-col items-center gap-1 px-3 py-2 text-center text-xs font-bold" style={{ background: COLORS.coral, color: "#fff" }}>
+        <div role="alert" className="fixed inset-x-0 top-0 z-[88] flex flex-col items-center gap-1 px-3 py-2 text-center text-xs font-bold" style={{ background: COLORS.coral, color: COLORS.ink }}>
           <div className="flex items-center gap-1.5"><WifiOff size={14} /> {offline ? "אין חיבור לאינטרנט בטלפון הזה. מנסים להתחבר מחדש..." : "המנחה לא עונה כרגע. מנסים להתחבר מחדש..."}</div>
           {hostGone && onTakeover && (
             <button
@@ -520,7 +520,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
       <button
         onClick={() => setRemote(!remote)}
         className="fixed bottom-3 left-3 z-[70] rounded-full border px-3 py-1.5 text-[11px] font-bold"
-        style={{ borderColor: remote ? COLORS.amber : COLORS.border, background: remote ? COLORS.amber : COLORS.surface, color: remote ? "#0b0f1a" : COLORS.muted }}
+        style={{ borderColor: remote ? COLORS.amber : COLORS.border, background: remote ? COLORS.amber : COLORS.surface, color: remote ? COLORS.ink : COLORS.muted }}
       >
         {remote ? "חזרה למסך שלי" : "🎛 שלט מנחה"}
       </button>

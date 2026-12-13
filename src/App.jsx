@@ -56,7 +56,7 @@ export default function App() {
       style={{ background: COLORS.bg, fontFamily: "Heebo, Rubik, sans-serif" }}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700&display=swap');
         * { -webkit-tap-highlight-color: transparent; }
         body { background: ${COLORS.bg}; }
       `}</style>

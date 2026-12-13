@@ -128,7 +128,7 @@ export default function AliasSolo({ onBack }) {
         <ScoreStrip items={scores} now={turn} color={COLOR} />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <Lead color={COLOR}>התור של</Lead>
-          <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>{teams[turn].name}</h2>
+          <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{teams[turn].name}</h2>
           <div className="max-w-[34ch]"><Note>מי שמסביר מחזיק את הטלפון ורואה את המילה. אסור להגיד אותה, או חלק ממנה.</Note></div>
         </div>
         <Btn full variant="gold" onClick={startTurn}>מוכנים, שעון רץ</Btn>
@@ -190,7 +190,7 @@ export default function AliasSolo({ onBack }) {
     <SoloScreen title="אליאס" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
         <Lead color={COLOR}>ניצחה</Lead>
-        <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Rubik, sans-serif" }}>{rank[0].name}</h2>
+        <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{rank[0].name}</h2>
         <Note>{rank[0].score} נקודות</Note>
       </div>
       <div className="mt-6"><ScoreStrip items={scores} color={COLOR} /></div>
