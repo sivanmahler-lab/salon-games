@@ -213,7 +213,7 @@ export function PlayerImposter({ room, dispatch, myId }) {
 /* ============================ BOGGLE ============================ */
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, path = [], dim, tv }) {
+export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, path = [], dim, tv }) {
   const grid = (
     <div className={`grid shrink-0 grid-cols-4 ${tv ? "gap-2.5" : "gap-1.5"}`} style={{ width: size, height: size, gridTemplateRows: "repeat(4, minmax(0, 1fr))" }}>
       {board.map((l, i) => {
@@ -369,7 +369,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
   );
 }
 
-const adjacent = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 && Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1;
+export const adjacent = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 && Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1;
 
 export function PlayerBoggle({ room, dispatch, myId }) {
   const B = room.boggle;

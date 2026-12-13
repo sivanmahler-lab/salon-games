@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ChevronLeft, Home, HelpCircle } from "lucide-react";
-import { Zap, Brain, Stethoscope } from "lucide-react";
+import { Zap, Brain, Stethoscope, BookOpen, Grid3x3 } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Logo } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
@@ -8,6 +8,8 @@ import { trackStart } from "../../utils/stats";
 import AliasSolo from "./AliasSolo";
 import WhoSolo from "./WhoSolo";
 import PsySolo from "./PsySolo";
+import LexiconQuiz from "./LexiconQuiz";
+import BogglePractice from "./BogglePractice";
 
 const GAMES = [
   { id: "alias", title: "אליאס", desc: "מסבירים מילה בלי להגיד אותה. הקבוצה מנחשת לפני שהזמן נגמר.", meta: "2–4 קבוצות · טיימר · ניקוד", icon: Zap, get color() { return COLORS.butter; } },
@@ -15,16 +17,23 @@ const GAMES = [
   { id: "psy", title: "הפסיכולוג", desc: "אחד יוצא מהחדר, כולם מסכימים על חוק סודי, והוא צריך לגלות אותו מהתשובות.", meta: "שאלות לדוגמה", icon: Stethoscope, get color() { return COLORS.emerald; } },
 ];
 
+/* games to play alone, to practise or pass the time */
+const ALONE = [
+  { id: "lexquiz", title: "חידון לקסיקון", desc: "מילה לועזית וארבע הגדרות. בוחרים את האמיתית, 10 שאלות בסבב.", meta: "לבד · שיא אישי", icon: BookOpen, get color() { return COLORS.sky; } },
+  { id: "boggle1", title: "אימון בוגל", desc: "2 דקות על לוח של 16 אותיות. כל מילה נבדקת מול רשימת מילים בעברית.", meta: "לבד · שיא אישי", icon: Grid3x3, get color() { return COLORS.lime; } },
+];
 
 /* The one-phone games: one phone in the middle of the room, and everyone around it. */
 export default function SoloApp({ onExit }) {
-  const [game, setGame] = useState(null); // null | alias | who | psy
+  const [game, setGame] = useState(null); // null | alias | who | psy | lexquiz | boggle1
   const [help, setHelp] = useState(false);
   const backToHub = () => setGame(null);
 
   if (game === "alias") return <AliasSolo onBack={backToHub} />;
   if (game === "who") return <WhoSolo onBack={backToHub} />;
   if (game === "psy") return <PsySolo onBack={backToHub} />;
+  if (game === "lexquiz") return <LexiconQuiz onBack={backToHub} />;
+  if (game === "boggle1") return <BogglePractice onBack={backToHub} />;
 
   return (
     <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col px-5 pb-12 pt-6 md:max-w-xl">
@@ -42,7 +51,8 @@ export default function SoloApp({ onExit }) {
       <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>טלפון אחד לכולם. מעבירים אותו בין השחקנים.</p>
 
       <div className="mt-6 space-y-3">
-        {GAMES.map((g) => {
+        {[...GAMES, "alone", ...ALONE].map((g) => {
+          if (g === "alone") return <div key="alone" className="pt-3 text-sm font-bold" style={{ color: COLORS.muted }}>לבד, לאימון</div>;
           const Icon = g.icon;
           return (
             <button

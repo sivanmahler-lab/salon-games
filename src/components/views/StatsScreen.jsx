@@ -5,7 +5,7 @@ import { loadStats, STATS_SQL } from "../../utils/stats";
 
 /* The page for the owner: open the site with ?stats at the end of the address. Nothing is sent to anyone. */
 
-const SOLO_NAMES = { alias: "אליאס (טלפון אחד)", who: "מי אני (טלפון אחד)", psy: "הפסיכולוג (טלפון אחד)" };
+const SOLO_NAMES = { alias: "אליאס (טלפון אחד)", who: "מי אני (טלפון אחד)", psy: "הפסיכולוג (טלפון אחד)", lexquiz: "חידון לקסיקון (לבד)", boggle1: "אימון בוגל (לבד)" };
 const nameOf = (id) => SOLO_NAMES[id] || GAME_DEFS.find((g) => g.id === id)?.title || id;
 const DAY = 24 * 60 * 60 * 1000;
 
