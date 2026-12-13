@@ -215,13 +215,19 @@ export function QRCode({ text, size = 160, cssSize }) {
           width: size,
           margin: 1,
           color: { dark: "#1F1613", light: "#ffffff" },
+        }).then(() => {
+          // the library writes its own pixel size on the canvas; put back the size that fits the screen
+          if (canvasRef.current) {
+            canvasRef.current.style.width = cssSize || `${size}px`;
+            canvasRef.current.style.height = cssSize || `${size}px`;
+          }
         });
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
       });
     return () => { cancelled = true; };
-  }, [text, size]);
+  }, [text, size, cssSize]);
 
   if (failed) {
     return (

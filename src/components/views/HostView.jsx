@@ -41,7 +41,7 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
       <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto landscape:grid-cols-2 landscape:grid-rows-[minmax(0,1fr)] landscape:content-stretch landscape:overflow-hidden">
         {/* Right side: how to join */}
         <GlassCard className="flex flex-col items-center justify-center gap-2 text-center landscape:min-h-0 landscape:overflow-hidden">
-          <QRCode text={joinUrl} size={360} cssSize="clamp(170px, 34vh, 360px)" />
+          <QRCode text={joinUrl} size={360} cssSize="clamp(120px, min(44vh, 34vw), 360px)" />
           <div className="flex items-center gap-2">
             <div className="rounded-xl border px-5 py-2 text-3xl font-black tracking-widest" style={{ borderColor: COLORS.border, color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>
               {roomCode}
