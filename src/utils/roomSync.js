@@ -75,11 +75,8 @@ export function generateId() {
 }
 
 export function generateRoomCode() {
-  const letters = "אבגדהוזחטיכלמנסעפצקרשת";
-  const l1 = letters[Math.floor(Math.random() * letters.length)];
-  const l2 = letters[Math.floor(Math.random() * letters.length)];
-  const num = Math.floor(1000 + Math.random() * 9000);
-  return `${l1}${l2}${num}`;
+  // Digits only, so it is easy to type on any phone keyboard (no switching to Hebrew letters).
+  return String(Math.floor(10000 + Math.random() * 90000));
 }
 
 // Room codes are compared after stripping spaces/dashes and normalizing case,

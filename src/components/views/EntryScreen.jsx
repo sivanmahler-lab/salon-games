@@ -38,7 +38,8 @@ export default function EntryScreen({ onHost, onJoin, onSolo, prefillCode, saved
             <input
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="לדוגמה: אב1234"
+              placeholder="לדוגמה: 48273"
+              inputMode="numeric"
               className="w-full rounded-xl border bg-transparent px-3.5 py-3 text-center text-lg font-black tracking-widest outline-none focus:border-[#F2A93B]"
               style={{ borderColor: COLORS.border, color: COLORS.text }}
             />
@@ -58,7 +59,7 @@ export default function EntryScreen({ onHost, onJoin, onSolo, prefillCode, saved
       <div className="space-y-2">
         <p className="text-lg font-black" style={{ color: COLORS.text }}>משחקי חברה לערב בסלון</p>
         <p className="text-sm leading-relaxed [@media(max-height:760px)]:hidden" style={{ color: COLORS.muted }}>
-          מי אני, הפסיכולוג, אליאס ולקסיקון לועזי-עברי. בוחרים איך להציג את המסך הראשי, וכל השחקנים מצטרפים מהטלפונים שלהם. בלי התקנות.
+          מי אני, הפסיכולוג, אליאס, לקסיקון לועזי-עברי, המתחזה ובוגל. בוחרים איך להציג את המסך הראשי, וכל השחקנים מצטרפים מהטלפונים שלהם. בלי התקנות.
         </p>
       </div>
       {saved && (

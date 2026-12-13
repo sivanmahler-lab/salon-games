@@ -9,6 +9,7 @@ import GuideScreen from "./components/views/GuideScreen";
 import StatsScreen from "./components/views/StatsScreen";
 import { SettingsButton } from "./components/common/ScoreButton";
 import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost } from "./utils/extras";
+import { lsGet, lsSet } from "./utils/soloHelpers";
 
 export default function App() {
   const [mode, setMode] = useState("entry"); // entry | host | player | solo
@@ -34,6 +35,12 @@ export default function App() {
   });
 
   const [showStats, setShowStats] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("stats"));
+  // The stats button shows only on the owner's devices: a device becomes "hers" once the stats link (?stats) is opened on it.
+  const [isOwner] = useState(() => {
+    if (typeof window === "undefined") return false;
+    if (new URLSearchParams(window.location.search).has("stats")) { lsSet("salon-owner", "1"); return true; }
+    return lsGet("salon-owner") === "1";
+  });
   const [next, setNext] = useState(null); // the mode chosen on the first screen, shown after the optional guide
   const goNext = () => {
     if (next?.type === "solo") setMode("solo");
@@ -69,7 +76,7 @@ export default function App() {
           saved={saved}
           onResume={() => { setResume({ roomCode: saved.roomCode, room: saved.room }); setHostKind(saved.kind || "tv"); setMode("host"); }}
           onForget={() => { clearHost(); setSaved(null); }}
-          onHost={(kind) => { setNext({ type: "host", kind: kind || "tv" }); setMode("guide"); }}
+          onHost={(kind) => { setHostKind(kind || "tv"); setMode("host"); }}
           onSolo={() => { setNext({ type: "solo" }); setMode("guide"); }}
           onJoin={(info) => {
             setJoinInfo(info);
@@ -79,7 +86,7 @@ export default function App() {
       )}
       {mode === "guide" && <GuideScreen onDone={goNext} onSkip={goNext} onBack={() => { setNext(null); setMode("entry"); }} />}
       {mode === "host" && <HostApp onExit={exitToEntry} kind={hostKind} resume={resume} />}
-      <SettingsButton prefs={prefs} onChange={changePref} showGear={mode === "entry" || mode === "guide"} onStats={() => setShowStats(true)} />
+      <SettingsButton prefs={prefs} onChange={changePref} showGear={mode === "entry" || mode === "guide"} onStats={isOwner ? () => setShowStats(true) : undefined} />
       {mode === "solo" && <SoloApp onExit={exitToEntry} />}
       {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={exitToEntry} onTakeover={(r) => { setResume(r); setJoinInfo(null); setMode("host"); }} />}
     </div>

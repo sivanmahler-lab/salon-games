@@ -660,7 +660,7 @@ function HostSetup({ kind, onContinue, onBack }) {
 }
 
 export default function HostApp({ onExit, kind = "tv", resume = null }) {
-  const [setupDone, setSetupDone] = useState(!!resume); // a phone taking over skips the setup steps
+  const [setupDone, setSetupDone] = useState(!!resume || kind === "tv"); // a phone taking over, and the TV browser (its tips are in the lobby), skip the setup steps
   const [roomCode] = useState(() => resume?.roomCode || generateRoomCode());
   const [room, rawDispatch] = useReducer(roomReducer, null, () => (resume?.room ? { ...resume.room, paused: false } : createInitialRoom()));
   const channelRef = useRef(null);
