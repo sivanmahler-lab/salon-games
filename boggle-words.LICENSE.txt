@@ -1,0 +1,10 @@
+boggle-words.txt - Hebrew word list used by the Boggle game to mark words it does not know.
+
+Adapted from the Hebrew frequency list in FrequencyWords by Hermit Dave
+(https://github.com/hermitdave/FrequencyWords), built from the OpenSubtitles 2018 corpus.
+Licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: kept only Hebrew words of 3 to 16 letters that appear at least 5 times,
+dropped words with the same letter three times in a row, and wrote final letters
+(ך ם ן ף ץ) as regular letters. This adapted list is shared under the same licence.
