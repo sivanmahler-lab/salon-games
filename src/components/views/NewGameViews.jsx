@@ -410,7 +410,8 @@ export function PlayerBoggle({ room, dispatch, myId }) {
         <div className="flex h-[4.25rem] shrink-0 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border p-1.5" style={{ borderColor: COLORS.border }} aria-label="המילים שלי">
           {mine.length ? mine.map((w) => <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: COLORS.border, color: COLORS.text }}>{w}</span>) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שתוסיפו יופיעו כאן</span>}
         </div>
-        <div className="flex min-h-0 flex-1 items-center justify-center"><BoardGrid board={B.board} size="min(78vw, 38vh)" onTap={tap} path={path} /></div>
+        {/* the board takes only the room that is left between the word list and the buttons, so it never covers them */}
+        <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={B.board} size="min(78vw, 100cqh)" onTap={tap} path={path} /></div>
         <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{word || <span className="text-sm font-bold" style={{ color: COLORS.muted }}>{msg || "הקישו על אותיות סמוכות"}</span>}</div>
         {word && msg && <div className="shrink-0 text-center text-xs font-bold" style={{ color: COLORS.coral }}>{msg}</div>}
         <div className="flex shrink-0 gap-2">
