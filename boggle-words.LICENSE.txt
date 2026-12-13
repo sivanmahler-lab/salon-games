@@ -7,4 +7,4 @@ https://creativecommons.org/licenses/by-sa/4.0/
 
 Changes: kept only Hebrew words of 3 to 16 letters that appear at least 5 times,
 dropped words with the same letter three times in a row, and wrote final letters
-(ך ם ן ף ץ) as regular letters. This adapted list is shared under the same licence.
+(ך ם ן ף ץ) as regular letters, one word per line from most to least common. This adapted list is shared under the same licence.
