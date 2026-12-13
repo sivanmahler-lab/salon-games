@@ -4,7 +4,7 @@ import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
 import { useBeepWhen } from "../../utils/soloHelpers";
 import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS } from "../../game/newGames";
-import { useBoggleDict, notInDict, DICT_CREDIT } from "../../data/boggleDict";
+import { useBoggleDict, notInDict, maybePrefixed, DICT_CREDIT } from "../../data/boggleDict";
 
 /* Screens of the two newer games: "המתחזה" (imposter) and Hebrew Boggle.
    The host screen never shows the secret word or who the imposter is (until the reveal). */
@@ -283,6 +283,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
           "בסוף המנחה עובר על המילים ויכול למחוק מילה מפוקפקת בלחיצה עליה.",
           "ניקוד: 3-4 אותיות נקודה, 5 שתיים, 6 שלוש, 7 חמש, 8 ומעלה 11.",
           "מילה שלא נמצאה ברשימת המילים מסומנת 'לא במילון'. היא לא נמחקת לבד, והקבוצה מחליטה אם להשאיר אותה.",
+          "אסור להוסיף תחילית (א, ה, ו, י, ב, כ, ל, מ) למילה אחרת. מילה שאולי בנויה כך מסומנת 'אולי תחילית', והקבוצה מחליטה.",
           DICT_CREDIT,
         ]}
       />
@@ -337,9 +338,10 @@ export function HostBoggle({ room, dispatch, onBack }) {
                       const removed = B.removed.includes(w);
                       const dead = shared || removed;
                       const unknown = !dead && notInDict(dict, w);
+                      const prefixed = !dead && !unknown && maybePrefixed(dict, w);
                       return (
-                        <button key={w} disabled={shared} onClick={() => dispatch({ type: "BOG_TOGGLE", word: w })} className="rounded-lg border px-3 py-1 text-lg font-bold" style={{ borderColor: removed ? COLORS.coral : unknown ? COLORS.amber : COLORS.border, borderStyle: unknown ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.text, textDecoration: dead ? "line-through" : "none" }}>
-                          {w} {shared && <span className="text-[10px]">כפול</span>}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span>}
+                        <button key={w} disabled={shared} onClick={() => dispatch({ type: "BOG_TOGGLE", word: w })} className="rounded-lg border px-3 py-1 text-lg font-bold" style={{ borderColor: removed ? COLORS.coral : unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.text, textDecoration: dead ? "line-through" : "none" }}>
+                          {w} {shared && <span className="text-[10px]">כפול</span>}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}>אולי תחילית</span>}
                         </button>
                       );
                     })}
@@ -438,7 +440,8 @@ export function PlayerBoggle({ room, dispatch, myId }) {
         {list.map((w) => {
           const dead = (idx[w] || []).length > 1 || B.removed.includes(w);
           const unknown = !dead && notInDict(dict, w);
-          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown ? COLORS.amber : COLORS.border, borderStyle: unknown ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.emerald, textDecoration: dead ? "line-through" : "none" }}>{w} {dead ? "" : `+${wordPoints(w)}`}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}> לא במילון</span>}</span>;
+          const prefixed = !dead && !unknown && maybePrefixed(dict, w);
+          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.emerald, textDecoration: dead ? "line-through" : "none" }}>{w} {dead ? "" : `+${wordPoints(w)}`}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}> לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}> אולי תחילית</span>}</span>;
         })}
       </div>
       <div className="shrink-0 text-center text-2xl font-black" style={{ color: COLORS.emerald }}>{gain} נקודות</div>

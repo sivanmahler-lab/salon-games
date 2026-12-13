@@ -3,7 +3,7 @@ import { Play, RefreshCw } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn } from "../common/UIComponents";
 import { buildBoggleBoard, wordOnBoard, wordPoints, BOGGLE_SECONDS } from "../../game/newGames";
-import { useBoggleDict, notInDict } from "../../data/boggleDict";
+import { useBoggleDict, notInDict, maybePrefixed } from "../../data/boggleDict";
 import { lsGet, lsSet, useTimer, useEndBeep, useWakeLock } from "../../utils/soloHelpers";
 import { BoardGrid, adjacent } from "../views/NewGameViews";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
@@ -58,7 +58,7 @@ export default function BogglePractice({ onBack }) {
     const have = new Set(board);
     const out = [];
     for (const w of dict) {
-      if (w.length < 5 || mine.includes(w)) continue;
+      if (w.length < 5 || mine.includes(w) || maybePrefixed(dict, w)) continue;
       let ok = true;
       for (const ch of w) if (!have.has(ch)) { ok = false; break; }
       if (ok && wordOnBoard(board, w)) out.push(w);
@@ -90,9 +90,10 @@ export default function BogglePractice({ onBack }) {
         <div className="mt-4 flex flex-wrap justify-center gap-1.5">
           {mine.map((w) => {
             const unknown = notInDict(dict, w);
+            const prefixed = !unknown && maybePrefixed(dict, w);
             return (
-              <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown ? COLORS.amber : COLORS.border, borderStyle: unknown ? "dashed" : "solid", color: unknown ? COLORS.muted : COLORS.emerald }}>
-                {w} {unknown ? <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span> : `+${wordPoints(w)}`}
+              <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: unknown ? COLORS.muted : COLORS.emerald }}>
+                {w} {unknown ? <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span> : `+${wordPoints(w)}`}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}> אולי תחילית</span>}
               </span>
             );
           })}
