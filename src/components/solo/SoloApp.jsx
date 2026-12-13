@@ -24,7 +24,7 @@ const ALONE = [
 ];
 
 /* The one-phone games: one phone in the middle of the room, and everyone around it. */
-export default function SoloApp({ onExit }) {
+export default function SoloApp({ onExit, practice }) {
   const [game, setGame] = useState(null); // null | alias | who | psy | lexquiz | boggle1
   const [help, setHelp] = useState(false);
   const backToHub = () => setGame(null);
@@ -47,12 +47,11 @@ export default function SoloApp({ onExit }) {
         </button>
       </div>
 
-      <h1 className="mt-4 text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>משחקי סלון</h1>
-      <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>טלפון אחד לכולם. מעבירים אותו בין השחקנים.</p>
+      <h1 className="mt-4 text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{practice ? "אימון" : "משחקי סלון"}</h1>
+      <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>{practice ? "משחקים לבד ומנסים לשבור את השיא שלך." : "טלפון אחד לכולם. מעבירים אותו בין השחקנים."}</p>
 
       <div className="mt-6 space-y-3">
-        {[...GAMES, "alone", ...ALONE].map((g) => {
-          if (g === "alone") return <div key="alone" className="pt-3 text-sm font-bold" style={{ color: COLORS.muted }}>לבד, לאימון</div>;
+        {(practice ? ALONE : GAMES).map((g) => {
           const Icon = g.icon;
           return (
             <button

@@ -71,6 +71,7 @@ export default function App() {
           onForget={() => { clearHost(); setSaved(null); }}
           onHost={(kind) => { setHostKind(kind || "tv"); setMode("host"); }}
           onSolo={() => setMode("solo")}
+          onPractice={() => setMode("practice")}
           onJoin={(info) => {
             setJoinInfo(info);
             setMode("player");
@@ -80,6 +81,7 @@ export default function App() {
       {mode === "host" && <HostApp onExit={exitToEntry} kind={hostKind} resume={resume} />}
       <SettingsButton prefs={prefs} onChange={changePref} showGear={mode === "entry"} onStats={isOwner ? () => setShowStats(true) : undefined} />
       {mode === "solo" && <SoloApp onExit={exitToEntry} />}
+      {mode === "practice" && <SoloApp practice onExit={exitToEntry} />}
       {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={exitToEntry} onTakeover={(r) => { setResume(r); setJoinInfo(null); setMode("host"); }} />}
     </div>
   );

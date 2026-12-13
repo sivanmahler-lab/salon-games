@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { Tv, Cast, Smartphone, Wifi, HelpCircle } from "lucide-react";
+import { Tv, Cast, Smartphone, Wifi, HelpCircle, Target } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Logo, GlassCard, Btn } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
 
-export default function EntryScreen({ onHost, onJoin, onSolo, prefillCode, saved, onResume, onForget }) {
+export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefillCode, saved, onResume, onForget }) {
   const [sub, setSub] = useState(prefillCode ? "join" : "choose");
   const [code, setCode] = useState(prefillCode || "");
   const [name, setName] = useState("");
@@ -74,11 +74,12 @@ export default function EntryScreen({ onHost, onJoin, onSolo, prefillCode, saved
       )}
       <div className="w-full">
         <div className="mb-2 text-sm font-black" style={{ color: COLORS.text }}>איך רוצים לשחק הערב?</div>
-        <div className="grid gap-2 landscape:grid-cols-3">
+        <div className="grid gap-2 landscape:grid-cols-4">
         {[
           { icon: Tv, color: COLORS.purple, title: "דפדפן בטלוויזיה", desc: "פותחים את האתר בדפדפן של הטלוויזיה החכמה. כולם מצטרפים מהטלפונים.", onClick: () => onHost("tv") },
-          { icon: Cast, color: COLORS.emerald, title: "שיקוף מסך בטלוויזיה", desc: "פותחים במחשב או בטלפון ומשקפים לטלוויזיה. כולם מצטרפים מהטלפונים.", onClick: () => onHost("mirror") },
+          { icon: Cast, color: COLORS.emerald, title: "שיקוף מסך", desc: "פותחים במחשב או בטלפון ומשקפים לטלוויזיה. כולם מצטרפים מהטלפונים.", onClick: () => onHost("mirror") },
           { icon: Smartphone, color: COLORS.amber, title: "טלפון אחד לכולם", desc: "בלי טלוויזיה ובלי חיבורים. מעבירים טלפון אחד בין השחקנים.", onClick: onSolo },
+          { icon: Target, color: COLORS.sky, title: "אימון", desc: "משחקים לבד: חידון לקסיקון ואימון בוגל, עם שיא אישי.", onClick: onPractice },
         ].map((o) => {
           const Icon = o.icon;
           return (
