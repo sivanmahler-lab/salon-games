@@ -3,7 +3,7 @@ import { Home, ArrowLeft, Trophy, Eye, EyeOff, RefreshCw, Play, Check } from "lu
 import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
 import { useBeepWhen } from "../../utils/soloHelpers";
-import { imposterTally, boggleIndex, boggleScores, wordPoints } from "../../game/newGames";
+import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS } from "../../game/newGames";
 
 /* Screens of the two newer games: "המתחזה" (imposter) and Hebrew Boggle.
    The host screen never shows the secret word or who the imposter is (until the reveal). */
@@ -212,9 +212,9 @@ export function PlayerImposter({ room, dispatch, myId }) {
 /* ============================ BOGGLE ============================ */
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, path = [], dim }) {
-  return (
-    <div className="grid shrink-0 grid-cols-4 gap-1.5" style={{ width: size, height: size, gridTemplateRows: "repeat(4, minmax(0, 1fr))" }}>
+function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, path = [], dim, tv }) {
+  const grid = (
+    <div className={`grid shrink-0 grid-cols-4 ${tv ? "gap-2.5" : "gap-1.5"}`} style={{ width: size, height: size, gridTemplateRows: "repeat(4, minmax(0, 1fr))" }}>
       {board.map((l, i) => {
         const on = path.includes(i);
         return (
@@ -223,13 +223,42 @@ function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, path = [], dim }) {
             type="button"
             disabled={!onTap}
             onClick={() => onTap && onTap(i)}
-            className="flex min-h-0 items-center justify-center overflow-hidden rounded-xl font-black"
-            style={{ background: on ? COLORS.emerald : COLORS.surfaceAlt, color: on ? COLORS.ink : COLORS.text, fontSize: `calc(${size} / 6)`, fontFamily: "Fredoka, Rubik, sans-serif", opacity: dim ? 0.4 : 1, border: `1px solid ${COLORS.border}` }}
+            className={`flex min-h-0 items-center justify-center overflow-hidden font-black ${tv ? "rounded-2xl" : "rounded-xl"}`}
+            style={tv
+              ? { background: "#FFFFFF", color: "#1F1613", fontSize: `calc(${size} / 6.5)`, fontFamily: "Fredoka, Rubik, sans-serif", boxShadow: "0 4px 0 #D9CAB0" }
+              : { background: on ? COLORS.emerald : COLORS.surfaceAlt, color: on ? COLORS.ink : COLORS.text, fontSize: `calc(${size} / 6)`, fontFamily: "Fredoka, Rubik, sans-serif", opacity: dim ? 0.4 : 1, border: `1px solid ${COLORS.border}` }}
           >
             {l}
           </button>
         );
       })}
+    </div>
+  );
+  if (!tv) return grid;
+  /* TV look from the design sketch: white letter cubes on a cream board */
+  return (
+    <div className="shrink-0 rounded-[28px]" style={{ background: COLORS.ink === "#FFFFFF" ? "#EDE2CF" : "#F6EEDF", padding: `calc(${size} / 24)` }}>
+      {grid}
+    </div>
+  );
+}
+
+function TimerRing({ left, total }) {
+  const r = 44;
+  const c = 2 * Math.PI * r;
+  const frac = total ? Math.max(0, Math.min(1, left / total)) : 0;
+  const col = left <= 10 ? COLORS.coral : COLORS.amber;
+  const box = "min(30vw, 26vh)";
+  return (
+    <div className="relative shrink-0" style={{ width: box, height: box }}>
+      <svg viewBox="0 0 100 100" className="h-full w-full" style={{ transform: "rotate(-90deg)" }}>
+        <circle cx="50" cy="50" r={r} fill="none" stroke={COLORS.surfaceAlt} strokeWidth="8" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke={col} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} style={{ transition: "stroke-dashoffset 1s linear" }} />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="font-black leading-none" dir="ltr" style={{ fontSize: `calc(${box} / 3.6)`, color: col === COLORS.coral ? COLORS.coral : COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{fmt(left)}</span>
+        <span className="mt-1 text-xs font-bold" style={{ color: COLORS.muted }}>נשאר לסבב</span>
+      </div>
     </div>
   );
 }
@@ -244,7 +273,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
       <TopBar
         title={`Boggle בוגל, סבב ${B.round}`}
         onBack={onBack}
-        right={B.phase === "play" ? fmt(B.timeLeft) : ""}
+        right=""
         helpTitle="איך משחקים בבוגל"
         helpSteps={[
           "בלוח 16 אותיות. בטלפון מקישים על אותיות סמוכות (גם באלכסון), בלי להשתמש באותה משבצת פעמיים, כדי ליצור מילה של 3 אותיות לפחות.",
@@ -262,15 +291,22 @@ export function HostBoggle({ room, dispatch, onBack }) {
           </>
         )}
         {B.phase === "play" && (
-          <>
-            <BoardGrid board={B.board} />
-            <div className="flex flex-wrap justify-center gap-1.5">
-              {room.players.map((p) => (
-                <div key={p.id} className="rounded-lg border px-2 py-0.5 text-xs font-bold" style={{ borderColor: COLORS.border, color: COLORS.text }}>{p.name}: {(B.words[p.id] || []).length}</div>
-              ))}
+          <div className="flex min-h-0 w-full flex-1 items-center justify-center gap-10 portrait:flex-col portrait:gap-4">
+            <BoardGrid board={B.board} tv size="min(70vw, 58vh)" />
+            <div className="flex max-w-sm flex-col items-center gap-3">
+              <TimerRing left={B.timeLeft} total={BOGGLE_SECONDS} />
+              <div className="text-lg font-bold" style={{ color: COLORS.text }}>כותבים מילים בטלפון</div>
+              <div className="flex flex-wrap justify-center gap-2">
+                {room.players.map((p) => (
+                  <span key={p.id} className="flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold" style={{ background: COLORS.surface, color: COLORS.text }}>
+                    <span className="h-2 w-2 rounded-full" style={{ background: COLORS.lime }} />
+                    {p.name}: {(B.words[p.id] || []).length}
+                  </span>
+                ))}
+              </div>
+              <Btn variant="ghost" onClick={() => dispatch({ type: "BOG_END" })}>סיום מוקדם</Btn>
             </div>
-            <Btn variant="ghost" onClick={() => dispatch({ type: "BOG_END" })}>סיום מוקדם</Btn>
-          </>
+          </div>
         )}
         {B.phase === "review" && (
           <>
@@ -285,7 +321,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
             </div>
             {/* the 16 letters stay on screen during the review, next to the words being discussed */}
             <div className="flex min-h-0 w-full flex-1 items-stretch gap-3 portrait:flex-col portrait:items-center">
-            <div className="flex shrink-0 items-center justify-center"><BoardGrid board={B.board} size="min(34vw, 42vh)" /></div>
+            <div className="flex shrink-0 items-center justify-center"><BoardGrid board={B.board} tv size="min(32vw, 40vh)" /></div>
             <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto rounded-xl border p-2" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
               {!shown && <span className="m-auto text-sm" style={{ color: COLORS.muted }}>עוברים שחקן אחרי שחקן ודנים במילים שלו</span>}
               {shown && (

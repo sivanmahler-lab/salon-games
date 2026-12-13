@@ -213,6 +213,25 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
   );
 }
 
+const DISPLAY = "Fredoka, Rubik, sans-serif";
+/* cream in the dark look, near-white in the light look */
+const creamCard = () => (COLORS.ink === "#FFFFFF" ? "#FFFBF3" : "#F6EEDF");
+
+function ScoreSide({ players, turnId }) {
+  const list = [...players].sort((a, b) => b.score - a.score);
+  return (
+    <div className="hidden w-64 shrink-0 flex-col gap-1.5 rounded-3xl p-4 lg:flex" style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}` }}>
+      <div className="mb-1 text-sm font-bold" style={{ color: COLORS.muted }}>לוח תוצאות</div>
+      {list.map((p) => (
+        <div key={p.id} className="flex items-center justify-between gap-2 rounded-2xl px-3 py-2 text-lg font-bold" style={{ background: p.id === turnId ? `${COLORS.purple}33` : "transparent", color: COLORS.text }}>
+          <span className="truncate">{p.name}</span>
+          <span style={{ fontFamily: DISPLAY }}>{p.score}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel, onBack, helpTitle, helpSteps, readyCopy, playingCopy }) {
   const g = room[gameKey];
   const turnPlayer = room.players[g.turnIdx];
@@ -245,7 +264,8 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
       )}
 
       {g.phase === "playing" && (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+        <div className="flex min-h-0 flex-1 items-center gap-6">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-3 text-center">
           {room.paused ? (
             <div className="flex w-full flex-col items-center gap-3 rounded-2xl border-2 p-5" style={{ borderColor: COLORS.amber, background: `${COLORS.amber}1a` }}>
               <div className="text-lg font-black" style={{ color: COLORS.amber }}>⏸ המשחק מושהה</div>
@@ -261,9 +281,18 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
               <span style={{ color: COLORS.coral }}>דילוגים: {g.skips}</span>
             </div>
           )}
-          <div style={{ background: `${color}22`, borderColor: color }} className="w-full rounded-2xl border-2 border-dashed p-4">
-            <div className="text-lg font-black" style={{ color: COLORS.text }}>{playingCopy(turnPlayer.name)}</div>
-          </div>
+          {gameKey === "whoami" ? (
+            /* big cream card, like the design sketch. The character itself stays hidden on this screen. */
+            <div className="flex w-full flex-col items-center gap-3 rounded-[28px] px-6 py-6" style={{ background: creamCard(), border: `1px solid ${COLORS.border}`, boxShadow: "0 6px 0 rgba(0,0,0,0.15)" }}>
+              <div className="flex shrink-0 items-center justify-center rounded-full" style={{ width: "min(24vw, 18vh)", height: "min(24vw, 18vh)", background: COLORS.purple, color: "#1F1613", fontSize: "min(14vw, 11vh)", fontFamily: DISPLAY, fontWeight: 600 }}>?</div>
+              <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: "clamp(26px, 5.5vh, 60px)", lineHeight: 1.1, color: "#1F1613" }}>התור של {turnPlayer.name}</div>
+              <div className="text-base font-bold" style={{ color: "#5A4A40" }}>{playingCopy(turnPlayer.name)} הדמות גלויה רק בטלפונים של שאר השחקנים.</div>
+            </div>
+          ) : (
+            <div style={{ background: `${color}22`, borderColor: color }} className="w-full rounded-2xl border-2 border-dashed p-4">
+              <div className="text-lg font-black" style={{ color: COLORS.text }}>{playingCopy(turnPlayer.name)}</div>
+            </div>
+          )}
           {gameKey === "whoami" && !room.paused && (
             <>
               <div className="grid w-full grid-cols-2 gap-3">
@@ -274,6 +303,8 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
             </>
           )}
           <p className="text-xs" style={{ color: COLORS.muted }}>{stampLabel}</p>
+        </div>
+        {gameKey === "whoami" && <ScoreSide players={room.players} turnId={turnPlayer.id} />}
         </div>
       )}
 
@@ -287,8 +318,13 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
                 ? `${turnPlayer.name} הסביר/ה ${g.correct} מילים שנוחשו נכון`
                 : `${turnPlayer.name} סיים/ה עם ${g.correct} נקודות!`}
           </div>
-          {gameKey === "whoami" && g.last && <div className="text-lg font-bold" style={{ color: COLORS.amber }}>הדמות הייתה: {g.last.word}</div>}
-          {gameKey === "whoami" && g.last && <CharacterPhoto name={g.last.word} />}
+          {gameKey === "whoami" && g.last && (
+            <div className="flex flex-col items-center gap-3 rounded-[28px] px-8 py-5" style={{ background: creamCard(), border: `1px solid ${COLORS.border}`, boxShadow: "0 6px 0 rgba(0,0,0,0.15)" }}>
+              <div className="text-sm font-bold" style={{ color: "#5A4A40" }}>הדמות הייתה</div>
+              <CharacterPhoto name={g.last.word} size="min(36vw, 26vh)" />
+              <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: "clamp(30px, 6.5vh, 76px)", lineHeight: 1.1, color: "#1F1613" }}>{g.last.word}</div>
+            </div>
+          )}
           {gameKey === "alias" && g.mode === "solo" && (
             <div className="flex flex-wrap justify-center gap-2 text-sm font-bold" style={{ color: COLORS.amber }}>
               {room.players.filter((p) => g.guessed?.[p.id]).map((p) => <span key={p.id}>{p.name} +{g.guessed[p.id]}</span>)}
