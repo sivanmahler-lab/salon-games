@@ -5,7 +5,7 @@
 const API = "https://he.wiktionary.org/w/api.php";
 const CAT = "קטגוריה:מילים שאולות משפות לועזיות";
 const st = document.getElementById("st"), out = document.getElementById("out");
-const norm = (s) => s.replace(/[֑-ׇ]/g, "").replace(/[\s־-]+/g, " ").trim();
+const norm = (s) => s.replace(/[֑-ׇ]/g, "").replace(/[\s־-]+/g, " ").replace(/["'׳״’`]/g, "").trim();
 async function api(p) {
   const u = new URL(API);
   for (const [k, v] of Object.entries({ ...p, format: "json", formatversion: "2", origin: "*" })) u.searchParams.set(k, v);
@@ -24,7 +24,7 @@ function clean(s) {
   s = s.replace(/<ref[^>]*\/>/g, "").replace(/<ref[\s\S]*?<\/ref>/g, "");
   s = dropTemplates(s);
   s = s.replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, "$1").replace(/\[\[([^\]]*)\]\]/g, "$1");
-  s = s.replace(/'''?/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  s = s.replace(/&nbsp;/g, " ").replace(/'''?/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   s = s.replace(/^[;:,.\s]+/, "").replace(/[.\s]+$/, "");
   return s;
 }
@@ -36,8 +36,12 @@ function parse(title, text) {
   const heads = lines.map((l, i) => [l.match(/^==([^=].*?)==\s*$/), i]).filter(([m]) => m);
   if (heads.length !== 1) return skip(heads.length ? "several entries" : "no entry");
   const start = heads[0][1];
-  let word = heads[0][0][1].trim();
-  if (!/[ְ-ׇ]/.test(word)) word = title;
+  const pos = (text.match(/חלק דיבר\s*=\s*([^\n|}]*)/) || [, ""])[1];
+  if (/פועל|פרטי|מילת/.test(pos)) return skip("verb or name");
+  let word = heads[0][0][1].replace(/<small>[\s\S]*$/, "").replace(/<sub>[\s\S]*$/, "").replace(/<[^>]+>/g, "");
+  word = dropTemplates(word).replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, "$1").replace(/\[\[([^\]]*)\]\]/g, "$1");
+  word = word.replace(/\(.*$/, "").split(",")[0].replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  if (!/[ְ-ׇ]/.test(word) || norm(word) !== norm(title)) word = title;
   const defs = [];
   for (let i = start + 1; i < lines.length; i++) {
     if (/^===/.test(lines[i])) break;
@@ -50,8 +54,10 @@ function parse(title, text) {
   if (cl.some((d) => d.length < 5)) return skip("too short");
   if (cl.some((d) => /^(ראו|ראה|כתיב|צורת|נטיית|צורה)\b/.test(d))) return skip("pointer");
   if (cl.some((d) => /[{}\[\]|=]/.test(d))) return skip("markup left");
+  if (cl.some((d) => /^(מדינה|עיר|העיר|אזור|מחוז|יבשת|נהר|הר |אי |איים|כפר|בירת|שמו של|שמה של|אל |אלת|אלה |מלך|מלכת|ראשי תיבות|קיצור|יסוד כימי|כינוי ל)/.test(d))) return skip("place or name");
+  if (cl.some((d) => /&\w+;/.test(d))) return skip("odd text");
   const d = cl.join("; ");
-  if (d.length > 200) return skip("too long");
+  if (d.length > 120) return skip("too long");
   return word.replace(/\t/g, " ") + "\t" + d.replace(/\t/g, " ");
 }
 (async () => {
