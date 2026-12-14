@@ -284,6 +284,7 @@ export function PlayerLexicon({ room, dispatch, myId }) {
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
         <div className="text-xs font-bold" style={{ color: COLORS.emerald }}>ההגדרה האמיתית</div>
         <div className="rounded-2xl border-2 p-4 text-base font-black" style={{ borderColor: COLORS.emerald, background: `${COLORS.emerald}1a`, color: COLORS.text }}>{entry.d}</div>
+        {entry.s === "w" && <div className="text-[11px]" style={{ color: COLORS.muted }}>ההגדרה מוויקימילון, ברישיון CC BY-SA 4.0</div>}
         <div className="text-lg font-black" style={{ color: gain ? COLORS.amber : COLORS.muted }}>{gain ? `קיבלת ${gain} ${gain === 1 ? "נקודה" : "נקודות"}` : "הפעם בלי נקודות"}</div>
       </div>
       <Btn full variant="primary" onClick={() => dispatch({ type: "LEX_NEXT" })}>סיבוב נוסף</Btn>

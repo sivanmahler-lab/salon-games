@@ -112,6 +112,7 @@ export default function LexiconQuiz({ onBack }) {
           </Btn>
         )}
       </div>
+      <p className="mt-4 text-center text-[11px]" style={{ color: COLORS.muted }}>חלק מההגדרות לקוחות מוויקימילון, ברישיון CC BY-SA 4.0</p>
     </SoloScreen>
   );
 }

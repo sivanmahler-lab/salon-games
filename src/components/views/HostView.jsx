@@ -514,7 +514,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
                   <div key={o.id} className="flex min-h-0 flex-col justify-center overflow-hidden rounded-xl border px-2 py-1 text-right" style={{ ...cardText, borderColor: real ? COLORS.emerald : COLORS.border, background: real ? `${COLORS.emerald}1a` : COLORS.surface }}>
                     <div className="font-bold" style={{ color: COLORS.text }}>{o.text}</div>
                     <div className="mt-0.5 text-[0.85em]" style={{ color: real ? COLORS.emerald : COLORS.muted }}>
-                      {real ? "✓ ההגדרה האמיתית" : `הומצאה על ידי ${nameOf(o.owner)}`}{who.length ? ` · הצביעו: ${who.join(", ")}` : ""}
+                      {real ? `✓ ההגדרה האמיתית${entry.s === "w" ? " · מוויקימילון (CC BY-SA 4.0)" : ""}` : `הומצאה על ידי ${nameOf(o.owner)}`}{who.length ? ` · הצביעו: ${who.join(", ")}` : ""}
                     </div>
                   </div>
                 );
