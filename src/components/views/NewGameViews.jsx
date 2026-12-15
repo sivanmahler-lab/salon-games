@@ -4,7 +4,7 @@ import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
 import { useBeepWhen } from "../../utils/soloHelpers";
 import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS } from "../../game/newGames";
-import { useBoggleDict, notInDict, maybePrefixed, DICT_CREDIT } from "../../data/boggleDict";
+import { useBoggleDict, notInDict, maybePrefixed, DICT_CREDIT, useApproved, approveWord } from "../../data/boggleDict";
 
 /* Screens of the two newer games: "המתחזה" (imposter) and Hebrew Boggle.
    The host screen never shows the secret word or who the imposter is (until the reveal). */
@@ -267,6 +267,7 @@ function TimerRing({ left, total }) {
 export function HostBoggle({ room, dispatch, onBack }) {
   const B = room.boggle;
   const dict = useBoggleDict();
+  const canApprove = useApproved();
   const idx = boggleIndex(B);
     const gains = boggleScores(B);
   const shown = room.players.find((p) => p.id === B.show);
@@ -284,6 +285,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
           "ניקוד: 3-4 אותיות נקודה, 5 שתיים, 6 שלוש, 7 חמש, 8 ומעלה 11.",
           "מילה שלא נמצאה ברשימת המילים מסומנת 'לא במילון'. היא לא נמחקת לבד, והקבוצה מחליטה אם להשאיר אותה.",
           "אסור להוסיף תחילית (א, ה, ו, י, ב, כ, ל, מ) למילה אחרת. מילה שאולי בנויה כך מסומנת 'אולי תחילית', והקבוצה מחליטה.",
+          "מילה מסומנת שהיא בעצם תקינה? המנחה לוחץ לידה על '✓ תקינה', והיא לא תסומן יותר באף משחק.",
           DICT_CREDIT,
         ]}
       />
@@ -340,9 +342,12 @@ export function HostBoggle({ room, dispatch, onBack }) {
                       const unknown = !dead && notInDict(dict, w);
                       const prefixed = !dead && !unknown && maybePrefixed(dict, w);
                       return (
-                        <button key={w} disabled={shared} onClick={() => dispatch({ type: "BOG_TOGGLE", word: w })} className="rounded-lg border px-3 py-1 text-lg font-bold" style={{ borderColor: removed ? COLORS.coral : unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.text, textDecoration: dead ? "line-through" : "none" }}>
+                        <span key={w} className="inline-flex items-center gap-1">
+                        <button disabled={shared} onClick={() => dispatch({ type: "BOG_TOGGLE", word: w })} className="rounded-lg border px-3 py-1 text-lg font-bold" style={{ borderColor: removed ? COLORS.coral : unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.text, textDecoration: dead ? "line-through" : "none" }}>
                           {w} {shared && <span className="text-[10px]">כפול</span>}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}>אולי תחילית</span>}
                         </button>
+                        {canApprove && (unknown || prefixed) && <button onClick={() => approveWord(w)} title="המילה תקינה, ולא תסומן יותר" className="rounded-lg border px-2 py-1 text-xs font-bold" style={{ borderColor: COLORS.emerald, color: COLORS.emerald }}>✓ תקינה</button>}
+                        </span>
                       );
                     })}
                     {(B.words[shown.id] || []).length === 0 && <span className="text-sm" style={{ color: COLORS.muted }}>אין מילים</span>}
@@ -376,6 +381,7 @@ export const adjacent = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 &&
 export function PlayerBoggle({ room, dispatch, myId }) {
   const B = room.boggle;
   const dict = useBoggleDict();
+  useApproved();
   const [path, setPath] = useState([]);
   const [mine, setMine] = useState(() => B.words[myId] || []);
   const [msg, setMsg] = useState("");

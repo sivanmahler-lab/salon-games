@@ -3,7 +3,7 @@ import { Play, RefreshCw } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn } from "../common/UIComponents";
 import { buildBoggleBoard, wordOnBoard, wordPoints, BOGGLE_SECONDS } from "../../game/newGames";
-import { useBoggleDict, notInDict, maybePrefixed } from "../../data/boggleDict";
+import { useBoggleDict, notInDict, maybePrefixed, useApproved } from "../../data/boggleDict";
 import { lsGet, lsSet, useTimer, useEndBeep, useWakeLock } from "../../utils/soloHelpers";
 import { BoardGrid, adjacent } from "../views/NewGameViews";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
@@ -16,6 +16,7 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export default function BogglePractice({ onBack }) {
   const dict = useBoggleDict();
+  useApproved();
   const timer = useTimer();
   useWakeLock();
   const [stage, setStage] = useState("ready"); // ready | play | end
