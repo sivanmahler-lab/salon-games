@@ -3,7 +3,8 @@ import { Home, ArrowLeft, Trophy, Eye, EyeOff, RefreshCw, Play, Check } from "lu
 import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
 import { useBeepWhen } from "../../utils/soloHelpers";
-import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS } from "../../game/newGames";
+import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, FIVE_N } from "../../game/newGames";
+import { fiveText } from "../../data/fiveQuestions";
 import { useBoggleDict, notInDict, maybePrefixed, DICT_CREDIT } from "../../data/boggleDict";
 
 /* Screens of the two newer games: "המתחזה" (imposter) and Hebrew Boggle.
@@ -469,6 +470,22 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
       </div>
     );
   }
+  if (screen === "five") {
+    const F = room.five;
+    const next = room.players[(F.turn + 1) % room.players.length];
+    return (
+      <div className={wrap}>
+        {header}
+        <Title>החמישייה של {nameOf(room, F.targetId)}</Title>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          {F.phase === "write" && (<><p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(F.lists).length} מתוך {room.players.length} שלחו</p><Btn full variant="ghost" onClick={() => dispatch({ type: "FIVE_SWAP" })}>שאלה אחרת</Btn><Btn full variant="primary" disabled={!F.lists[F.targetId]} onClick={() => dispatch({ type: "FIVE_TO_MATCH" })}>לסימון בלי לחכות לכולם</Btn></>)}
+          {F.phase === "match" && <Btn full variant="primary" onClick={() => dispatch({ type: "FIVE_REVEAL", host: true })}>סיום הסימון</Btn>}
+          {F.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "FIVE_NEXT" })}>סבב הבא: {next?.name}</Btn>}
+        </div>
+        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+      </div>
+    );
+  }
   const B = room.boggle;
   return (
     <div className={wrap}>
@@ -481,6 +498,208 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
         {B.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_NEXT" })}>סבב חדש</Btn>}
       </div>
       <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+    </div>
+  );
+}
+
+/* ============================ "החמישייה של" ============================ */
+const FIVE_HELP = [
+  "בכל סבב שחקן אחד במרכז. על המסך מופיעה שאלה עליו, למשל: אילו 5 פריטים יש בתיק הים של דנה?",
+  "השחקן שבמרכז כותב בטלפון, בסוד, 5 תשובות אמיתיות. כל השאר כותבים 5 ניחושים למה שהוא כתב.",
+  "אחרי שכולם שלחו, השחקן שבמרכז רואה את כל הניחושים ומסמן אילו מתאימים לתשובות שלו. הוא מחליט אם \"מגבת\" ו\"מגבת חוף\" זה אותו דבר.",
+  "כל ניחוש שסומן שווה נקודה למי שניחש. אחר כך התור עובר לשחקן הבא.",
+];
+const fiveName = (room, F) => nameOf(room, F.targetId);
+
+function FiveAnswers({ items, big }) {
+  return (
+    <ol className="flex flex-wrap justify-center gap-2">
+      {items.map((w, i) => (
+        <li key={i} className={`rounded-xl border px-3 py-1.5 font-black ${big ? "text-lg" : "text-sm"}`} style={{ borderColor: COLORS.amber, color: COLORS.text, background: `${COLORS.amber}1a` }}>{i + 1}. {w}</li>
+      ))}
+    </ol>
+  );
+}
+
+// One row per guesser: their guesses, the matching ones in green. `onHit` makes them tappable.
+function FiveGuessRows({ room, F, onHit }) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {room.players.filter((p) => p.id !== F.targetId).map((p) => {
+        const list = F.lists[p.id];
+        const hits = F.hits[p.id] || {};
+        const n = Object.values(hits).filter(Boolean).length;
+        return (
+          <div key={p.id} className="rounded-2xl border p-2.5 text-right" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
+            <div className="mb-1.5 flex items-center justify-between text-sm font-black" style={{ color: COLORS.text }}>
+              <span>{p.name}</span>
+              {list ? <span style={{ color: n ? COLORS.emerald : COLORS.muted }}>{n} התאמות</span> : <span style={{ color: COLORS.muted }}>לא שלח/ה</span>}
+            </div>
+            {list && (
+              <div className="flex flex-wrap gap-1.5">
+                {list.map((w, i) => {
+                  const on = !!hits[i];
+                  const style = { borderColor: on ? COLORS.emerald : COLORS.border, background: on ? `${COLORS.emerald}2a` : "transparent", color: on ? COLORS.emerald : COLORS.text };
+                  return onHit ? (
+                    <button key={i} onClick={() => onHit(p.id, i)} className="rounded-xl border-2 px-3 py-1.5 text-base font-bold" style={style}>{on ? "✓ " : ""}{w}</button>
+                  ) : (
+                    <span key={i} className="rounded-xl border-2 px-3 py-1 text-base font-bold" style={style}>{on ? "✓ " : ""}{w}</span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function HostFive({ room, dispatch, onBack }) {
+  const F = room.five;
+  const tName = fiveName(room, F);
+  const doneN = room.players.filter((p) => F.lists[p.id]).length;
+  useBeepWhen(F.phase === "write" && room.players.length > 0 && doneN === room.players.length);
+  const answers = F.lists[F.targetId] || [];
+  const next = room.players[(F.turn + 1) % room.players.length];
+  return (
+    <div className={hostWrap}>
+      <TopBar title={`החמישייה של ${tName}`} onBack={onBack} right="" helpTitle="איך משחקים ב'החמישייה של'" helpSteps={FIVE_HELP} />
+      <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto py-2 text-center">
+        <div className="text-2xl font-black leading-snug md:text-3xl" style={{ color: COLORS.text }}>{fiveText(F.qIdx, tName, false)}</div>
+        {F.phase === "write" && (
+          <>
+            <p className="text-sm" style={{ color: COLORS.muted }}>{tName} כותב/ת בטלפון 5 תשובות אמיתיות, וכל השאר כותבים 5 ניחושים</p>
+            <div className="text-lg font-black" style={{ color: COLORS.amber }}>{doneN} מתוך {room.players.length} שלחו</div>
+            <Chips room={room} done={(id) => F.lists[id]} />
+            <div className="flex flex-wrap justify-center gap-2">
+              <Btn variant="ghost" onClick={() => dispatch({ type: "FIVE_SWAP" })}><RefreshCw size={18} /> שאלה אחרת</Btn>
+              <Btn variant="primary" disabled={!F.lists[F.targetId]} onClick={() => dispatch({ type: "FIVE_TO_MATCH" })}><ArrowLeft size={18} /> לסימון בלי לחכות לכולם</Btn>
+            </div>
+          </>
+        )}
+        {F.phase === "match" && (
+          <>
+            <div className="text-sm font-bold" style={{ color: COLORS.muted }}>התשובות של {tName}:</div>
+            <FiveAnswers items={answers} big />
+            <p className="text-sm" style={{ color: COLORS.muted }}>{tName} מסמנ/ת בטלפון אילו ניחושים מתאימים</p>
+            <FiveGuessRows room={room} F={F} onHit={(pid, i) => dispatch({ type: "FIVE_HIT", host: true, pid, i })} />
+            <Btn variant="ghost" onClick={() => dispatch({ type: "FIVE_REVEAL", host: true })}>סיום הסימון</Btn>
+          </>
+        )}
+        {F.phase === "result" && (
+          <>
+            <FiveAnswers items={answers} big />
+            <div className="flex flex-wrap justify-center gap-2">
+              {room.players.filter((p) => p.id !== F.targetId).map((p) => (
+                <div key={p.id} className="rounded-xl border px-3 py-1.5 text-base font-bold" style={{ borderColor: COLORS.border, color: COLORS.text }}>
+                  {p.name}: <span style={{ color: F.gains[p.id] ? COLORS.emerald : COLORS.muted }}>{F.gains[p.id] ? `+${F.gains[p.id]}` : "0"}</span>
+                </div>
+              ))}
+            </div>
+            <Btn variant="primary" onClick={() => dispatch({ type: "FIVE_NEXT" })}><ArrowLeft size={18} /> סבב הבא: {next?.name}</Btn>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function PlayerFive({ room, dispatch, myId }) {
+  const F = room.five;
+  const me = F.targetId === myId;
+  const tName = fiveName(room, F);
+  const mine = F.lists[myId];
+  const blank = () => Array.from({ length: FIVE_N }, () => "");
+  const [items, setItems] = useState(blank);
+  const [editing, setEditing] = useState(!mine);
+  useEffect(() => { setItems(mine ? [...mine, ...blank()].slice(0, FIVE_N) : blank()); setEditing(!mine); }, [F.round, F.qIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const question = (
+    <div className="shrink-0 rounded-3xl border-2 p-4 text-center" style={{ borderColor: me ? COLORS.amber : COLORS.border, background: COLORS.surface }}>
+      <div className="text-xs font-bold" style={{ color: me ? COLORS.amber : COLORS.muted }}>{me ? "הפעם החמישייה שלך!" : `החמישייה של ${tName}`}</div>
+      <div className="mt-1 text-xl font-black leading-snug" style={{ color: COLORS.text }}>{fiveText(F.qIdx, tName, me)}</div>
+    </div>
+  );
+
+  if (F.phase === "write") {
+    const filled = items.filter((x) => x.trim()).length;
+    return (
+      <div className={phoneWrap}>
+        {question}
+        <p className="shrink-0 text-center text-sm" style={{ color: COLORS.muted }}>
+          {me ? "כתבו 5 תשובות אמיתיות, בסוד. השאר מנסים לנחש אותן." : `כתבו 5 ניחושים: מה ${tName} היה/הייתה עונה?`}
+        </p>
+        {editing ? (
+          <>
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+              {items.map((v, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="w-5 shrink-0 text-center font-black" style={{ color: COLORS.amber }}>{i + 1}</span>
+                  <input
+                    value={v}
+                    maxLength={40}
+                    onChange={(e) => setItems(items.map((x, j) => (j === i ? e.target.value : x)))}
+                    className="min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-base outline-none"
+                    style={{ borderColor: COLORS.border, background: COLORS.surfaceAlt, color: COLORS.text }}
+                  />
+                </div>
+              ))}
+            </div>
+            <Btn full variant="primary" disabled={!filled} onClick={() => { dispatch({ type: "FIVE_SUBMIT", id: myId, items }); setEditing(false); }}>
+              <Check size={18} /> {filled < FIVE_N ? `שליחה (${filled} מתוך 5)` : "שליחה"}
+            </Btn>
+          </>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+            <FiveAnswers items={mine || items.filter((x) => x.trim())} />
+            <div className="text-sm font-bold" style={{ color: COLORS.emerald }}>נשלח ✓ מחכים לשאר</div>
+            <Btn variant="ghost" onClick={() => setEditing(true)}>עריכה</Btn>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (F.phase === "match") {
+    if (me) {
+      return (
+        <div className={phoneWrap}>
+          <div className="shrink-0 text-center text-lg font-black" style={{ color: COLORS.text }}>סמנו ניחושים שמתאימים לתשובות שלך</div>
+          <FiveAnswers items={F.lists[myId] || []} />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <FiveGuessRows room={room} F={F} onHit={(pid, i) => dispatch({ type: "FIVE_HIT", id: myId, pid, i })} />
+          </div>
+          <Btn full variant="primary" onClick={() => dispatch({ type: "FIVE_REVEAL", id: myId })}><Check size={18} /> סיימתי לסמן</Btn>
+        </div>
+      );
+    }
+    const hits = F.hits[myId] || {};
+    return (
+      <div className={phoneWrap}>
+        {question}
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+          <div className="text-base font-bold" style={{ color: COLORS.muted }}>{tName} מסמנ/ת עכשיו אילו ניחושים מתאימים</div>
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {(mine || []).map((w, i) => (
+              <span key={i} className="rounded-xl border-2 px-3 py-1 text-base font-bold" style={{ borderColor: hits[i] ? COLORS.emerald : COLORS.border, color: hits[i] ? COLORS.emerald : COLORS.text }}>{hits[i] ? "✓ " : ""}{w}</span>
+            ))}
+          </div>
+          {!mine && <p className="text-sm" style={{ color: COLORS.muted }}>לא שלחת ניחושים בסבב הזה</p>}
+        </div>
+      </div>
+    );
+  }
+
+  // result
+  const gain = F.gains[myId] || 0;
+  return (
+    <div className={phoneWrap}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+        <Trophy size={40} color={COLORS.amber} />
+        <div className="text-lg font-bold" style={{ color: COLORS.text }}>{me ? "התשובות שלך:" : `התשובות של ${tName}:`}</div>
+        <FiveAnswers items={F.lists[F.targetId] || []} />
+        {!me && <div className="text-2xl font-black" style={{ color: gain ? COLORS.emerald : COLORS.muted }}>{gain ? `+${gain} נקודות` : "בלי נקודות הפעם"}</div>}
+      </div>
     </div>
   );
 }

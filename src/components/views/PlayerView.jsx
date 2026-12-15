@@ -6,7 +6,7 @@ import { createRoomChannel, generateId, normalizeRoomCode } from "../../utils/ro
 import { Btn, GlassCard, Avatar, Logo, PartyCard } from "../common/UIComponents";
 import { Podium } from "./Podium";
 import RemoteControl from "./RemoteControl";
-import { PlayerImposter, PlayerBoggle } from "./NewGameViews";
+import { PlayerImposter, PlayerBoggle, PlayerFive } from "./NewGameViews";
 import { LEXICON, loadLexicon } from "../../data/lexiconStore";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import CharacterPhoto from "../common/CharacterPhoto";
@@ -490,7 +490,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
     );
   }
 
-  const inGame = ["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle"].includes(room.screen);
+  const inGame = ["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen);
   const hostGone = !offline && silentFor >= 25;
   return (
     <>
@@ -558,6 +558,7 @@ function PlayerScreen({ room, dispatch, myId, name }) {
   if (room.screen === "lexicon") return <PlayerLexicon room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "imposter") return <PlayerImposter room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "boggle") return <PlayerBoggle room={room} dispatch={dispatch} myId={myId} />;
+  if (room.screen === "five") return <PlayerFive room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "shrink") return <PlayerShrink room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "alias") return <PlayerAlias room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "podium") return <Podium players={room.players} actions={<div className="space-y-3"><Btn full variant="gold" onClick={() => shareScores(room.players)}>📤 שיתוף תמונה של הניקוד</Btn><p className="text-center text-xs" style={{ color: COLORS.muted }}>ממתינים שהמנחה יחליט מה הלאה...</p></div>} />;

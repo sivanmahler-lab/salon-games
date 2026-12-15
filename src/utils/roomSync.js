@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { GAME_DEFS } from "../constants/theme";
 import { shuffle, buildCharacters, buildShrinkRule, buildAliasDeck } from "../data/datasets";
 import { LEXICON } from "../data/lexiconStore";
-import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
+import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, newFiveRound, fiveFinish, FIVE_N, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
 
 /* ----------------------------------------------------------------------------
    ROOM SYNC ADAPTER
@@ -107,6 +107,7 @@ export function createInitialRoom() {
     lexicon: null,
     imposter: null,
     boggle: null,
+    five: null,
   };
 }
 
@@ -175,9 +176,9 @@ function removePlayer(room, id) {
   if (idx < 0) return { ...room, left };
   let next = { ...room, left, players: room.players.filter((p) => p.id !== id) };
   const n = next.players.length;
-  const inGame = ["whoami", "alias", "lexicon", "shrink", "imposter", "boggle"].includes(room.screen);
+  const inGame = ["whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen);
   if (inGame && n < 2) {
-    return { ...next, screen: "hub", paused: false, whoami: null, shrink: null, alias: null, lexicon: null, imposter: null, boggle: null };
+    return { ...next, screen: "hub", paused: false, whoami: null, shrink: null, alias: null, lexicon: null, imposter: null, boggle: null, five: null };
   }
   for (const key of ["whoami", "alias"]) {
     const g = next[key];
@@ -208,6 +209,17 @@ function removePlayer(room, id) {
   if (B && room.screen === "boggle") {
     const words = Object.fromEntries(Object.entries(B.words).filter(([k]) => k !== id));
     next = { ...next, boggle: { ...B, words } };
+  }
+  const F = next.five;
+  if (F && room.screen === "five" && F.phase !== "result") {
+    if (id === F.targetId) {
+      next = { ...next, five: { ...newFiveRound(next, { ...F, turn: F.turn - 1 }), round: F.round } }; // the player in the spotlight left: the next one gets a fresh question
+    } else {
+      const drop = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => k !== id));
+      next = { ...next, five: { ...F, lists: drop(F.lists), hits: drop(F.hits) } };
+      const F2 = next.five;
+      if (F2.phase === "write" && next.players.every((p) => F2.lists[p.id])) next = { ...next, five: { ...F2, phase: "match" } };
+    }
   }
   const S = next.shrink;
   if (S && room.screen === "shrink" && S.psychId === id) next = { ...next, shrink: { phase: "select", psychId: next.players[0]?.id || null, rule: "", clues: 0, found: false, totalScore: 0 } };
@@ -255,7 +267,7 @@ export function roomReducer(room, action) {
       return { ...room, paused: !!action.value };
     case "PLAY_AGAIN": {
       const players = room.players.map((p) => ({ ...p, score: 0, correct: 0, skips: 0, diagnosed: 0 }));
-      return { ...room, players, screen: "hub", paused: false, whoami: null, shrink: null, alias: null, lexicon: null, imposter: null, boggle: null };
+      return { ...room, players, screen: "hub", paused: false, whoami: null, shrink: null, alias: null, lexicon: null, imposter: null, boggle: null, five: null };
     }
 
     case "START_GAME": {
@@ -280,6 +292,9 @@ export function roomReducer(room, action) {
       }
       if (action.game === "boggle") {
         return { ...room, screen: "boggle", boggle: newBoggleRound() };
+      }
+      if (action.game === "five") {
+        return { ...room, screen: "five", five: newFiveRound(room) };
       }
       return room;
     }
@@ -323,6 +338,42 @@ export function roomReducer(room, action) {
     case "IMP_NEXT": {
       const I = room.imposter;
       return I && I.phase === "result" && room.players.length >= 3 ? { ...room, imposter: newImposterRound(room, I) } : room;
+    }
+
+    /* ---- "החמישייה של" ---- */
+    case "FIVE_SUBMIT": { // a player sends their 5 lines (the player in the spotlight: answers, everyone else: guesses)
+      const F = room.five;
+      if (!F || F.phase !== "write" || !room.players.some((p) => p.id === action.id)) return room;
+      const items = (action.items || []).slice(0, FIVE_N).map((x) => String(x || "").trim().slice(0, 40)).filter(Boolean);
+      if (!items.length) return room;
+      const lists = { ...F.lists, [action.id]: items };
+      return { ...room, five: { ...F, lists, ...(room.players.every((p) => lists[p.id]) ? { phase: "match" } : {}) } };
+    }
+    case "FIVE_SWAP": { // a different question for the same player (what was written so far is cleared)
+      const F = room.five;
+      if (!F || F.phase !== "write") return room;
+      const nf = newFiveRound(room, { ...F, turn: F.turn - 1 });
+      return { ...room, five: { ...nf, targetId: F.targetId, round: F.round } };
+    }
+    case "FIVE_TO_MATCH": {
+      const F = room.five;
+      return F && F.phase === "write" && F.lists[F.targetId] ? { ...room, five: { ...F, phase: "match" } } : room;
+    }
+    case "FIVE_HIT": { // the player in the spotlight (or the host) marks a guess as matching one of the answers
+      const F = room.five;
+      if (!F || F.phase !== "match" || !(action.host || action.id === F.targetId)) return room;
+      if (action.pid === F.targetId || !F.lists[action.pid] || !(action.i >= 0 && action.i < F.lists[action.pid].length)) return room;
+      const mine = { ...(F.hits[action.pid] || {}), [action.i]: !F.hits[action.pid]?.[action.i] };
+      return { ...room, five: { ...F, hits: { ...F.hits, [action.pid]: mine } } };
+    }
+    case "FIVE_REVEAL": {
+      const F = room.five;
+      if (!F || F.phase !== "match" || !(action.host || action.id === F.targetId)) return room;
+      return fiveFinish(room);
+    }
+    case "FIVE_NEXT": {
+      const F = room.five;
+      return F && F.phase === "result" ? { ...room, five: newFiveRound(room, F) } : room;
     }
 
     /* ---- Boggle ---- */

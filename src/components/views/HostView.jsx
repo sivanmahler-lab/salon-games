@@ -11,7 +11,7 @@ import PlayersPanel from "../common/PlayersPanel";
 import { notifyJoin } from "../../utils/notify";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import { LEXICON, loadLexicon } from "../../data/lexiconStore";
-import { HostImposter, HostBoggle } from "./NewGameViews";
+import { HostImposter, HostBoggle, HostFive } from "./NewGameViews";
 import { TEAM_NAMES, teamTotals } from "../../game/aliasLogic";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
@@ -795,15 +795,16 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
   return (
     <HostBarContext.Provider value={true}>
       <JoinLeaveToasts players={room.players} />
-      {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "podium"].includes(room.screen) && (
+      {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five", "podium"].includes(room.screen) && (
         <PlayersPanel room={room} dispatch={localDispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={room.screen === "hub" ? null : backToHub} onExit={onExit} hideButton={room.screen !== "podium"} />
       )}
-      {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle"].includes(room.screen) && <ScoreButton hideButton title="לוח התוצאות" rows={room.players.map((p) => ({ name: p.name, score: p.score || 0 }))} />}
+      {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen) && <ScoreButton hideButton title="לוח התוצאות" rows={room.players.map((p) => ({ name: p.name, score: p.score || 0 }))} />}
       {room.screen === "lobby" && <HostLobby room={room} dispatch={localDispatch} roomCode={roomCode} onExit={onExit} kind={kind} />}
       {room.screen === "hub" && <HostHub room={room} dispatch={localDispatch} onPodium={() => localDispatch({ type: "GO_PODIUM" })} onLobby={() => localDispatch({ type: "BACK_TO_LOBBY" })} />}
       {room.screen === "whoami" && <HostWhoAmI room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "imposter" && <HostImposter room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "boggle" && <HostBoggle room={room} dispatch={localDispatch} onBack={backToHub} />}
+      {room.screen === "five" && <HostFive room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "lexicon" && <HostLexicon room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "shrink" && <HostShrink room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "alias" && <HostAlias room={room} dispatch={localDispatch} onBack={backToHub} />}

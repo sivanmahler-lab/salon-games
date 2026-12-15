@@ -1,4 +1,5 @@
 import { pickImposterWord, IMPOSTER_CATEGORIES, CUSTOM_CAT } from "../data/imposterWords";
+import { FIVE_QUESTIONS } from "../data/fiveQuestions";
 
 /* ---------------------------------------------------------------------------
    Two party games added later: "המתחזה" (imposter) and Hebrew Boggle.
@@ -117,4 +118,31 @@ export function boggleScores(B) {
     gains[ids[0]] += wordPoints(w);
   });
   return gains;
+}
+
+/* ---- "החמישייה של": one player writes 5 answers in secret, everyone else tries to hit them ---- */
+export const FIVE_N = 5;
+export function newFiveRound(room, prev = null) {
+  const n = room.players.length;
+  let deck, cursor;
+  if (prev && prev.cursor + 1 < prev.deck.length) { deck = prev.deck; cursor = prev.cursor + 1; }
+  else { deck = shuffleArr(FIVE_QUESTIONS.map((_, i) => i)); cursor = 0; }
+  const turn = prev ? prev.turn + 1 : 0;
+  return {
+    phase: "write", // write (everyone fills 5 lines) -> match (the player in the spotlight marks the hits) -> result
+    deck, cursor, qIdx: deck[cursor], turn, targetId: room.players[((turn % n) + n) % n].id,
+    lists: {}, hits: {}, gains: {}, round: (prev?.round || 0) + 1,
+  };
+}
+// Points: one for every guess the player in the spotlight marked as a match.
+export function fiveFinish(room) {
+  const F = room.five;
+  const cap = (F.lists[F.targetId] || []).length;
+  const gains = {};
+  Object.entries(F.hits).forEach(([pid, h]) => {
+    const g = Math.min(cap, Object.values(h || {}).filter(Boolean).length);
+    if (g && pid !== F.targetId) gains[pid] = g;
+  });
+  const players = room.players.map((p) => (gains[p.id] ? { ...p, score: p.score + gains[p.id], correct: p.correct + gains[p.id] } : p));
+  return { ...room, players, five: { ...F, phase: "result", gains } };
 }

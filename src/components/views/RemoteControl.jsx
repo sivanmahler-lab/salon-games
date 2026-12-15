@@ -20,7 +20,7 @@ export default function RemoteControl(props) {
   const { room, dispatch, roomCode } = props;
   const joinUrl = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomCode || "")}`;
   const turnKey = room.screen === "whoami" || room.screen === "alias" ? room.screen : null;
-  const showPanel = ["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle"].includes(room.screen);
+  const showPanel = ["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen);
   return (
     <>
       <RemoteInner {...props} />
@@ -130,7 +130,7 @@ function RemoteInner({ room, dispatch, onClose }) {
     );
   }
 
-  if (screen === "imposter" || screen === "boggle") return <RemoteNewGame room={room} dispatch={dispatch} screen={screen} back={back} wrap={wrap} header={header} Title={Title} />;
+  if (screen === "imposter" || screen === "boggle" || screen === "five") return <RemoteNewGame room={room} dispatch={dispatch} screen={screen} back={back} wrap={wrap} header={header} Title={Title} />;
 
   if (screen === "lexicon") {
     const L = room.lexicon;
