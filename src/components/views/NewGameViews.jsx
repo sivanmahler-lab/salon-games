@@ -502,7 +502,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
   );
 }
 
-/* ============================ "החמישייה של" ============================ */
+/* ============================ "החמישייה" ============================ */
 const FIVE_HELP = [
   "בכל סבב שחקן אחד במרכז. על המסך מופיעה שאלה עליו, למשל: אילו 5 פריטים יש בתיק הים של דנה?",
   "השחקן שבמרכז כותב בטלפון, בסוד, 5 תשובות אמיתיות. כל השאר כותבים 5 ניחושים למה שהוא כתב.",
@@ -564,7 +564,7 @@ export function HostFive({ room, dispatch, onBack }) {
   const next = room.players[(F.turn + 1) % room.players.length];
   return (
     <div className={hostWrap}>
-      <TopBar title={`החמישייה של ${tName}`} onBack={onBack} right="" helpTitle="איך משחקים ב'החמישייה של'" helpSteps={FIVE_HELP} />
+      <TopBar title={`החמישייה של ${tName}`} onBack={onBack} right="" helpTitle="איך משחקים ב'החמישייה'" helpSteps={FIVE_HELP} />
       <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto py-2 text-center">
         <div className="text-2xl font-black leading-snug md:text-3xl" style={{ color: COLORS.text }}>{fiveText(F.qIdx, tName, false)}</div>
         {F.phase === "write" && (

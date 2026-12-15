@@ -120,7 +120,7 @@ export function boggleScores(B) {
   return gains;
 }
 
-/* ---- "החמישייה של": one player writes 5 answers in secret, everyone else tries to hit them ---- */
+/* ---- "החמישייה": one player writes 5 answers in secret, everyone else tries to hit them ---- */
 export const FIVE_N = 5;
 export function newFiveRound(room, prev = null) {
   const n = room.players.length;

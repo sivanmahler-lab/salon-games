@@ -59,7 +59,7 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
       <div className="space-y-2">
         <p className="text-lg font-black" style={{ color: COLORS.text }}>משחקי חברה לערב בסלון</p>
         <p className="text-sm leading-relaxed [@media(max-height:760px)]:hidden" style={{ color: COLORS.muted }}>
-          מי אני, הפסיכולוג, אליאס, לקסיקון לועזי-עברי, המתחזה, בוגל והחמישייה של. בוחרים איך להציג את המסך הראשי, וכל השחקנים מצטרפים מהטלפונים שלהם. בלי התקנות.
+          מי אני, הפסיכולוג, אליאס, לקסיקון לועזי-עברי, המתחזה, בוגל והחמישייה. בוחרים איך להציג את המסך הראשי, וכל השחקנים מצטרפים מהטלפונים שלהם. בלי התקנות.
         </p>
       </div>
       {saved && (

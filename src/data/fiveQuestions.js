@@ -1,4 +1,4 @@
-/* Questions for "החמישייה של". Original questions written for Salon Games.
+/* Questions for "החמישייה". Original questions written for Salon Games.
    Each one names the player through a token, so it reads right for anyone, man or woman:
    {של} -> "של דנה" / "שלך", {את} -> "את דנה" / "אותך", {ל} -> "לדנה" / "לך", {אצל} -> "אצל דנה" / "אצלך". */
 export const FIVE_QUESTIONS = [

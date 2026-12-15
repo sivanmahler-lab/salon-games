@@ -340,7 +340,7 @@ export function roomReducer(room, action) {
       return I && I.phase === "result" && room.players.length >= 3 ? { ...room, imposter: newImposterRound(room, I) } : room;
     }
 
-    /* ---- "החמישייה של" ---- */
+    /* ---- "החמישייה" ---- */
     case "FIVE_SUBMIT": { // a player sends their 5 lines (the player in the spotlight: answers, everyone else: guesses)
       const F = room.five;
       if (!F || F.phase !== "write" || !room.players.some((p) => p.id === action.id)) return room;
