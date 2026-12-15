@@ -38,9 +38,23 @@ export const notInDict = (d, w) => !!d && !d.has(normHeb(w));
 // for the group to decide, and are never suggested as missed words. The rest of the word is
 // looked up among common words only, so rare look-alikes (מ + ולה) don't mark real words.
 const PREFIX = "אהויבכלמ";
+// Real words that only look like a prefix plus another word. These are never marked.
+// To add a word, write it here without vowel marks.
+const REAL_WORDS = `
+יקיר המולה ידיעה לילה אולי אדון אדום אדמה אהבה אחות אסיר ימין ימים ימינה
+מקום מקרה מקרים מספר מספרים מחשב מכתב מערכת מידע משחק משחקים משרד מעבר מראה מבצע
+מפתח מפתחות מחקר מטרה מקור מעשה מכשיר מסיבה מעמד מכונית מצב מצלמה מטבח מלון מעיל
+מזל מכנסיים מגדל מדבר מרפסת מנורה מלאך מעגל מסלול משפט משפחה מכשול מסגרת מזרח מערב
+כדור כמות כחול כפול כלב כסף כוכב כביש כיתה כריך
+בירה בחור בחורה בחורים ברכה בריכה בגד בקבוק בניין
+הדר הרגל הנהלה הבדל הגנה הסבר הצעה הפתעה השפעה הודעה הזמנה הלוואה הרצאה
+`.trim().split(/\s+/);
+let realSet = null;
 export function maybePrefixed(d, w) {
   if (!d) return false;
+  if (!realSet) realSet = new Set(REAL_WORDS.map(normHeb));
   const n = normHeb(w);
+  if (realSet.has(n)) return false;
   if (n.length < 4 || !PREFIX.includes(n[0])) return false;
   const rest = n.slice(1);
   return (common || d).has(rest) || maybePrefixed(d, rest);
