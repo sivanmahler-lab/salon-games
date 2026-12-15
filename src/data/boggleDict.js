@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { normHeb } from "../game/newGames";
-import { supabase } from "../utils/roomSync";
 
 /* Hebrew word list for Boggle (about 300,000 words, with inflections and prefixes).
    It is downloaded only when a Boggle screen opens. A word that is not on the list is
@@ -31,50 +30,8 @@ export function useBoggleDict() {
   return d;
 }
 
-/* Words the host approved during a game ("✓ תקינה"). They are kept in the Supabase table
-   boggle_ok_words, shared by everyone, and are never marked again. If the table is missing,
-   the approve button stays hidden and nothing else changes. */
-const approved = new Set();
-let approvedReady = null;
-let approveOn = false;
-const listeners = new Set();
-export function loadApproved() {
-  if (!approvedReady) {
-    approvedReady = Promise.resolve(supabase.from("boggle_ok_words").select("word").limit(10000))
-      .then(({ data, error }) => {
-        if (error) return false;
-        (data || []).forEach((r) => approved.add(normHeb(r.word)));
-        approveOn = true;
-        listeners.forEach((f) => f());
-        return true;
-      })
-      .catch(() => false);
-  }
-  return approvedReady;
-}
-export const canApprove = () => approveOn;
-export const isApproved = (w) => approved.has(normHeb(w));
-export function approveWord(w) {
-  const n = normHeb(w);
-  if (!n || approved.has(n)) return;
-  approved.add(n);
-  listeners.forEach((f) => f());
-  Promise.resolve(supabase.from("boggle_ok_words").insert({ word: n })).catch(() => {});
-}
-// re-renders the screen when the approved words load or change
-export function useApproved() {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const f = () => bump((n) => n + 1);
-    listeners.add(f);
-    loadApproved();
-    return () => { listeners.delete(f); };
-  }, []);
-  return approveOn;
-}
-
-// true when the list is loaded and the word is not on it (and nobody approved it)
-export const notInDict = (d, w) => !!d && !d.has(normHeb(w)) && !isApproved(w);
+// true when the list is loaded and the word is not on it
+export const notInDict = (d, w) => !!d && !d.has(normHeb(w));
 
 // The house rule: a word made of a prefix letter (א ה ו י ב כ ל מ) plus another word does not count.
 // The list cannot tell המולה from ה + מולה, so such words are only marked ("maybe a prefix")
@@ -97,7 +54,7 @@ export function maybePrefixed(d, w) {
   if (!d) return false;
   if (!realSet) realSet = new Set(REAL_WORDS.map(normHeb));
   const n = normHeb(w);
-  if (realSet.has(n) || approved.has(n)) return false;
+  if (realSet.has(n)) return false;
   if (n.length < 4 || !PREFIX.includes(n[0])) return false;
   const rest = n.slice(1);
   return (common || d).has(rest) || maybePrefixed(d, rest);
