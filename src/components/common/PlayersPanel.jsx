@@ -54,7 +54,7 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
                     <Avatar index={i} name={p.name} player={p} />
                     <div className="min-w-0 flex-1 text-right">
                       <div className="truncate text-sm font-bold" style={{ color: COLORS.text }}>{p.name}</div>
-                      {isTurn && <div className="text-[11px] font-bold" style={{ color: COLORS.amber }}>התור שלו/ה עכשיו</div>}
+                      {isTurn && <div className="text-[11px] font-bold" style={{ color: COLORS.amber }}>בתור עכשיו</div>}
                     </div>
                     {g && !isTurn && (
                       <button onClick={() => { dispatch({ type: "SET_TURN", game: gameKey, idx: i }); close(); }} className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold" style={{ background: `${COLORS.purple}33`, color: COLORS.purple }}>
@@ -66,7 +66,7 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
                       className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold"
                       style={{ background: confirm === p.id ? COLORS.coral : `${COLORS.coral}22`, color: confirm === p.id ? COLORS.ink : COLORS.coral }}
                     >
-                      <UserMinus size={13} /> {confirm === p.id ? "בטוח/ה?" : "הוצא"}
+                      <UserMinus size={13} /> {confirm === p.id ? "להוציא?" : "הוצא"}
                     </button>
                   </div>
                 );

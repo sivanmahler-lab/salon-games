@@ -51,7 +51,7 @@ export function HostImposter({ room, dispatch, onBack }) {
         {I.phase === "reveal" && (
           <>
             <div className="text-2xl font-black" style={{ color: COLORS.text }}>הקטגוריה: {I.cat}</div>
-            <p className="text-sm" style={{ color: COLORS.muted }}>כולם מציצים בטלפון בסתר: מי שקיבל/ה מילה זוכר/ת אותה, ומי שכתוב לו/לה "אתה המתחזה" מחזיק/ה את הסוד</p>
+            <p className="text-sm" style={{ color: COLORS.muted }}>כולם מציצים בטלפון בסתר. מי שקיבל מילה זוכר אותה, ומי שקיבל את תפקיד המתחזה שומר את הסוד</p>
             <div className="text-lg font-black" style={{ color: COLORS.amber }}>{seenN} מתוך {room.players.length} ראו</div>
             <Chips room={room} done={(id) => I.seen[id]} />
             <Btn variant="ghost" onClick={() => dispatch({ type: "IMP_TO_TALK" })}>מתחילים בלי לחכות לכולם</Btn>
@@ -79,7 +79,7 @@ export function HostImposter({ room, dispatch, onBack }) {
         )}
         {I.phase === "guess" && (
           <>
-            <div className="text-2xl font-black" style={{ color: COLORS.coral }}>{nameOf(room, I.imposterId)} נתפס/ה!</div>
+            <div className="text-2xl font-black" style={{ color: COLORS.coral }}>המתחזה נתפס: {nameOf(room, I.imposterId)}!</div>
             <p className="text-sm" style={{ color: COLORS.muted }}>הזדמנות אחרונה: המתחזה מנסה לנחש את המילה בטלפון שלו</p>
             <Btn variant="ghost" onClick={() => dispatch({ type: "IMP_SKIP_GUESS" })}>בלי ניחוש</Btn>
           </>
@@ -127,7 +127,7 @@ export function PlayerImposter({ room, dispatch, myId }) {
       ) : (
         <div className="mt-3 text-2xl font-black" style={{ color: COLORS.muted }}>מוסתר</div>
       )}
-      {me && show && <p className="mt-2 text-sm" style={{ color: COLORS.muted }}>את/ה לא יודע/ת את המילה. הקשיבו לאחרים ונסו להישמע כאילו כן.</p>}
+      {me && show && <p className="mt-2 text-sm" style={{ color: COLORS.muted }}>המילה לא אצלך. הקשיבו לאחרים ונסו להישמע כאילו כן.</p>}
     </div>
   );
   const toggle = (
@@ -148,7 +148,7 @@ export function PlayerImposter({ room, dispatch, myId }) {
     const pos = I.order.indexOf(myId) + 1;
     return (
       <div className={phoneWrap}>
-        <div className="shrink-0 text-center text-sm font-bold" style={{ color: COLORS.amber }}>את/ה מספר {pos} בסדר הרמזים. אומרים מילה או משפט קצר, ואז דיון.</div>
+        <div className="shrink-0 text-center text-sm font-bold" style={{ color: COLORS.amber }}>המקום שלך בסדר הרמזים: {pos}. אומרים מילה או משפט קצר, ואז דיון.</div>
         <div className="min-h-0 flex-1 content-center">{card}</div>
         {toggle}
       </div>
@@ -190,7 +190,7 @@ export function PlayerImposter({ room, dispatch, myId }) {
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
             <div className="text-xl font-black" style={{ color: COLORS.text }}>תפסתם את המתחזה!</div>
-            <p className="text-sm" style={{ color: COLORS.muted }}>הוא/היא מנסה עכשיו לנחש את המילה</p>
+            <p className="text-sm" style={{ color: COLORS.muted }}>עכשיו המתחזה מנסה לנחש את המילה</p>
           </div>
         )}
       </div>
@@ -274,7 +274,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
   return (
     <div className={hostWrap}>
       <TopBar
-        title={`Boggle בוגל, סבב ${B.round}`}
+        title={`בוגל, סבב ${B.round}`}
         onBack={onBack}
         right=""
         helpTitle="איך משחקים בבוגל"
@@ -402,7 +402,7 @@ export function PlayerBoggle({ room, dispatch, myId }) {
     return (
       <div className={phoneWrap}>
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-          <div className="text-xl font-black" style={{ color: COLORS.text }}>Boggle בוגל</div>
+          <div className="text-xl font-black" style={{ color: COLORS.text }}>בוגל</div>
           <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל. מקישים על אותיות סמוכות כדי ליצור מילים.</p>
         </div>
       </div>
@@ -490,7 +490,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
   return (
     <div className={wrap}>
       {header}
-      <Title>Boggle בוגל</Title>
+      <Title>בוגל</Title>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
         {B.phase === "ready" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_BEGIN" })}>התחלה</Btn>}
         {B.phase === "play" && (<><div className="text-3xl font-black" style={{ color: COLORS.amber }}>{fmt(B.timeLeft)}</div><Btn full variant="ghost" onClick={() => dispatch({ type: "BOG_END" })}>סיום מוקדם</Btn></>)}
@@ -533,7 +533,7 @@ function FiveGuessRows({ room, F, onHit }) {
           <div key={p.id} className="rounded-2xl border p-2.5 text-right" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
             <div className="mb-1.5 flex items-center justify-between text-sm font-black" style={{ color: COLORS.text }}>
               <span>{p.name}</span>
-              {list ? <span style={{ color: n ? COLORS.emerald : COLORS.muted }}>{n} התאמות</span> : <span style={{ color: COLORS.muted }}>לא שלח/ה</span>}
+              {list ? <span style={{ color: n ? COLORS.emerald : COLORS.muted }}>{n} התאמות</span> : <span style={{ color: COLORS.muted }}>לא נשלח</span>}
             </div>
             {list && (
               <div className="flex flex-wrap gap-1.5">
@@ -569,7 +569,7 @@ export function HostFive({ room, dispatch, onBack }) {
         <div className="text-2xl font-black leading-snug md:text-3xl" style={{ color: COLORS.text }}>{fiveText(F.qIdx, tName, false)}</div>
         {F.phase === "write" && (
           <>
-            <p className="text-sm" style={{ color: COLORS.muted }}>{tName} כותב/ת בטלפון 5 תשובות אמיתיות, וכל השאר כותבים 5 ניחושים</p>
+            <p className="text-sm" style={{ color: COLORS.muted }}>בתור של {tName}: 5 תשובות אמיתיות בטלפון, וכל השאר כותבים 5 ניחושים</p>
             <div className="text-lg font-black" style={{ color: COLORS.amber }}>{doneN} מתוך {room.players.length} שלחו</div>
             <Chips room={room} done={(id) => F.lists[id]} />
             <div className="flex flex-wrap justify-center gap-2">
@@ -582,7 +582,7 @@ export function HostFive({ room, dispatch, onBack }) {
           <>
             <div className="text-sm font-bold" style={{ color: COLORS.muted }}>התשובות של {tName}:</div>
             <FiveAnswers items={answers} big />
-            <p className="text-sm" style={{ color: COLORS.muted }}>{tName} מסמנ/ת בטלפון אילו ניחושים מתאימים</p>
+            <p className="text-sm" style={{ color: COLORS.muted }}>בודקים את הניחושים מול התשובות של {tName}</p>
             <FiveGuessRows room={room} F={F} onHit={(pid, i) => dispatch({ type: "FIVE_HIT", host: true, pid, i })} />
             <Btn variant="ghost" onClick={() => dispatch({ type: "FIVE_REVEAL", host: true })}>סיום הסימון</Btn>
           </>
@@ -678,7 +678,7 @@ export function PlayerFive({ room, dispatch, myId }) {
       <div className={phoneWrap}>
         {question}
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
-          <div className="text-base font-bold" style={{ color: COLORS.muted }}>{tName} מסמנ/ת עכשיו אילו ניחושים מתאימים</div>
+          <div className="text-base font-bold" style={{ color: COLORS.muted }}>בודקים עכשיו את הניחושים מול התשובות של {tName}</div>
           <div className="flex flex-wrap justify-center gap-1.5">
             {(mine || []).map((w, i) => (
               <span key={i} className="rounded-xl border-2 px-3 py-1 text-base font-bold" style={{ borderColor: hits[i] ? COLORS.emerald : COLORS.border, color: hits[i] ? COLORS.emerald : COLORS.text }}>{hits[i] ? "✓ " : ""}{w}</span>

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { UserPlus, UserMinus } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 
-/* Shows a short message when someone joins ("X הצטרף/ה") or leaves ("X עזב/ה"), on every screen. */
+/* Shows a short message when someone joins ("X כאן") or leaves ("X כבר לא בחדר"), on every screen. */
 export default function JoinLeaveToasts({ players }) {
   const prev = useRef(null);
   const [items, setItems] = useState([]);
@@ -29,7 +29,7 @@ export default function JoinLeaveToasts({ players }) {
       {items.map((x) => (
         <div key={x.id} role="status" className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-black shadow-lg" style={{ background: COLORS.surface, borderColor: x.k === "join" ? COLORS.emerald : COLORS.coral, color: x.k === "join" ? COLORS.emerald : COLORS.coral }}>
           {x.k === "join" ? <UserPlus size={16} /> : <UserMinus size={16} />}
-          {x.name} {x.k === "join" ? "הצטרף/ה" : "עזב/ה"}
+          {x.name} {x.k === "join" ? "כאן 👋" : "כבר לא בחדר"}
         </div>
       ))}
     </div>

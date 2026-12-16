@@ -63,7 +63,7 @@ export function PlayerWhoAmI({ room, dispatch, myId }) {
     return (
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center">
         <Trophy size={36} color={COLORS.amber} />
-        <div className="text-lg font-black" style={{ color: COLORS.text }}>{w.last ? (w.last.ok ? `${turnPlayer.name} ניחש/ה נכון!` : `${turnPlayer.name} לא ניחש/ה הפעם`) : "הסיבוב הזה הסתיים!"}</div>
+        <div className="text-lg font-black" style={{ color: COLORS.text }}>{w.last ? (w.last.ok ? `ניחוש נכון, ${turnPlayer.name}!` : `לא הפעם, ${turnPlayer.name}`) : "הסיבוב הזה הסתיים!"}</div>
         {w.last && <div className="text-base font-bold" style={{ color: COLORS.amber }}>הדמות הייתה: {w.last.word}</div>}
         {w.last && <CharacterPhoto name={w.last.word} size="min(50vw, 28vh)" />}
         <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא...</p>
@@ -110,7 +110,7 @@ export function PlayerAlias({ room, dispatch, myId }) {
         <p className="max-w-xs text-sm leading-relaxed" style={{ color: COLORS.muted }}>
           {isDescriber
             ? "תראו מילה על המסך. הסבירו אותה בעל פה בלי להגיד אותה, כדי שהאחרים ינחשו. ויש 60 שניות. " + (a.mode === "teams" ? "כשחברי הקבוצה ניחשו נכון לחצו \"נכון\" (הנקודה לקבוצה), ואם אין מושג \"דלג\"." : "כשמישהו ניחש נכון לחצו על השם שלו (נקודה לו ונקודה לך), ואם אין מושג \"דלג\".")
-            : "אתם מנחשים! המסביר/ה מתאר/ת מילה בלי להגיד אותה. צעקו תשובות בקול, והוא/היא יסמנו כשניחשתם."}
+            : "אתם מנחשים! מי שבתור מתאר מילה בלי להגיד אותה. צעקו תשובות בקול, וכשתנחשו זה יסומן."}
         </p>
       </div>
     );
@@ -175,7 +175,7 @@ export function PlayerAlias({ room, dispatch, myId }) {
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-5 landscape:gap-2 px-6 text-center">
       <div className="text-3xl font-black" style={{ color: COLORS.amber }}>⏱ {a.timeLeft}</div>
-      <div className="text-lg font-black" style={{ color: COLORS.text }}>{turnPlayer.name} מסביר/ה מילה. נחשו בקול מה המילה!</div>
+      <div className="text-lg font-black" style={{ color: COLORS.text }}>{turnPlayer.name} בתור להסביר. נחשו בקול מה המילה!</div>
       <div className="flex gap-6 text-sm font-bold">
         <span style={{ color: COLORS.emerald }}>✓ {a.correct} נכונות בתור הזה</span>
       </div>
@@ -205,7 +205,7 @@ export function PlayerLexicon({ room, dispatch, myId }) {
     return (
       <div className={wrapCls}>
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
-          <p className="text-lg font-black" style={{ color: COLORS.text }}>המנחה בוחר/ת רמת קושי...</p>
+          <p className="text-lg font-black" style={{ color: COLORS.text }}>המנחה בוחר רמת קושי...</p>
         </div>
       </div>
     );
@@ -222,15 +222,15 @@ export function PlayerLexicon({ room, dispatch, myId }) {
           </div>
         )}
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
-          <p className="text-lg font-black" style={{ color: COLORS.text }}>האם את/ה מכיר/ה את המילה?</p>
+          <p className="text-lg font-black" style={{ color: COLORS.text }}>המילה מוכרת לך?</p>
           {answered ? (
             <p className="text-sm font-bold" style={{ color: COLORS.emerald }}>ענית "לא מכיר" ✓ מחכים לשאר השחקנים</p>
           ) : (
             <p className="text-sm" style={{ color: COLORS.muted }}>אם מישהו מכיר, המילה מוחלפת</p>
           )}
         </div>
-        <Btn full variant="primary" disabled={answered} onClick={() => dispatch({ type: "LEX_KNOW", id: myId, known: false })}>לא מכיר/ה</Btn>
-        <Btn full variant="ghost" onClick={() => dispatch({ type: "LEX_KNOW", id: myId, known: true })}>מכיר/ה את המילה</Btn>
+        <Btn full variant="primary" disabled={answered} onClick={() => dispatch({ type: "LEX_KNOW", id: myId, known: false })}>לא מוכרת לי</Btn>
+        <Btn full variant="ghost" onClick={() => dispatch({ type: "LEX_KNOW", id: myId, known: true })}>מוכרת לי</Btn>
       </div>
     );
   }
@@ -251,7 +251,7 @@ export function PlayerLexicon({ room, dispatch, myId }) {
         />
         {mine && (
           <p className="shrink-0 text-center text-sm font-bold" style={{ color: text.trim() === mine ? COLORS.emerald : COLORS.amber }}>
-            {text.trim() === mine ? "ההגדרה נשלחה ✓ אפשר לתקן אותה כאן עד שהמנחה חושף/ת את ההגדרות" : "שינית את הנוסח. לחצו על 'שליחת התיקון' כדי לעדכן"}
+            {text.trim() === mine ? "ההגדרה נשלחה ✓ אפשר לתקן אותה כאן עד שהמנחה חושף את ההגדרות" : "שינית את הנוסח. לחצו על 'שליחת התיקון' כדי לעדכן"}
           </p>
         )}
         <Btn full variant="primary" disabled={!text.trim() || text.trim() === mine} onClick={() => dispatch({ type: "LEX_SUBMIT", id: myId, text })}>{mine ? "שליחת התיקון" : "שליחה"}</Btn>
@@ -311,7 +311,7 @@ export function PlayerShrink({ room, dispatch, myId }) {
     return (
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center">
         <Stethoscope size={36} color={COLORS.emerald} />
-        <div className="text-lg font-black" style={{ color: COLORS.text }}>המנחה בוחר/ת מי מאבחן/ת...</div>
+        <div className="text-lg font-black" style={{ color: COLORS.text }}>המנחה בוחר מי בתור לאבחן...</div>
       </div>
     );
   }
@@ -357,9 +357,9 @@ export function PlayerShrink({ room, dispatch, myId }) {
   // everyone else follows the same rule
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-6 landscape:gap-2 px-6">
-      <div className="text-center text-sm font-bold" style={{ color: COLORS.muted }}>הכלל הסודי של כולם. אל תגלו אותו, תנו לפסיכולוג/ית לנחש</div>
+      <div className="text-center text-sm font-bold" style={{ color: COLORS.muted }}>הכלל הסודי של כולם. אל תגלו אותו, תנו לפסיכולוג לנחש</div>
       <PartyCard stampColor={COLORS.emerald} stampLabel="הכלל הסודי">{s.rule || "מחכים שהמנחה יתחיל..."}</PartyCard>
-      <p className="text-xs" style={{ color: COLORS.muted }}>כשהפסיכולוג/ית שואל/ת אתכם שאלה, ענו לפי הכלל הזה בלי לחשוף אותו</p>
+      <p className="text-xs" style={{ color: COLORS.muted }}>כשהפסיכולוג שואל אתכם שאלה, ענו לפי הכלל הזה בלי לחשוף אותו</p>
     </div>
   );
 }
@@ -494,7 +494,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
         <Logo />
         <div className="text-lg font-black" style={{ color: COLORS.text }}>יצאת מהמשחק</div>
-        <p className="text-sm" style={{ color: COLORS.muted }}>המנחה הוציא/ה אותך מהחדר, או שהתחברת מחדש ממסך אחר באותו שם. אפשר להצטרף מחדש בסריקת ה-QR.</p>
+        <p className="text-sm" style={{ color: COLORS.muted }}>המנחה הוציא אותך מהחדר, או שהתחברת מחדש ממסך אחר באותו שם. אפשר להצטרף מחדש בסריקת ה-QR.</p>
         <Btn variant="ghost" onClick={onExit}>חזרה</Btn>
       </div>
     );
@@ -594,7 +594,7 @@ export function PausedOverlay() {
 
 function PlayerScreen({ room, dispatch, myId, name }) {
   if (room.screen === "lobby") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="ממתינים שהמנחה יתחיל את הערב..." />;
-  if (room.screen === "hub") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="המנחה בוחר/ת משחק..." />;
+  if (room.screen === "hub") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="המנחה בוחר משחק..." />;
   if (room.screen === "whoami") return <PlayerWhoAmI room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "lexicon") return <PlayerLexicon room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "imposter") return <PlayerImposter room={room} dispatch={dispatch} myId={myId} />;

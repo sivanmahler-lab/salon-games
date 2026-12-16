@@ -15,10 +15,10 @@ export function computeBadges(players) {
   const bySkips = [...players].sort((a, b) => b.skips - a.skips)[0];
   const byDiag = [...players].sort((a, b) => b.diagnosed - a.diagnosed)[0];
 
-  if (byScore && byScore.score > 0) add(byScore.id, "אלוף/ת הערב 🏆");
-  if (byCorrect && byCorrect.correct > 0) add(byCorrect.id, "מלך/ת השליפות 🎯");
-  if (bySkips && bySkips.skips > 0) add(bySkips.id, "אלוף/ת הדילוגים ⏭️");
-  if (byDiag && byDiag.diagnosed > 0) add(byDiag.id, "המאבחן/ת החד/ה 🧠");
+  if (byScore && byScore.score > 0) add(byScore.id, "הכי הרבה נקודות 🏆");
+  if (byCorrect && byCorrect.correct > 0) add(byCorrect.id, "הכי הרבה ניחושים 🎯");
+  if (bySkips && bySkips.skips > 0) add(bySkips.id, "הכי הרבה דילוגים ⏭️");
+  if (byDiag && byDiag.diagnosed > 0) add(byDiag.id, "אבחנה חדה 🧠");
 
   return badges;
 }

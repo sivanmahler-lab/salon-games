@@ -78,7 +78,7 @@ function RemoteInner({ room, dispatch, onClose }) {
     const g = room[screen];
     const turnPlayer = room.players[g.turnIdx];
     const nextPlayer = room.players[(g.turnIdx + 1) % room.players.length];
-    const title = screen === "whoami" ? "מי אני?" : "אליאס סלון";
+    const title = screen === "whoami" ? "מי אני?" : "אליאס";
     return (
       <div className={wrap}>
         {header}
@@ -105,8 +105,8 @@ function RemoteInner({ room, dispatch, onClose }) {
               <>
                 {screen === "whoami" ? (
                   <div className="grid w-full flex-1 grid-cols-2 gap-3">
-                    <Btn variant="danger" className="!text-lg" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "skip", cursor: g.cursor })}><SkipForward size={20} /> לא הצליח/ה</Btn>
-                    <Btn variant="primary" className="!text-lg" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "correct", cursor: g.cursor })}><ThumbsUp size={20} /> הצליח/ה!</Btn>
+                    <Btn variant="danger" className="!text-lg" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "skip", cursor: g.cursor })}><SkipForward size={20} /> לא הפעם</Btn>
+                    <Btn variant="primary" className="!text-lg" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "correct", cursor: g.cursor })}><ThumbsUp size={20} /> ניחוש נכון!</Btn>
                   </div>
                 ) : (
                   <p className="text-center text-xs" style={{ color: COLORS.muted }}>באליאס המסביר מסמן בטלפון שלו מי ניחש ("דלג" למילה אחרת).</p>
@@ -120,7 +120,7 @@ function RemoteInner({ room, dispatch, onClose }) {
         {g.phase === "turnEnd" && (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <Trophy size={36} color={COLORS.amber} />
-            <div className="font-black" style={{ color: COLORS.text }}>{screen === "whoami" && g.last ? `${turnPlayer.name} ${g.last.ok ? "ניחש/ה נכון" : "לא ניחש/ה"}. הדמות: ${g.last.word}` : `${turnPlayer.name} סיים/ה עם ${g.correct} נקודות`}</div>
+            <div className="font-black" style={{ color: COLORS.text }}>{screen === "whoami" && g.last ? `${g.last.ok ? "ניחוש נכון" : "לא הפעם"}, ${turnPlayer.name}. הדמות: ${g.last.word}` : `${turnPlayer.name}: ${g.correct} נקודות בתור הזה`}</div>
             {screen === "whoami" && g.last && <CharacterPhoto name={g.last.word} size="min(50vw, 28vh)" />}
             <Btn full variant="primary" onClick={() => dispatch({ type: "NEXT_TURN", game: screen })}><ArrowLeft size={18} /> תור הבא: {nextPlayer.name}</Btn>
           </div>
@@ -137,7 +137,7 @@ function RemoteInner({ room, dispatch, onClose }) {
     return (
       <div className={wrap}>
         {header}
-        <Title>לקסיקון לועזי-עברי</Title>
+        <Title>לקסיקון</Title>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           {L.phase === "level" && (
             <>
@@ -182,7 +182,7 @@ function RemoteInner({ room, dispatch, onClose }) {
         <Title>הפסיכולוג</Title>
         {s.phase === "select" && (
           <>
-            <p className="shrink-0 text-center text-sm" style={{ color: COLORS.muted }}>מי מאבחן/ת?</p>
+            <p className="shrink-0 text-center text-sm" style={{ color: COLORS.muted }}>מי בתור לאבחן?</p>
             <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto">
               {room.players.map((p, i) => (
                 <button key={p.id} onClick={() => dispatch({ type: "SHRINK_SELECT", id: p.id })} className="flex items-center gap-3 rounded-2xl border p-3 text-right" style={{ borderColor: s.psychId === p.id ? COLORS.emerald : COLORS.border, background: s.psychId === p.id ? `${COLORS.emerald}1a` : COLORS.surface }}>
@@ -199,7 +199,7 @@ function RemoteInner({ room, dispatch, onClose }) {
             <p className="text-sm" style={{ color: COLORS.muted }}>הפסיכולוג מנסה לגלות את הכלל. רמזים: {s.clues}</p>
             {!s.found && (
               <>
-                <Btn full variant="primary" onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={18} /> הצליח/ה לגלות את הכלל</Btn>
+                <Btn full variant="primary" onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={18} /> הכלל התגלה</Btn>
                 <Btn full variant="subtle" onClick={() => dispatch({ type: "SHRINK_REROLL" })}><RefreshCw size={18} /> לא בא לנו על הכלל, החליפו</Btn>
                 <Btn full variant="ghost" onClick={() => dispatch({ type: "SHRINK_FINISH" })}><Trophy size={18} /> סיום הסיבוב בלי גילוי</Btn>
               </>

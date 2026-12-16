@@ -305,8 +305,8 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
           {gameKey === "whoami" && !room.paused && (
             <>
               <div className="grid w-full grid-cols-2 gap-3">
-                <Btn variant="danger" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "skip", cursor: g.cursor })}><SkipForward size={18} /> לא הצליח/ה</Btn>
-                <Btn variant="primary" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "correct", cursor: g.cursor })}><ThumbsUp size={18} /> הצליח/ה!</Btn>
+                <Btn variant="danger" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "skip", cursor: g.cursor })}><SkipForward size={18} /> לא הפעם</Btn>
+                <Btn variant="primary" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "correct", cursor: g.cursor })}><ThumbsUp size={18} /> ניחוש נכון!</Btn>
               </div>
               <Btn variant="ghost" onClick={() => dispatch({ type: "WHO_SWAP", cursor: g.cursor })}><RefreshCw size={16} /> אף אחד לא מכיר את הדמות? החליפו דמות</Btn>
             </>
@@ -322,10 +322,10 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
           <Trophy size={44} color={COLORS.amber} />
           <div className="text-xl font-black" style={{ color: COLORS.text }}>
             {gameKey === "whoami"
-              ? (g.last?.ok ? `${turnPlayer.name} ניחש/ה נכון! נקודה אחת` : `${turnPlayer.name} לא ניחש/ה הפעם`)
+              ? (g.last?.ok ? `ניחוש נכון, ${turnPlayer.name}! נקודה אחת` : `לא הפעם, ${turnPlayer.name}`)
               : gameKey === "alias" && g.mode === "solo"
-                ? `${turnPlayer.name} הסביר/ה ${g.correct} מילים שנוחשו נכון`
-                : `${turnPlayer.name} סיים/ה עם ${g.correct} נקודות!`}
+                ? `${turnPlayer.name}: ${g.correct} מילים נוחשו נכון`
+                : `${turnPlayer.name}: ${g.correct} נקודות בתור הזה!`}
           </div>
           {gameKey === "whoami" && g.last && (
             <div className="flex flex-col items-center gap-3 rounded-[28px] px-8 py-5" style={{ background: creamCard(), border: `1px solid ${COLORS.border}`, boxShadow: "0 6px 0 rgba(0,0,0,0.15)" }}>
@@ -365,12 +365,12 @@ export function HostWhoAmI({ room, dispatch, onBack }) {
       onBack={onBack}
       helpTitle="איך משחקים ב'מי אני?' (מסך מנחה)"
       helpSteps={[
-        "כל תור שייך לשחקן/ית אחד/ת — עכשיו זה מי שמוצג/ת למעלה.",
-        "כשהתור מתחיל, הדמות הסודית מוצגת רק בטלפונים של שאר השחקנים — לא כאן ולא אצל המנחש/ת.",
-        "שאר השחקנים מתארים במילים, והמנחש/ת עונה בקול. אין שעון, ויש דמות אחת בלבד בכל תור.",
-        "המנחה לוחץ/ת כאן במסך על 'הצליח/ה!' (נקודה) או 'לא הצליח/ה', והתור עובר לשחקן הבא. הכפתורים נמצאים רק במסך המנחה, לא בטלפונים.",
+        "בכל תור מנחש שחקן אחד, ועכשיו זה מי שמופיע למעלה.",
+        "כשהתור מתחיל, הדמות הסודית מופיעה רק בטלפונים של שאר השחקנים, לא כאן ולא אצל מי שמנחש.",
+        "שאר השחקנים מתארים במילים, ומי שמנחש עונה בקול. אין שעון, ויש דמות אחת בלבד בכל תור.",
+        "המנחה לוחץ כאן במסך על 'ניחוש נכון!' (נקודה) או 'לא הפעם', והתור עובר לשחקן הבא. הכפתורים נמצאים רק במסך המנחה, לא בטלפונים.",
       ]}
-      readyCopy={(name) => `${name} לא יראה/תראה שום דבר במסך שלו/ה. שאר השחקנים יראו את הדמות בטלפונים שלהם ויתארו אותה.`}
+      readyCopy={(name) => `במסך של ${name} לא יופיע כלום. שאר השחקנים יראו את הדמות בטלפונים שלהם ויתארו אותה.`}
       playingCopy={(name) => `ממתינים ש${name} ינחש/תנחש...`}
     />
   );
@@ -382,21 +382,21 @@ export function HostAlias({ room, dispatch, onBack }) {
       room={room}
       dispatch={dispatch}
       gameKey="alias"
-      title="אליאס סלון"
+      title="אליאס"
       color={COLORS.amber}
-      stampLabel="המילה מוצגת רק בטלפון של מי שמסביר/ה עכשיו"
+      stampLabel="המילה מוצגת רק בטלפון של מי שמסביר עכשיו"
       onBack={onBack}
-      helpTitle="איך משחקים ב'אליאס סלון' (מסך מנחה)"
+      helpTitle="איך משחקים ב'אליאס' (מסך מנחה)"
       helpSteps={[
-        "כל תור שייך לשחקן/ית אחד/ת שמסביר/ה — עכשיו זה מי שמוצג/ת למעלה.",
-        "המילה מוצגת רק בטלפון שלו/ה. שאר השחקנים רואים כאן ובטלפונים שלהם רק את הזמן והניקוד.",
-        "עד 6 שחקנים: כשמישהו מנחש נכון, המסביר/ה לוחץ/ת בטלפון על שמו, והוא/היא מקבל/ת נקודה (וגם המסביר/ה). מעל 6 שחקנים: משחקים בשתי קבוצות, והנקודה הולכת לקבוצה של המסביר/ה.",
-        "אם לא מצליחים, המסביר/ה לוחץ/ת 'דלג'.",
+        "בכל תור מסביר שחקן אחד, ועכשיו זה מי שמופיע למעלה.",
+        "המילה מופיעה רק בטלפון של מי שמסביר. שאר השחקנים רואים כאן ובטלפונים שלהם רק את הזמן והניקוד.",
+        "עד 6 שחקנים: כשמישהו מנחש נכון, מי שמסביר לוחץ בטלפון על שמו, ושניהם מקבלים נקודה. מעל 6 שחקנים: משחקים בשתי קבוצות, והנקודה הולכת לקבוצה של מי שמסביר.",
+        "אם לא מצליחים, מי שמסביר לוחץ 'דלג'.",
       ]}
       readyCopy={(name) => room.alias.mode === "teams"
-        ? `${name} יראה/תראה מילה בטלפון שלו/ה בלבד ויסביר/תסביר אותה בעל פה בלי להגיד אותה. חברי הקבוצה מנחשים בקול, וכל מילה שנוחשה נכון שווה נקודה לקבוצה. יש 60 שניות.`
-        : `${name} יראה/תראה מילה בטלפון שלו/ה בלבד ויסביר/תסביר אותה בעל פה בלי להגיד אותה. שאר השחקנים מנחשים בקול, והמסביר/ה מסמן/ת בטלפון מי ניחש. מי שניחש נכון מקבל נקודה, וגם המסביר/ה מקבל/ת נקודה על כל מילה. יש 60 שניות.`}
-      playingCopy={(name) => `${name} מסביר/ה עכשיו — שאר השחקנים מנחשים בקול`}
+        ? `המילה תופיע רק בטלפון של ${name}, וצריך להסביר אותה בעל פה בלי להגיד אותה. חברי הקבוצה מנחשים בקול, וכל מילה שנוחשה נכון שווה נקודה לקבוצה. יש 60 שניות.`
+        : `המילה תופיע רק בטלפון של ${name}, וצריך להסביר אותה בעל פה בלי להגיד אותה. שאר השחקנים מנחשים בקול, ובטלפון מסמנים מי ניחש. מי שניחש נכון מקבל נקודה, וגם מי שהסביר מקבל נקודה על כל מילה. יש 60 שניות.`}
+      playingCopy={(name) => `התור של ${name} להסביר, ושאר השחקנים מנחשים בקול`}
     />
   );
 }
@@ -406,7 +406,7 @@ export function HostLexicon({ room, dispatch, onBack }) {
   if (L.phase === "level") {
     return (
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col items-center justify-center gap-5 px-5 text-center md:max-w-xl">
-        <div className="text-2xl font-black" style={{ color: COLORS.text }}>לקסיקון לועזי-עברי</div>
+        <div className="text-2xl font-black" style={{ color: COLORS.text }}>לקסיקון</div>
         <p className="text-sm" style={{ color: COLORS.muted }}>בחרו רמת קושי</p>
         <Btn full variant="primary" onClick={() => dispatch({ type: "LEX_LEVEL", level: "easy" })}>קל: כל המילים, כולל הקלות</Btn>
         <Btn full variant="gold" onClick={() => dispatch({ type: "LEX_LEVEL", level: "hard" })}>קשה: רק המילים הקשות</Btn>
@@ -432,10 +432,10 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-3 pt-3 md:max-w-xl landscape:max-w-5xl">
       <TopBar
-        title="לקסיקון לועזי-עברי (מסך מנחה)"
+        title="לקסיקון (מסך מנחה)"
         onBack={onBack}
         right=""
-        helpTitle="איך משחקים ב'לקסיקון לועזי-עברי'"
+        helpTitle="איך משחקים ב'לקסיקון'"
         helpSteps={[
           "מוצגת מילה לועזית. מי שמכיר אותה לוחץ בטלפון על \"מכיר\" והמילה מוחלפת. כשכולם לוחצים \"לא מכיר\", כל שחקן ממציא הגדרה בעברית, בדויה אבל משכנעת.",
           "כשכולם שלחו, מוצגות כל ההגדרות בערבוב, יחד עם ההגדרה האמיתית. כולם מצביעים בטלפון על ההגדרה שנראית להם אמיתית.",
@@ -454,7 +454,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
         )}
         {L.phase === "check" && (
           <>
-            <p className="text-sm" style={{ color: COLORS.muted }}>מי שמכיר/ה את המילה לוחצ/ת בטלפון על "מכיר". אם מישהו מכיר, מחליפים מילה. כשכולם לוחצים "לא מכיר", מתחילים.</p>
+            <p className="text-sm" style={{ color: COLORS.muted }}>מי שהמילה מוכרת לו לוחץ בטלפון על "מוכרת לי", ואז מחליפים מילה. כשכולם לוחצים "לא מוכרת לי", מתחילים.</p>
             <div className="text-lg font-black" style={{ color: COLORS.amber }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מכיר"</div>
             <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_START_WRITE" })}>מתחילים בלי לחכות לכולם</Btn>
             <div className="flex flex-wrap justify-center gap-2">
@@ -547,9 +547,9 @@ export function HostShrink({ room, dispatch, onBack }) {
         right=""
         helpTitle="איך משחקים ב'הפסיכולוג' (מסך מנחה)"
         helpSteps={[
-          "בחרו מי יהיה/תהיה הפסיכולוג/ית הערב מתוך רשימת השחקנים.",
+          "בחרו מתוך רשימת השחקנים מי בתור לאבחן הערב.",
           "לחיצה על 'הקצו כללים' שולחת לכל שאר השחקנים את אותו כלל סודי, ישירות לטלפון שלהם.",
-          "הפסיכולוג/ית מקבל/ת הודעה שעליו/ה לגלות את הכלל בשאלות לשחקנים, עם כפתורי רמז וגילוי.",
+          "הפסיכולוג מקבל בטלפון הודעה שצריך לגלות את הכלל בשאלות לשחקנים, עם כפתורי רמז וגילוי.",
           "הניקוד נספר אוטומטית לפי כמות הרמזים שנוצלו.",
         ]}
       />
@@ -558,7 +558,7 @@ export function HostShrink({ room, dispatch, onBack }) {
         <div className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="shrink-0 text-center">
             <Stethoscope size={40} color={COLORS.emerald} className="mx-auto" />
-            <div className="mt-3 text-xl font-black" style={{ color: COLORS.text }}>מי מאבחן/ת הערב?</div>
+            <div className="mt-3 text-xl font-black" style={{ color: COLORS.text }}>מי בתור לאבחן הערב?</div>
             <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>הבחירה תישלח ישירות לטלפון של כל אחד — לא צריך להעביר שום דבר.</p>
           </div>
           <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-2 overflow-y-auto landscape:grid-cols-2">
@@ -584,21 +584,21 @@ export function HostShrink({ room, dispatch, onBack }) {
       {s.phase === "diagnose" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <Eye size={44} color={COLORS.amber} />
-          <div className="text-xl font-black" style={{ color: COLORS.text }}>{psych?.name} מאבחן/ת עכשיו</div>
-          <p className="text-sm" style={{ color: COLORS.muted }}>כל השחקנים מלבדו/ה ({others.map((p) => p.name).join(", ")}) קיבלו את אותו כלל סודי, והוא/היא צריך/ה לגלות אותו בשאלות.</p>
+          <div className="text-xl font-black" style={{ color: COLORS.text }}>תור האבחון של {psych?.name}</div>
+          <p className="text-sm" style={{ color: COLORS.muted }}>שאר השחקנים ({others.map((p) => p.name).join(", ")}) קיבלו את אותו כלל סודי, ועכשיו צריך לגלות אותו בשאלות.</p>
           <div className="flex items-center gap-2 text-sm font-bold" style={{ color: COLORS.muted }}>
             רמזים: {s.clues} {s.found && <Check size={16} color={COLORS.emerald} />}
           </div>
           {!s.found && (
             <>
-              <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={18} /> הצליח/ה לגלות את הכלל</Btn>
+              <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={18} /> הכלל התגלה</Btn>
               <Btn variant="subtle" onClick={() => dispatch({ type: "SHRINK_REROLL" })}><RefreshCw size={16} /> לא בא לנו על הכלל הזה, החליפו כלל</Btn>
             </>
           )}
           {s.found && s.rule && (
             <>
               <div className="rounded-2xl border-2 px-6 py-4" style={{ borderColor: COLORS.emerald, background: `${COLORS.emerald}22` }}>
-                <div className="text-sm font-bold" style={{ color: COLORS.emerald }}>🎉 {psych?.name} גילה/תה! הכלל היה</div>
+                <div className="text-sm font-bold" style={{ color: COLORS.emerald }}>🎉 כל הכבוד, {psych?.name}! הכלל היה</div>
                 <div className="text-2xl font-black" style={{ color: COLORS.text }}>{s.rule}</div>
               </div>
               <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_AGAIN" })}><RefreshCw size={18} /> סיבוב נוסף</Btn>
@@ -610,7 +610,7 @@ export function HostShrink({ room, dispatch, onBack }) {
       {s.phase === "result" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
           <Trophy size={48} color={COLORS.amber} />
-          <div className="text-xl font-black" style={{ color: COLORS.text }}>{psych?.name} סיים/ה עם {s.totalScore} נקודות</div>
+          <div className="text-xl font-black" style={{ color: COLORS.text }}>{psych?.name}: {s.totalScore} נקודות</div>
           <p className="text-sm" style={{ color: COLORS.muted }}>הכלל היה: {s.rule}</p>
           <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_NEXT" })}><RefreshCw size={18} /> סבב הבא</Btn>
           <button onClick={onBack} className="text-xs font-bold" style={{ color: COLORS.muted }}>חזרה למרכז המשחקים</button>

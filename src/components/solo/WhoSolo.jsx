@@ -136,7 +136,7 @@ export default function WhoSolo({ onBack }) {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <Lead color={COLOR}>{players.length ? "התור של" : "מוכנים?"}</Lead>
           <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{name}</h2>
-          <div className="max-w-[34ch]"><Note>המנחש/ת מחזיק/ה את הטלפון מול הפנים, והמסך פונה אל כל השאר. כולם רואים את הדמות חוץ ממנו/ה, ונותנים רמזים בלי להגיד את השם. אפשר לשאול שאלות שעונים עליהן כן או לא. כשמצליחים, מישהו אחר לוחץ "נכון".</Note></div>
+          <div className="max-w-[34ch]"><Note>מי שמנחש מחזיק את הטלפון מול הפנים, והמסך פונה אל כל השאר. כולם רואים את הדמות חוץ ממנו, ונותנים רמזים בלי להגיד את השם. אפשר לשאול שאלות שעונים עליהן כן או לא. כשמצליחים, מישהו אחר לוחץ "נכון".</Note></div>
         </div>
         <Btn full variant="primary" onClick={countdown}>מתחילים לספור</Btn>
       </SoloScreen>
@@ -162,7 +162,7 @@ export default function WhoSolo({ onBack }) {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Btn variant="success" className="!py-5 !text-xl" onClick={() => mark(true)}>נכון</Btn>
-          <Btn variant="subtle" className="!py-5 !text-xl" onClick={() => mark(false)}>לא הצליח/ה</Btn>
+          <Btn variant="subtle" className="!py-5 !text-xl" onClick={() => mark(false)}>לא הפעם</Btn>
         </div>
         <div className="mt-2.5"><Btn full variant="ghost" onClick={swap}>🔄 אף אחד לא מכיר את הדמות? החליפו דמות</Btn></div>
       </SoloScreen>
