@@ -13,6 +13,7 @@ import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { shareScores, cheer, buzz } from "../../utils/extras";
+import { turnAlert, myTurn } from "../../utils/turnAlert";
 
 /* ============================================================================
    PLAYER — views
@@ -514,6 +515,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
       ) : (
         <>
           <PlayerScreen room={room} dispatch={dispatch} myId={myId} name={name} />
+          <TurnFlash room={room} myId={myId} />
           {room.paused && <PausedOverlay />}
         </>
       )}
@@ -533,6 +535,32 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
         יציאה מהמשחק
       </button>
     </>
+  );
+}
+
+// When a turn passes to this phone: a chime, a short vibration and a flash, so a phone lying on the table gets noticed.
+function TurnFlash({ room, myId }) {
+  const turn = myTurn(room, myId);
+  const key = turn?.key || null;
+  const last = useRef(key);
+  const [shown, setShown] = useState(null);
+  useEffect(() => {
+    if (key && key !== last.current) {
+      turnAlert();
+      setShown(turn.text);
+      const t = setTimeout(() => setShown(null), 2200);
+      last.current = key;
+      return () => clearTimeout(t);
+    }
+    last.current = key;
+    return undefined;
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!shown) return null;
+  return (
+    <div role="alert" className="pointer-events-none fixed inset-0 z-[65] flex items-center justify-center px-6" style={{ background: `${COLORS.amber}33`, animation: "salonTurnFlash 0.55s ease-in-out 3" }}>
+      <style>{"@keyframes salonTurnFlash{0%,100%{opacity:1}50%{opacity:.35}}"}</style>
+      <div className="rounded-3xl border-4 px-6 py-5 text-center text-3xl font-black shadow-2xl" style={{ borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}>{shown}</div>
+    </div>
   );
 }
 
