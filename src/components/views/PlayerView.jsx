@@ -65,7 +65,7 @@ export function PlayerWhoAmI({ room, dispatch, myId }) {
         <Trophy size={36} color={COLORS.amber} />
         <div className="text-lg font-black" style={{ color: COLORS.text }}>{w.last ? (w.last.ok ? `ניחוש נכון, ${turnPlayer.name}!` : `לא הפעם, ${turnPlayer.name}`) : "הסיבוב הזה הסתיים!"}</div>
         {w.last && <div className="text-base font-bold" style={{ color: COLORS.amber }}>הדמות הייתה: {w.last.word}</div>}
-        {w.last && <CharacterPhoto name={w.last.word} size="min(50vw, 28vh)" />}
+        {w.last && <CharacterPhoto name={w.last.word} skip={(room.event?.words || []).includes(w.last.word)} size="min(50vw, 28vh)" />}
         <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא...</p>
       </div>
     );

@@ -1,5 +1,5 @@
 import { pickImposterWord, IMPOSTER_CATEGORIES, CUSTOM_CAT } from "../data/imposterWords";
-import { FIVE_QUESTIONS } from "../data/fiveQuestions";
+import { FIVE_QUESTIONS, EVENT_FIVE_IDX } from "../data/fiveQuestions";
 
 /* ---------------------------------------------------------------------------
    Two party games added later: "המתחזה" (imposter) and Hebrew Boggle.
@@ -126,11 +126,16 @@ export function newFiveRound(room, prev = null) {
   const n = room.players.length;
   let deck, cursor;
   if (prev && prev.cursor + 1 < prev.deck.length) { deck = prev.deck; cursor = prev.cursor + 1; }
-  else { deck = shuffleArr(FIVE_QUESTIONS.map((_, i) => i)); cursor = 0; }
+  else {
+    const ev = EVENT_FIVE_IDX[room.event?.type] || []; // a special evening: its own questions come first
+    deck = [...shuffleArr(ev), ...shuffleArr(FIVE_QUESTIONS.map((_, i) => i))]; cursor = 0;
+  }
   const turn = prev ? prev.turn + 1 : 0;
+  // On a birthday, the person celebrating is in the spotlight every round (while they are in the room).
+  const honoree = room.event?.type === "birthday" && room.players.find((p) => p.id === room.event.honoreeId);
   return {
     phase: "write", // write (everyone fills 5 lines) -> match (the player in the spotlight marks the hits) -> result
-    deck, cursor, qIdx: deck[cursor], turn, targetId: room.players[((turn % n) + n) % n].id,
+    deck, cursor, qIdx: deck[cursor], turn, targetId: honoree ? honoree.id : room.players[((turn % n) + n) % n].id,
     lists: {}, hits: {}, gains: {}, round: (prev?.round || 0) + 1,
   };
 }

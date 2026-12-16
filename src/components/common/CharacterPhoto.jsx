@@ -26,14 +26,16 @@ export async function findCharacterImage(name) {
   return src;
 }
 
-export default function CharacterPhoto({ name, size = "min(42vw, 30vh)" }) {
+// skip: the group's own words (a friend's name, an inside joke) get no picture, since a search could show a stranger.
+export default function CharacterPhoto({ name, size = "min(42vw, 30vh)", skip = false }) {
   const [src, setSrc] = useState(null);
   useEffect(() => {
     let live = true;
     setSrc(null);
+    if (skip) return () => { live = false; };
     findCharacterImage(name).then((s) => { if (live) setSrc(s); });
     return () => { live = false; };
-  }, [name]);
+  }, [name, skip]);
   if (!src) return null;
   return (
     <img

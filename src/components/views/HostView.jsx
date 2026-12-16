@@ -157,6 +157,91 @@ function ImposterWordsButton({ room, dispatch }) {
   );
 }
 
+/* "ערב מיוחד": the host fits the evening to an event. A birthday puts the person celebrating in the spotlight of
+   "החמישייה" every round; a company evening or a holiday brings its own questions; the group's own words go into
+   Alias, Who Am I and the imposter game, next to the usual words. */
+const EVENT_KINDS = [
+  { id: "birthday", label: "יום הולדת", icon: "🎂" },
+  { id: "company", label: "ערב חברה", icon: "💼" },
+  { id: "holiday", label: "חג", icon: "🕯️" },
+  { id: "friends", label: "ערב חברים", icon: "🍕" },
+];
+function eventLine(room) {
+  const ev = room.event;
+  const k = EVENT_KINDS.find((x) => x.id === ev?.type);
+  const n = (ev?.words || []).length;
+  if (!k) return n ? `🎉 ${n} מילים משלכם בערב הזה` : "";
+  const who = ev.type === "birthday" ? room.players.find((p) => p.id === ev.honoreeId)?.name : "";
+  const name = who ? `${k.label} ${/^[א-ת]/.test(who) ? "ל" : "ל-"}${who}` : ev.label ? `${k.label}: ${ev.label}` : k.label;
+  return `${k.icon} ${name}${n ? ` · ${n} מילים משלכם` : ""}`;
+}
+function EventButton({ room, dispatch }) {
+  const ev = room.event || {};
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState(ev.type || null);
+  const [honoree, setHonoree] = useState(ev.honoreeId || null);
+  const [label, setLabel] = useState(ev.label || "");
+  const [text, setText] = useState((ev.words || room.impWords || []).join("\n"));
+  const line = eventLine(room);
+  const openIt = () => {
+    const e = room.event || {};
+    setKind(e.type || null); setHonoree(e.honoreeId || null); setLabel(e.label || ""); setText((e.words || room.impWords || []).join("\n"));
+    setOpen(true);
+  };
+  const needHonoree = kind === "birthday" && !room.players.some((p) => p.id === honoree);
+  const save = () => { dispatch({ type: "SET_EVENT", kind, honoreeId: honoree, label, words: text.split("\n") }); setOpen(false); };
+  const chip = (on) => ({ borderColor: on ? COLORS.amber : COLORS.border, background: on ? COLORS.surfaceAlt : "transparent", color: COLORS.text });
+  return (
+    <>
+      <button onClick={openIt} className="mb-3 flex w-full shrink-0 items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-right transition-all active:scale-[0.98]" style={{ borderColor: line ? COLORS.amber : COLORS.border, background: COLORS.surface }}>
+        <span className="text-sm font-bold" style={{ color: COLORS.text }}>{line || "🎉 ערב מיוחד? התאימו את המשחקים לאירוע"}</span>
+        <span className="shrink-0 text-xs font-bold" style={{ color: COLORS.amber }}>{line ? "שינוי" : "התאמה"}</span>
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" onClick={() => setOpen(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
+            <div className="text-lg font-black" style={{ color: COLORS.text }}>ערב מיוחד</div>
+            <p className="text-xs" style={{ color: COLORS.muted }}>מה חוגגים הערב? המשחקים יתאימו את עצמם לאירוע.</p>
+            <div className="grid grid-cols-2 gap-2">
+              {EVENT_KINDS.map((k) => (
+                <button key={k.id} onClick={() => setKind(kind === k.id ? null : k.id)} className="rounded-xl border px-3 py-2.5 text-sm font-bold" style={chip(kind === k.id)}>{k.icon} {k.label}</button>
+              ))}
+            </div>
+            {kind === "birthday" && (
+              <div className="flex flex-col gap-2">
+                <div className="text-sm font-bold" style={{ color: COLORS.text }}>מי חוגג?</div>
+                <div className="flex flex-wrap gap-2">
+                  {room.players.map((p) => (
+                    <button key={p.id} onClick={() => setHonoree(p.id)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={chip(honoree === p.id)}>{p.name}</button>
+                  ))}
+                </div>
+                <p className="text-xs" style={{ color: COLORS.muted }}>בחמישייה כל השאלות יהיו על מי שחוגג, וכל השאר ינסו לקלוע לתשובות. החוגג צריך להיות מחובר כשחקן.</p>
+              </div>
+            )}
+            {(kind === "company" || kind === "holiday") && (
+              <div className="flex flex-col gap-1">
+                <div className="text-sm font-bold" style={{ color: COLORS.text }}>{kind === "company" ? "שם החברה או הצוות (לא חובה)" : "איזה חג? (לא חובה)"}</div>
+                <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={30} className="w-full rounded-xl border bg-transparent p-3 text-sm outline-none" style={{ borderColor: COLORS.border, color: COLORS.text }} placeholder={kind === "company" ? "למשל: צוות המכירות" : "למשל: חנוכה"} />
+                <p className="text-xs" style={{ color: COLORS.muted }}>{kind === "company" ? "בחמישייה יופיעו קודם שאלות על העבודה ועל הצוות." : "בחמישייה יופיעו קודם שאלות על החג, האוכל והמסורות."}</p>
+              </div>
+            )}
+            <div className="flex flex-col gap-1">
+              <div className="text-sm font-bold" style={{ color: COLORS.text }}>מילים משלכם (לא חובה)</div>
+              <p className="text-xs" style={{ color: COLORS.muted }}>מילה בכל שורה: שמות של חברים או עובדים, בדיחות פנימיות, מקומות משותפים. הן ייכנסו לאליאס, למי אני ולמתחזה, לצד המילים הרגילות.</p>
+              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} className="w-full rounded-xl border bg-transparent p-3 text-sm outline-none" style={{ borderColor: COLORS.border, color: COLORS.text }} placeholder={"למשל:\nהטיול לגליל\nהמנגל של אבא\nדנה"} />
+            </div>
+            <div className="flex gap-2">
+              <Btn full variant="primary" disabled={needHonoree} onClick={save}>שמירה</Btn>
+              <Btn variant="ghost" onClick={() => setOpen(false)}>ביטול</Btn>
+            </div>
+            {needHonoree && <p className="-mt-1 text-center text-[11px]" style={{ color: COLORS.muted }}>בחרו מי חוגג</p>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function HostHub({ room, dispatch, onPodium, onLobby }) {
   const games = GAME_DEFS.filter((g) => room.enabledGames.includes(g.id));
   const anyScore = room.players.some((p) => p.score > 0 || p.correct > 0 || p.skips > 0 || p.diagnosed > 0);
@@ -171,6 +256,7 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
       <GlassCard className="mb-3 shrink-0 text-center text-xs font-bold [@media(max-height:600px)]:hidden" style={{ color: COLORS.muted }}>
         {room.players.length} שחקנים מחוברים — המסך הזה הוא מסך המנחה, בלי סודות עליו 🙈
       </GlassCard>
+      <EventButton room={room} dispatch={dispatch} />
       <div className="mb-2 shrink-0 text-sm font-bold" style={{ color: COLORS.muted }}>בחרו משחק</div>
       <div className={`grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-auto landscape:content-stretch landscape:overflow-y-auto landscape:[grid-auto-rows:minmax(6rem,1fr)] ${games.length >= 7 ? "landscape:grid-cols-4" : games.length >= 4 ? "landscape:grid-cols-3" : "landscape:grid-cols-3"}`}>
         {games.map((g) => {
@@ -332,7 +418,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
           {gameKey === "whoami" && g.last && (
             <div className="flex flex-col items-center gap-3 rounded-[28px] px-8 py-5" style={{ background: creamCard(), border: `1px solid ${COLORS.border}`, boxShadow: "0 6px 0 rgba(0,0,0,0.15)" }}>
               <div className="text-sm font-bold" style={{ color: "#5A4A40" }}>הדמות הייתה</div>
-              <CharacterPhoto name={g.last.word} size="min(36vw, 26vh)" />
+              <CharacterPhoto name={g.last.word} skip={(room.event?.words || []).includes(g.last.word)} size="min(36vw, 26vh)" />
               <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: "clamp(30px, 6.5vh, 76px)", lineHeight: 1.1, color: "#1F1613" }}>{g.last.word}</div>
             </div>
           )}

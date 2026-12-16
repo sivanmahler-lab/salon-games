@@ -115,6 +115,19 @@ export function createInitialRoom() {
 // Seconds per turn: "מי אני" gets a minute and a half, the explaining game keeps a minute.
 const TURN_SECONDS = { whoami: 90, alias: 60 };
 export const ALIAS_MAX_SOLO = 6;
+/* The group's own words (the "ערב מיוחד" screen) are mixed into a deck: every third card is one of them, while they last. */
+function withOwnWords(deck, own) {
+  const mine = shuffle((own || []).filter(Boolean));
+  if (!mine.length) return deck;
+  const rest = deck.filter((w) => !mine.includes(w));
+  const out = [];
+  while (mine.length || rest.length) {
+    if (rest.length) out.push(rest.shift());
+    if (rest.length) out.push(rest.shift());
+    if (mine.length) out.push(mine.shift());
+  }
+  return out;
+}
 function startTurnGameState(players, deck, seconds = 60) {
   return { deck, turnIdx: 0, cursor: 0, phase: "ready", timeLeft: seconds, correct: 0, skips: 0 };
 }
@@ -268,8 +281,16 @@ export function roomReducer(room, action) {
       return { ...room, screen: "podium", paused: false };
     case "BACK_TO_LOBBY": // from the games list back to the evening's settings (to add or remove games)
       return { ...room, screen: "lobby", paused: false };
-    case "SET_IMP_WORDS": // the host's own secret words for "המתחזה" (one per line)
-      return { ...room, impWords: (action.words || []).map((w) => String(w).trim()).filter(Boolean).slice(0, 60) };
+    case "SET_IMP_WORDS": { // the host's own secret words for "המתחזה" (one per line); the same list as the special evening's
+      const words = (action.words || []).map((w) => String(w).trim().slice(0, 40)).filter(Boolean).slice(0, 60);
+      return { ...room, impWords: words, event: { ...(room.event || {}), words } };
+    }
+    case "SET_EVENT": { // the "ערב מיוחד" screen: kind of event, who is celebrating, a label, and the group's own words
+      const words = (action.words || []).map((w) => String(w).trim().slice(0, 40)).filter(Boolean).slice(0, 60);
+      const type = ["birthday", "company", "holiday", "friends"].includes(action.kind) ? action.kind : null;
+      const honoreeId = type === "birthday" && room.players.some((p) => p.id === action.honoreeId) ? action.honoreeId : null;
+      return { ...room, impWords: words, event: { type, honoreeId, label: String(action.label || "").trim().slice(0, 30), words } };
+    }
     case "SET_PAUSED":
       return { ...room, paused: !!action.value };
     case "PLAY_AGAIN": {
@@ -280,12 +301,12 @@ export function roomReducer(room, action) {
     case "START_GAME": {
       room = { ...room, paused: false };
       if (action.game === "whoami") {
-        return { ...room, screen: "whoami", whoami: startTurnGameState(room.players, buildCharacters(), TURN_SECONDS.whoami) };
+        return { ...room, screen: "whoami", whoami: startTurnGameState(room.players, withOwnWords(buildCharacters(), room.event?.words), TURN_SECONDS.whoami) };
       }
       if (action.game === "alias") {
         // Up to 6 players: points go to whoever guessed. More than that: two teams, points go to the explainer's team.
         const mode = room.players.length > ALIAS_MAX_SOLO ? "teams" : "solo";
-        return { ...room, screen: "alias", alias: { ...startTurnGameState(room.players, shuffle(buildAliasDeck(room.players)), TURN_SECONDS.alias), mode, guessed: {} } };
+        return { ...room, screen: "alias", alias: { ...startTurnGameState(room.players, withOwnWords(shuffle(buildAliasDeck(room.players)), room.event?.words), TURN_SECONDS.alias), mode, guessed: {} } };
       }
       if (action.game === "shrink") {
         if (room.players.length < 3) return room; // needs a psychologist and at least two others

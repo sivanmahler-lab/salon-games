@@ -121,7 +121,7 @@ function RemoteInner({ room, dispatch, onClose }) {
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <Trophy size={36} color={COLORS.amber} />
             <div className="font-black" style={{ color: COLORS.text }}>{screen === "whoami" && g.last ? `${g.last.ok ? "ניחוש נכון" : "לא הפעם"}, ${turnPlayer.name}. הדמות: ${g.last.word}` : `${turnPlayer.name}: ${g.correct} נקודות בתור הזה`}</div>
-            {screen === "whoami" && g.last && <CharacterPhoto name={g.last.word} size="min(50vw, 28vh)" />}
+            {screen === "whoami" && g.last && <CharacterPhoto name={g.last.word} skip={(room.event?.words || []).includes(g.last.word)} size="min(50vw, 28vh)" />}
             <Btn full variant="primary" onClick={() => dispatch({ type: "NEXT_TURN", game: screen })}><ArrowLeft size={18} /> תור הבא: {nextPlayer.name}</Btn>
           </div>
         )}
