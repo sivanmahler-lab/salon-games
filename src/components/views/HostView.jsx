@@ -4,6 +4,7 @@ import {
   ChevronLeft, Check, Copy, Stethoscope, DoorOpen, Eye, ExternalLink, Pause, Play, SkipForward, ThumbsUp, QrCode,
 } from "lucide-react";
 import { COLORS, CATEGORIES, GAME_DEFS, playersNote } from "../../constants/theme";
+import { lookColor } from "../../constants/looks";
 import { createRoomChannel, generateRoomCode, normalizeRoomCode, roomReducer, createInitialRoom } from "../../utils/roomSync";
 import { Btn, GlassCard, Avatar, Logo, QRCode, TopBar, HostBarContext, openPlayers } from "../common/UIComponents";
 import { Podium } from "./Podium";
@@ -109,11 +110,12 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
             ) : (
               <div className="grid flex-1 grid-cols-2 content-start gap-2 landscape:min-h-0 landscape:grid-cols-3 landscape:overflow-y-auto">
                 {room.players.map((p, i) => (
-                  <div key={p.id} className="flex items-center gap-2 rounded-2xl border p-2" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
-                    <Avatar index={i} name={p.name} />
-                    <div className="min-w-0 flex-1 truncate font-bold" style={{ color: COLORS.text }}>{p.name}</div>
+                  <div key={p.id} className="salon-pop flex items-center gap-2 rounded-2xl border p-2" style={{ borderColor: Number.isInteger(p.look) ? `${lookColor(p.look)}88` : COLORS.border, background: COLORS.surface }}>
+                    <Avatar index={i} name={p.name} player={p} />
+                    <div className="min-w-0 flex-1 truncate text-lg font-bold" style={{ color: COLORS.text }}>{p.name}</div>
                   </div>
                 ))}
+                <style>{"@keyframes salonPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}.salon-pop{animation:salonPop .45s ease-out}"}</style>
               </div>
             )}
           </section>
@@ -261,7 +263,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
 
       {g.phase === "ready" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-          <Avatar index={g.turnIdx} name={turnPlayer.name} />
+          <Avatar index={g.turnIdx} name={turnPlayer.name} player={turnPlayer} />
           <div>
             <div className="text-xl font-black" style={{ color: COLORS.text }}>התור של {turnPlayer.name}{teams ? ` (${teamName(g.turnIdx)})` : ""}!</div>
             <p className="mt-2 text-sm" style={{ color: COLORS.muted }}>{readyCopy(turnPlayer.name)}</p>
@@ -468,7 +470,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
             <div className="flex flex-wrap justify-center gap-2">
               {room.players.map((p, i) => (
                 <div key={p.id} className="flex items-center gap-2 rounded-xl border px-2.5 py-1 text-xs font-bold" style={{ borderColor: L.defs[p.id] ? COLORS.emerald : COLORS.border, color: L.defs[p.id] ? COLORS.emerald : COLORS.muted }}>
-                  <Avatar index={i} name={p.name} /> {p.name} {L.defs[p.id] ? "✓" : ""}
+                  <Avatar index={i} name={p.name} player={p} /> {p.name} {L.defs[p.id] ? "✓" : ""}
                 </div>
               ))}
             </div>
@@ -567,7 +569,7 @@ export function HostShrink({ room, dispatch, onBack }) {
                 className="flex w-full items-center gap-3 rounded-2xl border p-3.5 text-right"
                 style={{ borderColor: s.psychId === p.id ? COLORS.emerald : COLORS.border, background: s.psychId === p.id ? `${COLORS.emerald}1a` : COLORS.surface }}
               >
-                <Avatar index={i} name={p.name} />
+                <Avatar index={i} name={p.name} player={p} />
                 <span className="flex-1 font-bold" style={{ color: COLORS.text }}>{p.name}</span>
                 {s.psychId === p.id && <Check size={18} color={COLORS.emerald} />}
               </button>

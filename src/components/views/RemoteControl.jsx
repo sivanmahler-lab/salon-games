@@ -186,7 +186,7 @@ function RemoteInner({ room, dispatch, onClose }) {
             <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto">
               {room.players.map((p, i) => (
                 <button key={p.id} onClick={() => dispatch({ type: "SHRINK_SELECT", id: p.id })} className="flex items-center gap-3 rounded-2xl border p-3 text-right" style={{ borderColor: s.psychId === p.id ? COLORS.emerald : COLORS.border, background: s.psychId === p.id ? `${COLORS.emerald}1a` : COLORS.surface }}>
-                  <Avatar index={i} name={p.name} />
+                  <Avatar index={i} name={p.name} player={p} />
                   <span className="flex-1 font-bold" style={{ color: COLORS.text }}>{p.name}</span>
                 </button>
               ))}

@@ -35,6 +35,7 @@ export function PodiumStand({ player, place, index }) {
       className="flex flex-col items-center gap-2"
     >
       <Icon size={place === 1 ? 30 : 24} color={medalColor[place]} />
+      {Number.isInteger(player.look) && <Avatar player={player} />}
       <div className="text-center">
         <div className="font-black" style={{ color: COLORS.text }}>{player.name}</div>
         <div className="text-xs font-bold" style={{ color: COLORS.amber }}>{player.score} נק׳</div>
@@ -77,7 +78,7 @@ export function Podium({ players, actions, tv = false }) {
           return (
             <GlassCard key={p.id} className="flex items-center gap-3 py-3">
               <span className="w-5 text-center text-sm font-black" style={{ color: COLORS.muted }}>{i + 1}</span>
-              <Avatar index={i} name={p.name} />
+              <Avatar index={i} name={p.name} player={p} />
               <div className="flex-1">
                 <div className="font-bold" style={{ color: COLORS.text }}>{p.name}</div>
                 {list && (

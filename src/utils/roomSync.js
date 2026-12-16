@@ -3,6 +3,7 @@ import { GAME_DEFS } from "../constants/theme";
 import { shuffle, buildCharacters, buildShrinkRule, buildAliasDeck } from "../data/datasets";
 import { LEXICON } from "../data/lexiconStore";
 import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, newFiveRound, fiveFinish, FIVE_N, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
+import { freeLook } from "../constants/looks";
 
 /* ----------------------------------------------------------------------------
    ROOM SYNC ADAPTER
@@ -238,8 +239,14 @@ export function roomReducer(room, action) {
         const moved = JSON.parse(JSON.stringify(room).split(seat.id).join(action.id));
         return { ...moved, left: [...(moved.left || []), seat.id] }; // the old connection, if it is still open somewhere, is closed
       }
-      const player = { id: action.id, name: action.name, traits: action.traits || [], score: 0, correct: 0, skips: 0, diagnosed: 0 };
+      const player = { id: action.id, name: action.name, traits: action.traits || [], look: freeLook(room.players), score: 0, correct: 0, skips: 0, diagnosed: 0 };
       return { ...room, players: [...room.players, player] };
+    }
+    case "SET_LOOK": { // a player taps their character on the phone: the next character nobody else has
+      const me = room.players.find((p) => p.id === action.id);
+      if (!me) return room;
+      const look = freeLook(room.players, Number.isInteger(me.look) ? me.look : -1, me.id);
+      return { ...room, players: room.players.map((p) => (p.id === me.id ? { ...p, look } : p)) };
     }
     case "LEAVE": // a player leaves (or the host removes someone), at any moment
       return removePlayer(room, action.id);

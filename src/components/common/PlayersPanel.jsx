@@ -51,7 +51,7 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
                 const isTurn = g && g.turnIdx === i;
                 return (
                   <div key={p.id} className="flex items-center gap-2 rounded-2xl border p-2" style={{ borderColor: isTurn ? COLORS.amber : COLORS.border, background: COLORS.surfaceAlt }}>
-                    <Avatar index={i} name={p.name} />
+                    <Avatar index={i} name={p.name} player={p} />
                     <div className="min-w-0 flex-1 text-right">
                       <div className="truncate text-sm font-bold" style={{ color: COLORS.text }}>{p.name}</div>
                       {isTurn && <div className="text-[11px] font-bold" style={{ color: COLORS.amber }}>התור שלו/ה עכשיו</div>}

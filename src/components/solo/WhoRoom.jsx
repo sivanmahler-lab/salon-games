@@ -157,7 +157,7 @@ export default function WhoRoom({ modeSection }) {
                 className="flex items-center gap-3 rounded-2xl"
                 style={{ outline: mine ? `1.5px dashed ${COLORS.border}` : "none", outlineOffset: 6, ...(pr.guessed ? { outline: `1.5px solid ${COLORS.emerald}` } : {}) }}
               >
-                <Avatar index={i} name={pr.name} />
+                <Avatar index={i} name={pr.name} player={pr} />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs" style={{ color: COLORS.muted }}>{label}</div>
                   <div

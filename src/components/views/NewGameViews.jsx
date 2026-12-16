@@ -164,7 +164,7 @@ export function PlayerImposter({ room, dispatch, myId }) {
             const idx = room.players.findIndex((x) => x.id === p.id);
             return (
               <button key={p.id} onClick={() => dispatch({ type: "IMP_VOTE", id: myId, target: p.id })} className="flex items-center gap-3 rounded-2xl border p-3 text-right" style={{ borderColor: mine === p.id ? COLORS.coral : COLORS.border, background: mine === p.id ? `${COLORS.coral}22` : COLORS.surface }}>
-                <Avatar index={idx} name={p.name} />
+                <Avatar index={idx} name={p.name} player={p} />
                 <span className="flex-1 font-bold" style={{ color: COLORS.text }}>{p.name}</span>
                 {mine === p.id && <Check size={18} color={COLORS.coral} />}
               </button>

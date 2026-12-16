@@ -19,11 +19,20 @@ import { turnAlert, myTurn } from "../../utils/turnAlert";
    PLAYER — views
 ============================================================================ */
 
-export function PlayerWaiting({ room, myName, label }) {
+export function PlayerWaiting({ room, myName, label, myId, dispatch }) {
+  const me = room.players.find((p) => p.id === myId);
+  const hasLook = me && Number.isInteger(me.look);
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-5 landscape:gap-2 px-6 text-center">
       <Logo />
-      <Sparkles size={36} color={COLORS.purple} />
+      {hasLook && dispatch ? (
+        <button onClick={() => dispatch({ type: "SET_LOOK", id: myId })} className="flex flex-col items-center gap-1.5" aria-label="החלפת דמות">
+          <Avatar player={me} big />
+          <span className="text-xs font-bold" style={{ color: COLORS.muted }}>לחיצה מחליפה דמות</span>
+        </button>
+      ) : (
+        <Sparkles size={36} color={COLORS.purple} />
+      )}
       <div>
         <div className="text-lg font-black" style={{ color: COLORS.text }}>מחוברים בתור {myName}!</div>
         <p className="mt-2 text-sm" style={{ color: COLORS.muted }}>{label}</p>
@@ -541,6 +550,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
 // When a turn passes to this phone: a chime, a short vibration and a flash, so a phone lying on the table gets noticed.
 function TurnFlash({ room, myId }) {
   const turn = myTurn(room, myId);
+  const me = room.players.find((p) => p.id === myId);
   const key = turn?.key || null;
   const last = useRef(key);
   const [shown, setShown] = useState(null);
@@ -559,7 +569,10 @@ function TurnFlash({ room, myId }) {
   return (
     <div role="alert" className="pointer-events-none fixed inset-0 z-[65] flex items-center justify-center px-6" style={{ background: `${COLORS.amber}33`, animation: "salonTurnFlash 0.55s ease-in-out 3" }}>
       <style>{"@keyframes salonTurnFlash{0%,100%{opacity:1}50%{opacity:.35}}"}</style>
-      <div className="rounded-3xl border-4 px-6 py-5 text-center text-3xl font-black shadow-2xl" style={{ borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}>{shown}</div>
+      <div className="flex flex-col items-center gap-3 rounded-3xl border-4 px-6 py-5 text-center text-3xl font-black shadow-2xl" style={{ borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}>
+        {me && Number.isInteger(me.look) && <Avatar player={me} big />}
+        {shown}
+      </div>
     </div>
   );
 }
@@ -580,8 +593,8 @@ export function PausedOverlay() {
 }
 
 function PlayerScreen({ room, dispatch, myId, name }) {
-  if (room.screen === "lobby") return <PlayerWaiting room={room} myName={name} label="ממתינים שהמנחה יתחיל את הערב..." />;
-  if (room.screen === "hub") return <PlayerWaiting room={room} myName={name} label="המנחה בוחר/ת משחק..." />;
+  if (room.screen === "lobby") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="ממתינים שהמנחה יתחיל את הערב..." />;
+  if (room.screen === "hub") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="המנחה בוחר/ת משחק..." />;
   if (room.screen === "whoami") return <PlayerWhoAmI room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "lexicon") return <PlayerLexicon room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "imposter") return <PlayerImposter room={room} dispatch={dispatch} myId={myId} />;
