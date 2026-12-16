@@ -6,6 +6,7 @@ import { createRoomChannel, generateId, normalizeRoomCode } from "../../utils/ro
 import { Btn, GlassCard, Avatar, Logo, PartyCard } from "../common/UIComponents";
 import { Podium } from "./Podium";
 import RemoteControl from "./RemoteControl";
+import EveningEnd from "./EveningEnd";
 import { PlayerImposter, PlayerBoggle, PlayerFive } from "./NewGameViews";
 import { LEXICON, loadLexicon } from "../../data/lexiconStore";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
@@ -523,7 +524,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
         <RemoteControl room={room} dispatch={dispatch} roomCode={roomCode} />
       ) : (
         <>
-          <PlayerScreen room={room} dispatch={dispatch} myId={myId} name={name} />
+          <PlayerScreen room={room} dispatch={dispatch} myId={myId} name={name} roomCode={normalizeRoomCode(roomCode)} />
           <TurnFlash room={room} myId={myId} />
           {room.paused && <PausedOverlay />}
         </>
@@ -592,7 +593,7 @@ export function PausedOverlay() {
   );
 }
 
-function PlayerScreen({ room, dispatch, myId, name }) {
+function PlayerScreen({ room, dispatch, myId, name, roomCode }) {
   if (room.screen === "lobby") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="ממתינים שהמנחה יתחיל את הערב..." />;
   if (room.screen === "hub") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="המנחה בוחר משחק..." />;
   if (room.screen === "whoami") return <PlayerWhoAmI room={room} dispatch={dispatch} myId={myId} />;
@@ -602,6 +603,6 @@ function PlayerScreen({ room, dispatch, myId, name }) {
   if (room.screen === "five") return <PlayerFive room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "shrink") return <PlayerShrink room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "alias") return <PlayerAlias room={room} dispatch={dispatch} myId={myId} />;
-  if (room.screen === "podium") return <Podium players={room.players} actions={<div className="space-y-3"><Btn full variant="gold" onClick={() => shareScores(room.players)}>📤 שיתוף תמונה של הניקוד</Btn><p className="text-center text-xs" style={{ color: COLORS.muted }}>ממתינים שהמנחה יחליט מה הלאה...</p></div>} />;
+  if (room.screen === "podium") return <Podium players={room.players} actions={<div className="space-y-3"><Btn full variant="gold" onClick={() => shareScores(room.players)}>📤 שיתוף תמונה של הניקוד</Btn><EveningEnd roomCode={roomCode} /><p className="text-center text-xs" style={{ color: COLORS.muted }}>ממתינים שהמנחה יחליט מה הלאה...</p></div>} />;
   return null;
 }
