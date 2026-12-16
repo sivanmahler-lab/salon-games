@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 /* "It's your turn": a two-note chime, a short vibration (phones that allow it; iPhones don't) and a flash on screen.
    Phones only play sound after the player has touched the page once, so the sound is unlocked on the first touch. */
 
@@ -64,4 +66,36 @@ export function myTurn(room, myId) {
     return I.phase === "guess" && I.imposterId === myId ? { key: `imp:${I.round}`, text: "נתפסת! נחשו את המילה" } : null;
   }
   return null;
+}
+
+
+/* The last ten seconds of a timed round tick on the main screen, so everyone feels the time running out.
+   The last three ticks are higher and a little louder. Uses the same sound as the turn alert, and the same mute. */
+export function tick(urgent) {
+  if (typeof window === "undefined" || window.__salonMute) return;
+  try {
+    if (!ctx) unlock();
+    if (!ctx) return;
+    if (ctx.state === "suspended" && ctx.resume) ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = urgent ? 1568 : 1175;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const at = ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(urgent ? 0.5 : 0.3, at + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
+    osc.start(at);
+    osc.stop(at + 0.1);
+  } catch (e) { /* no sound */ }
+}
+
+export function useLastTicks(timeLeft, running) {
+  const prev = useRef(timeLeft);
+  useEffect(() => {
+    if (running && timeLeft > 0 && timeLeft <= 10 && timeLeft < prev.current) tick(timeLeft <= 3);
+    prev.current = timeLeft;
+  }, [timeLeft, running]);
 }

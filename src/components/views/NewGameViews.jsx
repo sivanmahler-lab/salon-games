@@ -3,6 +3,7 @@ import { Home, ArrowLeft, Trophy, Eye, EyeOff, RefreshCw, Play, Check } from "lu
 import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
 import { useBeepWhen } from "../../utils/soloHelpers";
+import { useLastTicks } from "../../utils/turnAlert";
 import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, FIVE_N } from "../../game/newGames";
 import { fiveText } from "../../data/fiveQuestions";
 import { useBoggleDict, notInDict, maybePrefixed, DICT_CREDIT } from "../../data/boggleDict";
@@ -267,6 +268,7 @@ function TimerRing({ left, total }) {
 
 export function HostBoggle({ room, dispatch, onBack }) {
   const B = room.boggle;
+  useLastTicks(B.timeLeft, B.phase === "play");
   const dict = useBoggleDict();
   const idx = boggleIndex(B);
     const gains = boggleScores(B);

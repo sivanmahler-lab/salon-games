@@ -11,6 +11,7 @@ import { Podium } from "./Podium";
 import PlayersPanel from "../common/PlayersPanel";
 import { notifyJoin } from "../../utils/notify";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
+import { useLastTicks } from "../../utils/turnAlert";
 import { LEXICON, loadLexicon } from "../../data/lexiconStore";
 import { HostImposter, HostBoggle, HostFive } from "./NewGameViews";
 import { TEAM_NAMES, teamTotals } from "../../game/aliasLogic";
@@ -246,6 +247,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
   const turnPlayer = room.players[g.turnIdx];
   const nextPlayer = room.players[(g.turnIdx + 1) % room.players.length];
   useEndBeep(g.timeLeft);
+  useLastTicks(g.timeLeft, g.phase === "playing" && gameKey !== "whoami");
   const teams = gameKey === "alias" && g.mode === "teams";
   const totals = teams ? teamTotals(room.players) : [0, 0];
   const teamName = (idx) => TEAM_NAMES[idx % 2];
