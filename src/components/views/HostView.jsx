@@ -19,6 +19,7 @@ import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { trackStart } from "../../utils/stats";
+import { EVENT_PACKS } from "../../data/eventPacks";
 import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost } from "../../utils/extras";
 
 /* ============================================================================
@@ -168,12 +169,13 @@ const EVENT_KINDS = [
 ];
 function eventLine(room) {
   const ev = room.event;
+  const pk = EVENT_PACKS.find((p) => p.id === ev?.pack && p.kind === ev?.type);
   const k = EVENT_KINDS.find((x) => x.id === ev?.type);
   const n = (ev?.words || []).length;
   if (!k) return n ? `🎉 ${n} מילים משלכם בערב הזה` : "";
   const who = ev.type === "birthday" ? room.players.find((p) => p.id === ev.honoreeId)?.name : "";
   const name = who ? `${k.label} ${/^[א-ת]/.test(who) ? "ל" : "ל-"}${who}` : ev.label ? `${k.label}: ${ev.label}` : k.label;
-  return `${k.icon} ${name}${n ? ` · ${n} מילים משלכם` : ""}`;
+  return `${k.icon} ${name}${pk && pk.label !== ev.label ? ` · ${pk.label}` : ""}${n ? ` · ${n} מילים משלכם` : ""}`;
 }
 function EventButton({ room, dispatch }) {
   const ev = room.event || {};
@@ -181,15 +183,23 @@ function EventButton({ room, dispatch }) {
   const [kind, setKind] = useState(ev.type || null);
   const [honoree, setHonoree] = useState(ev.honoreeId || null);
   const [label, setLabel] = useState(ev.label || "");
+  const [pack, setPack] = useState(ev.pack || null);
   const [text, setText] = useState((ev.words || room.impWords || []).join("\n"));
   const line = eventLine(room);
   const openIt = () => {
     const e = room.event || {};
-    setKind(e.type || null); setHonoree(e.honoreeId || null); setLabel(e.label || ""); setText((e.words || room.impWords || []).join("\n"));
+    setKind(e.type || null); setHonoree(e.honoreeId || null); setLabel(e.label || ""); setPack(e.pack || null); setText((e.words || room.impWords || []).join("\n"));
     setOpen(true);
   };
+  const packs = EVENT_PACKS.filter((p) => p.kind === kind);
+  const pickKind = (id) => { const next = kind === id ? null : id; setKind(next); if (!EVENT_PACKS.some((p) => p.id === pack && p.kind === next)) setPack(null); };
+  const pickPack = (p) => {
+    if (pack === p.id) { setPack(null); return; }
+    if (p.kind === "holiday" && (!label || EVENT_PACKS.some((x) => x.label === label))) setLabel(p.label);
+    setPack(p.id);
+  };
   const needHonoree = kind === "birthday" && !room.players.some((p) => p.id === honoree);
-  const save = () => { dispatch({ type: "SET_EVENT", kind, honoreeId: honoree, label, words: text.split("\n") }); setOpen(false); };
+  const save = () => { dispatch({ type: "SET_EVENT", kind, honoreeId: honoree, label, pack, words: text.split("\n") }); setOpen(false); };
   const chip = (on) => ({ borderColor: on ? COLORS.amber : COLORS.border, background: on ? COLORS.surfaceAlt : "transparent", color: COLORS.text });
   return (
     <>
@@ -204,9 +214,20 @@ function EventButton({ room, dispatch }) {
             <p className="text-xs" style={{ color: COLORS.muted }}>מה חוגגים הערב? המשחקים יתאימו את עצמם לאירוע.</p>
             <div className="grid grid-cols-2 gap-2">
               {EVENT_KINDS.map((k) => (
-                <button key={k.id} onClick={() => setKind(kind === k.id ? null : k.id)} className="rounded-xl border px-3 py-2.5 text-sm font-bold" style={chip(kind === k.id)}>{k.icon} {k.label}</button>
+                <button key={k.id} onClick={() => pickKind(k.id)} className="rounded-xl border px-3 py-2.5 text-sm font-bold" style={chip(kind === k.id)}>{k.icon} {k.label}</button>
               ))}
             </div>
+            {packs.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <div className="text-sm font-bold" style={{ color: COLORS.text }}>חבילת מילים מוכנה</div>
+                <div className="flex flex-wrap gap-2">
+                  {packs.map((p) => (
+                    <button key={p.id} onClick={() => pickPack(p)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={chip(pack === p.id)}>{p.icon} {p.label}</button>
+                  ))}
+                </div>
+                <p className="text-xs" style={{ color: COLORS.muted }}>{packs.some((p) => p.who.length) ? "מילים מתאימות לאליאס ולמתחזה, ודמויות למי אני." : "מילים מתאימות לאליאס ולמתחזה."} אפשר גם בלי.</p>
+              </div>
+            )}
             {kind === "birthday" && (
               <div className="flex flex-col gap-2">
                 <div className="text-sm font-bold" style={{ color: COLORS.text }}>מי חוגג?</div>

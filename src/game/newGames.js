@@ -1,5 +1,6 @@
 import { pickImposterWord, IMPOSTER_CATEGORIES, CUSTOM_CAT } from "../data/imposterWords";
 import { FIVE_QUESTIONS, EVENT_FIVE_IDX } from "../data/fiveQuestions";
+import { packFor } from "../data/eventPacks";
 
 /* ---------------------------------------------------------------------------
    Two party games added later: "המתחזה" (imposter) and Hebrew Boggle.
@@ -12,9 +13,17 @@ const shuffleArr = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; 
 export function newImposterRound(room, prev = null) {
   const ids = room.players.map((p) => p.id);
   const custom = room.impWords || [];
-  const { cat, word } = pickImposterWord(prev?.word, custom);
+  const pack = packFor(room); // a ready-made pack for the evening: its words are a category of their own, about every other round
+  let cat, word, pool;
+  if (pack && pack.alias.length >= 2 && Math.random() < 0.5) {
+    pool = pack.alias; cat = pack.label;
+    word = pool[Math.floor(Math.random() * pool.length)];
+    for (let i = 0; i < 10 && word === prev?.word; i++) word = pool[Math.floor(Math.random() * pool.length)];
+  } else {
+    ({ cat, word } = pickImposterWord(prev?.word, custom));
+    pool = cat === CUSTOM_CAT ? custom : IMPOSTER_CATEGORIES.find((c) => c.cat === cat).words;
+  }
   const imposterId = ids[Math.floor(Math.random() * ids.length)];
-  const pool = cat === CUSTOM_CAT ? custom : IMPOSTER_CATEGORIES.find((c) => c.cat === cat).words;
   const options = shuffleArr([word, ...shuffleArr(pool.filter((w) => w !== word)).slice(0, 7)]);
   return {
     phase: "reveal", // reveal (phones show the role) -> talk -> vote -> guess (if caught) -> result

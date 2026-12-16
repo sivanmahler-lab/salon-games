@@ -4,6 +4,7 @@ import { shuffle, buildCharacters, buildShrinkRule, buildAliasDeck } from "../da
 import { LEXICON } from "../data/lexiconStore";
 import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, newFiveRound, fiveFinish, FIVE_N, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
 import { freeLook } from "../constants/looks";
+import { EVENT_PACKS, packFor } from "../data/eventPacks";
 
 /* ----------------------------------------------------------------------------
    ROOM SYNC ADAPTER
@@ -289,7 +290,8 @@ export function roomReducer(room, action) {
       const words = (action.words || []).map((w) => String(w).trim().slice(0, 40)).filter(Boolean).slice(0, 60);
       const type = ["birthday", "company", "holiday", "friends"].includes(action.kind) ? action.kind : null;
       const honoreeId = type === "birthday" && room.players.some((p) => p.id === action.honoreeId) ? action.honoreeId : null;
-      return { ...room, impWords: words, event: { type, honoreeId, label: String(action.label || "").trim().slice(0, 30), words } };
+      const pack = EVENT_PACKS.some((p) => p.id === action.pack && p.kind === type) ? action.pack : null;
+      return { ...room, impWords: words, event: { type, honoreeId, label: String(action.label || "").trim().slice(0, 30), words, pack } };
     }
     case "SET_PAUSED":
       return { ...room, paused: !!action.value };
@@ -301,12 +303,12 @@ export function roomReducer(room, action) {
     case "START_GAME": {
       room = { ...room, paused: false };
       if (action.game === "whoami") {
-        return { ...room, screen: "whoami", whoami: startTurnGameState(room.players, withOwnWords(buildCharacters(), room.event?.words), TURN_SECONDS.whoami) };
+        return { ...room, screen: "whoami", whoami: startTurnGameState(room.players, withOwnWords(buildCharacters(), [...(room.event?.words || []), ...(packFor(room)?.who || [])]), TURN_SECONDS.whoami) };
       }
       if (action.game === "alias") {
         // Up to 6 players: points go to whoever guessed. More than that: two teams, points go to the explainer's team.
         const mode = room.players.length > ALIAS_MAX_SOLO ? "teams" : "solo";
-        return { ...room, screen: "alias", alias: { ...startTurnGameState(room.players, withOwnWords(shuffle(buildAliasDeck(room.players)), room.event?.words), TURN_SECONDS.alias), mode, guessed: {} } };
+        return { ...room, screen: "alias", alias: { ...startTurnGameState(room.players, withOwnWords(shuffle(buildAliasDeck(room.players)), [...(room.event?.words || []), ...(packFor(room)?.alias || [])]), TURN_SECONDS.alias), mode, guessed: {} } };
       }
       if (action.game === "shrink") {
         if (room.players.length < 3) return room; // needs a psychologist and at least two others
