@@ -58,7 +58,7 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
   }
 
   return (
-    <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col items-center justify-center gap-3 px-6 py-3 text-center landscape:max-w-3xl">
+    <div className={`relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col items-center gap-3 px-6 py-3 text-center landscape:max-w-3xl ${phone ? "justify-start" : "justify-center"}`} style={phone ? { paddingTop: "max(16px, env(safe-area-inset-top))" } : undefined}>
       <Logo size="text-4xl" />
       <div className="space-y-2">
         <p className="text-lg font-black" style={{ color: COLORS.text }}>משחקי חברה לערב בסלון</p>
@@ -80,6 +80,7 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
         <div className="w-full space-y-1.5 pb-1">
           <div className="text-sm font-black" style={{ color: COLORS.text }}>הוזמנתם לערב? הצטרפו עם הקוד שעל המסך</div>
           <Btn full variant="gold" onClick={() => setSub("join")}><Wifi size={20} /> הצטרפות למשחק</Btn>
+          <div className="text-xs" style={{ color: COLORS.muted }}>אפשר גם לסרוק במצלמה את ה-QR שעל המסך של המארחים</div>
         </div>
       )}
       <div className="w-full">
