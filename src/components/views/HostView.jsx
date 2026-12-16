@@ -125,6 +125,7 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
       </div>
 
       <div className="mt-3 shrink-0">
+        <EventButton room={room} dispatch={dispatch} />
         <Btn full variant="primary" disabled={!canStart} onClick={() => dispatch({ type: "START_HUB" })}>
           <Sparkles size={18} /> התחילו את הערב
         </Btn>
@@ -236,6 +237,7 @@ function EventButton({ room, dispatch }) {
                     <button key={p.id} onClick={() => setHonoree(p.id)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={chip(honoree === p.id)}>{p.name}</button>
                   ))}
                 </div>
+                {room.players.length === 0 && <p className="text-xs font-bold" style={{ color: COLORS.amber }}>עוד אין שחקנים מחוברים. אפשר לבחור את החוגג כשהוא מצטרף.</p>}
                 <p className="text-xs" style={{ color: COLORS.muted }}>בחמישייה כל השאלות יהיו על מי שחוגג, וכל השאר ינסו לקלוע לתשובות. החוגג צריך להיות מחובר כשחקן.</p>
               </div>
             )}
