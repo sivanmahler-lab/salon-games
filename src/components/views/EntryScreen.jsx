@@ -9,6 +9,10 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
   const [code, setCode] = useState(prefillCode || "");
   const [name, setName] = useState("");
   const [help, setHelp] = useState(false);
+  // On a phone most visitors are guests who came to join, so joining comes first there. TVs and computers keep the host options first.
+  const [phone] = useState(() => {
+    try { return window.matchMedia("(pointer: coarse) and (max-width: 820px)").matches; } catch (e) { return false; }
+  });
 
   const canJoin = code.trim().length > 0 && name.trim().length > 0;
 
@@ -72,8 +76,14 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
           </div>
         </div>
       )}
+      {phone && (
+        <div className="w-full space-y-1.5 pb-1">
+          <div className="text-sm font-black" style={{ color: COLORS.text }}>הוזמנתם לערב? הצטרפו עם הקוד שעל המסך</div>
+          <Btn full variant="gold" onClick={() => setSub("join")}><Wifi size={20} /> הצטרפות למשחק</Btn>
+        </div>
+      )}
       <div className="w-full">
-        <div className="mb-2 text-sm font-black" style={{ color: COLORS.text }}>איך רוצים לשחק הערב?</div>
+        <div className="mb-2 text-sm font-black" style={{ color: COLORS.text }}>{phone ? "או שאתם מארחים? איך רוצים לשחק הערב?" : "איך רוצים לשחק הערב?"}</div>
         <div className="grid gap-2 landscape:grid-cols-4">
         {[
           { icon: Tv, color: COLORS.purple, title: "דפדפן בטלוויזיה", desc: "פותחים את האתר בדפדפן של הטלוויזיה החכמה. כולם מצטרפים מהטלפונים.", onClick: () => onHost("tv") },
@@ -93,9 +103,11 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
           );
         })}
         </div>
-        <div className="pt-2">
-          <Btn full variant="gold" onClick={() => setSub("join")}><Wifi size={18} /> הצטרפות מהטלפון שלי (יש לי קוד)</Btn>
-        </div>
+        {!phone && (
+          <div className="pt-2">
+            <Btn full variant="gold" onClick={() => setSub("join")}><Wifi size={18} /> הצטרפות מהטלפון שלי (יש לי קוד)</Btn>
+          </div>
+        )}
       </div>
       <button onClick={() => setHelp(true)} className="flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-black" style={{ borderColor: COLORS.purple, color: COLORS.text, background: `${COLORS.purple}1a` }}>
         <HelpCircle size={18} color={COLORS.purple} /> איך משחקים? הוראות לכל משחק
