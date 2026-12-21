@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { normHeb } from "../game/newGames";
+import { normHeb, setBoggleWords } from "../game/newGames";
 
 /* Hebrew word list for Boggle (about 300,000 words, with inflections and prefixes).
    It is downloaded only when a Boggle screen opens. A word that is not on the list is
@@ -14,7 +14,13 @@ export function loadBoggleDict() {
   if (!loading) {
     loading = fetch(`${import.meta.env.BASE_URL}boggle-words.txt`)
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
-      .then((t) => { const all = t.split("\n").filter(Boolean); common = new Set(all.slice(0, 20000)); return (dict = new Set(all)); })
+      .then((t) => {
+        const all = t.split("\n").filter(Boolean);
+        const top = all.slice(0, 20000);
+        common = new Set(top);
+        setBoggleWords(top.filter((w) => !isOddForm(w))); // boards are checked against common, plain words
+        return (dict = new Set(all));
+      })
       .catch(() => { loading = null; return null; });
   }
   return loading;
@@ -28,6 +34,19 @@ export function useBoggleDict() {
     return () => { live = false; };
   }, []);
   return d;
+}
+
+export const commonWords = () => common;
+
+/* Forms that look odd as a Boggle answer: three vowel letters in a row (גאלאווי), doubled ו or י next to another
+   vowel letter, or a word ending in -ותי / -אותי built on a noun (לגאוותי). Used only to keep such words out of the
+   "words you missed" suggestions and the board check; a player's own word is never removed for this. */
+export function isOddForm(w) {
+  const n = normHeb(w);
+  if (/[אהוי]{3}/.test(n)) return true;
+  if (/(וו|יי)[אהוי]|[אהוי](וו|יי)/.test(n)) return true;
+  if (n.length >= 6 && /(ותי|אותי)$/.test(n) && PREFIX.includes(n[0])) return true;
+  return false;
 }
 
 // true when the list is loaded and the word is not on it

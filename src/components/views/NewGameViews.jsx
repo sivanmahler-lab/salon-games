@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Home, ArrowLeft, Trophy, Eye, EyeOff, RefreshCw, Play, Check } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
 import { useBeepWhen } from "../../utils/soloHelpers";
 import { useLastTicks } from "../../utils/turnAlert";
-import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, FIVE_N } from "../../game/newGames";
+import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT, FIVE_N } from "../../game/newGames";
 import { fiveText } from "../../data/fiveQuestions";
 import { useBoggleDict, notInDict, maybePrefixed, DICT_CREDIT } from "../../data/boggleDict";
 
@@ -215,17 +215,66 @@ export function PlayerImposter({ room, dispatch, myId }) {
 /* ============================ BOGGLE ============================ */
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, path = [], dim, tv }) {
+/* One step of building a word on the board.
+   tap: pressing the last letter again takes it back; a neighbouring free letter is added.
+   slide (finger dragged over the board): a neighbouring free letter is added, sliding back onto the
+   letter before the last takes the last one back. */
+export function pathStep(path, i, slide) {
+  const last = path[path.length - 1];
+  if (!slide && last === i) return path.slice(0, -1);
+  if (slide && path.length > 1 && path[path.length - 2] === i) return path.slice(0, -1);
+  if (!path.includes(i) && (!path.length || adjacent(last, i))) return [...path, i];
+  return path;
+}
+
+export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, onSlide, onSlideEnd, path = [], dim, tv }) {
+  const drag = React.useRef(null);
+  // Finger on the board: the cell under the finger (only near its middle, so a diagonal move does not catch a corner).
+  const cellAt = (e) => {
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-cell]");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    return Math.hypot(dx, dy) <= r.width * 0.42 ? Number(el.dataset.cell) : null;
+  };
+  const live = !!onTap;
+  const handlers = live ? {
+    onPointerDown: (e) => {
+      const i = cellAt(e);
+      if (i === null) return;
+      e.preventDefault();
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* not supported */ }
+      drag.current = { last: i, moved: false };
+      onTap(i);
+    },
+    onPointerMove: (e) => {
+      const d = drag.current;
+      if (!d || !onSlide) return;
+      const i = cellAt(e);
+      if (i === null || i === d.last) return;
+      d.last = i;
+      d.moved = true;
+      onSlide(i);
+    },
+    onPointerUp: () => {
+      const d = drag.current;
+      drag.current = null;
+      if (d?.moved && onSlideEnd) onSlideEnd();
+    },
+    onPointerCancel: () => { drag.current = null; },
+  } : {};
   const grid = (
-    <div className={`grid shrink-0 grid-cols-4 ${tv ? "gap-2.5" : "gap-1.5"}`} style={{ width: size, height: size, gridTemplateRows: "repeat(4, minmax(0, 1fr))" }}>
+    <div className={`grid shrink-0 grid-cols-4 ${tv ? "gap-2.5" : "gap-1.5"}`} style={{ width: size, height: size, gridTemplateRows: "repeat(4, minmax(0, 1fr))", touchAction: live ? "none" : undefined, userSelect: "none", WebkitUserSelect: "none" }} {...handlers}>
       {board.map((l, i) => {
         const on = path.includes(i);
         return (
           <button
             key={i}
             type="button"
-            disabled={!onTap}
-            onClick={() => onTap && onTap(i)}
+            data-cell={i}
+            disabled={!live}
+            aria-label={`${l}${on ? ", נבחרה" : ""}`}
+            onKeyDown={live ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(i); } } : undefined}
             className={`flex min-h-0 items-center justify-center overflow-hidden font-black ${tv ? "rounded-2xl" : "rounded-xl"}`}
             style={tv
               ? { background: "#FFFFFF", color: "#1F1613", fontSize: `calc(${size} / 6.5)`, fontFamily: "Fredoka, Rubik, sans-serif", boxShadow: "0 4px 0 #D9CAB0" }
@@ -383,20 +432,20 @@ export function PlayerBoggle({ room, dispatch, myId }) {
   const [mine, setMine] = useState(() => B.words[myId] || []);
   const [msg, setMsg] = useState("");
   useEffect(() => { setPath([]); setMine(B.words[myId] || []); setMsg(""); }, [B.round]);
+  const pathRef = useRef(path);
+  pathRef.current = path;
   const word = path.map((i) => B.board[i]).join("");
 
-  const tap = (i) => {
-    setMsg("");
-    if (path[path.length - 1] === i) setPath(path.slice(0, -1));
-    else if (!path.includes(i) && (!path.length || adjacent(path[path.length - 1], i))) setPath([...path, i]);
-  };
-  const add = () => {
-    if ([...word].length < 3) { setMsg("מילה של 3 אותיות לפחות"); return; }
-    if (mine.includes(word)) { setMsg("כבר הוספת את המילה הזו"); setPath([]); return; }
-    const next = [word, ...mine];
+  const tap = (i) => { setMsg(""); setPath((p) => pathStep(p, i, false)); };
+  const slide = (i) => setPath((p) => { const n = pathStep(p, i, true); pathRef.current = n; return n; });
+  const add = (p = pathRef.current) => {
+    const w = p.map((i) => B.board[i]).join("");
+    setPath([]); // the board is always cleared, also after a word that does not count
+    if ([...w].length < 3) { setMsg("מילה של 3 אותיות לפחות"); return; }
+    if (mine.includes(w)) { setMsg(`"${w}" כבר ברשימה`); return; }
+    const next = [w, ...mine];
     setMine(next);
-    setPath([]);
-    setMsg("");
+    setMsg(`✓ ${w}`);
     dispatch({ type: "BOG_WORDS", id: myId, words: next });
   };
 
@@ -405,7 +454,8 @@ export function PlayerBoggle({ room, dispatch, myId }) {
       <div className={phoneWrap}>
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
           <div className="text-xl font-black" style={{ color: COLORS.text }}>בוגל</div>
-          <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל. מקישים על אותיות סמוכות כדי ליצור מילים.</p>
+          <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל. מחליקים אצבע (או מקישים) על אותיות סמוכות כדי ליצור מילים. לחיצה חוזרת על האות האחרונה מבטלת אותה.</p>
+          <p className="text-xs font-bold" style={{ color: COLORS.muted }}>{BOGGLE_POINTS_TEXT}</p>
         </div>
       </div>
     );
@@ -422,12 +472,11 @@ export function PlayerBoggle({ room, dispatch, myId }) {
           {mine.length ? mine.map((w) => <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: COLORS.border, color: COLORS.text }}>{w}</span>) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שתוסיפו יופיעו כאן</span>}
         </div>
         {/* the board takes only the room that is left between the word list and the buttons, so it never covers them */}
-        <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={B.board} size="min(78vw, 100cqh)" onTap={tap} path={path} /></div>
-        <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{word || <span className="text-sm font-bold" style={{ color: COLORS.muted }}>{msg || "הקישו על אותיות סמוכות"}</span>}</div>
-        {word && msg && <div className="shrink-0 text-center text-xs font-bold" style={{ color: COLORS.coral }}>{msg}</div>}
+        <div className="flex w-full shrink-0 items-center justify-center"><BoardGrid board={B.board} size="min(78vw, 42dvh)" onTap={tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
+        <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{word || <span className="text-sm font-bold" style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
         <div className="flex shrink-0 gap-2">
           <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
-          <Btn full variant="primary" disabled={!word} onClick={add}>הוסף</Btn>
+          <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוסף</Btn>
         </div>
       </div>
     );

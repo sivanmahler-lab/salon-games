@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Play, RefreshCw } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn } from "../common/UIComponents";
-import { buildBoggleBoard, wordOnBoard, wordPoints, BOGGLE_SECONDS } from "../../game/newGames";
-import { useBoggleDict, notInDict, maybePrefixed } from "../../data/boggleDict";
+import { buildBoggleBoard, wordOnBoard, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT } from "../../game/newGames";
+import { useBoggleDict, notInDict, maybePrefixed, commonWords, isOddForm } from "../../data/boggleDict";
 import { lsGet, lsSet, useTimer, useEndBeep, useWakeLock } from "../../utils/soloHelpers";
-import { BoardGrid, adjacent } from "../views/NewGameViews";
+import { BoardGrid, pathStep } from "../views/NewGameViews";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
 
 /* Boggle practice, to play alone: 2 minutes on a 16-letter board. Words are checked against
@@ -27,25 +27,27 @@ export default function BogglePractice({ onBack }) {
   useEndBeep(timer.left, stage === "play");
 
   const word = path.map((i) => board[i]).join("");
-  const points = mine.reduce((sum, w) => sum + (dict && !notInDict(dict, w) ? wordPoints(w) : 0), 0);
+  const valid = mine.filter((w) => dict && !notInDict(dict, w));
+  const points = valid.reduce((sum, w) => sum + wordPoints(w), 0);
+  const pathRef = useRef(path);
+  pathRef.current = path;
 
   const begin = () => {
-    setBoard(buildBoggleBoard());
+    setBoard(buildBoggleBoard()); // the word list is loaded by now, so the board is checked to have enough words
     setPath([]); setMine([]); setMsg("");
     setStage("play");
-    timer.start(BOGGLE_SECONDS, () => setStage("end"));
+    // the clock starts at a full 2:00, after the new board is on screen
+    requestAnimationFrame(() => timer.start(BOGGLE_SECONDS, () => setStage("end")));
   };
-  const tap = (i) => {
-    setMsg("");
-    if (path[path.length - 1] === i) setPath(path.slice(0, -1));
-    else if (!path.includes(i) && (!path.length || adjacent(path[path.length - 1], i))) setPath([...path, i]);
-  };
-  const add = () => {
-    if ([...word].length < 3) { setMsg("מילה של 3 אותיות לפחות"); return; }
-    if (mine.includes(word)) { setMsg("כבר מצאת את המילה הזו"); setPath([]); return; }
-    setMine([word, ...mine]);
-    setPath([]);
-    setMsg(notInDict(dict, word) ? `"${word}" לא במילון, אז היא לא שווה נקודות` : "");
+  const tap = (i) => { setMsg(""); setPath((p) => pathStep(p, i, false)); };
+  const slide = (i) => setPath((p) => { const n = pathStep(p, i, true); pathRef.current = n; return n; });
+  const add = (p = pathRef.current) => {
+    const w = p.map((i) => board[i]).join("");
+    setPath([]); // the board is always cleared, also after a word that does not count
+    if ([...w].length < 3) { setMsg("מילה של 3 אותיות לפחות"); return; }
+    if (mine.includes(w)) { setMsg(`"${w}" כבר נמצאה`); return; }
+    setMine([w, ...mine]);
+    setMsg(notInDict(dict, w) ? `✗ "${w}" לא במילון, היא לא נספרת` : `✓ ${w} +${wordPoints(w)}`);
   };
 
   useEffect(() => {
@@ -57,8 +59,9 @@ export default function BogglePractice({ onBack }) {
     if (stage !== "end" || !dict) return [];
     const have = new Set(board);
     const out = [];
-    for (const w of dict) {
-      if (w.length < 5 || mine.includes(w) || maybePrefixed(dict, w)) continue;
+    // suggestions come only from common words, never odd forms or names (גאלאווי, לגאוותי)
+    for (const w of commonWords() || dict) {
+      if (w.length < 5 || mine.includes(w) || isOddForm(w) || maybePrefixed(dict, w)) continue;
       let ok = true;
       for (const ch of w) if (!have.has(ch)) { ok = false; break; }
       if (ok && wordOnBoard(board, w)) out.push(w);
@@ -69,11 +72,11 @@ export default function BogglePractice({ onBack }) {
   if (stage === "ready") {
     return (
       <SoloScreen title="אימון בוגל" onBack={onBack} center>
-        <div className="text-xl font-black" style={{ color: COLORS.text }}>2 דקות, כמה מילים תמצאי?</div>
-        <Note>מקישים על אותיות סמוכות (גם באלכסון) ויוצרים מילים של 3 אותיות לפחות. כל מילה נבדקת מול רשימת מילים בעברית.</Note>
-        {best > 0 && <Note>השיא שלך: {best} נקודות</Note>}
-        <Btn variant="primary" onClick={begin}><Play size={18} /> התחלה</Btn>
-        {!dict && <Note>טוענים את רשימת המילים...</Note>}
+        <div className="text-xl font-black" style={{ color: COLORS.text }}>2 דקות: כמה מילים אפשר למצוא?</div>
+        <Note>מחליקים אצבע (או מקישים) על אותיות סמוכות, גם באלכסון, ויוצרים מילים של 3 אותיות לפחות. כל מילה נבדקת מול רשימת מילים בעברית.</Note>
+        <Note>{BOGGLE_POINTS_TEXT}</Note>
+        {best > 0 && <Note>השיא שלך: <bdi dir="ltr">{best}</bdi> נקודות</Note>}
+        <Btn variant="primary" disabled={!dict} onClick={begin}><Play size={18} /> {dict ? "התחלה" : "טוענים את רשימת המילים..."}</Btn>
       </SoloScreen>
     );
   }
@@ -83,8 +86,9 @@ export default function BogglePractice({ onBack }) {
       <SoloScreen title="אימון בוגל" onBack={onBack}>
         <div className="mt-2 flex flex-col items-center gap-1 text-center">
           <BigNumber color={COLORS.lime}>{points}</BigNumber>
-          <div className="text-sm font-bold" style={{ color: COLORS.muted }}>נקודות, {mine.length} מילים</div>
+          <div className="text-sm font-bold" style={{ color: COLORS.muted }}>נקודות, <bdi dir="ltr">{valid.length}</bdi> מילים תקינות{mine.length > valid.length ? ` (ועוד ${mine.length - valid.length} שלא במילון ולא נספרו)` : ""}</div>
           <Note>{points >= best && points > 0 ? "שיא חדש!" : `השיא שלך: ${best} נקודות`}</Note>
+          <Note>{BOGGLE_POINTS_TEXT}</Note>
         </div>
         <div className="mt-4 flex justify-center"><BoardGrid board={board} size="min(56vw, 26vh)" /></div>
         <div className="mt-4 flex flex-wrap justify-center gap-1.5">
@@ -115,20 +119,20 @@ export default function BogglePractice({ onBack }) {
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col gap-3 overflow-hidden px-5 pb-6 pt-6">
       <div className="flex shrink-0 items-center justify-between">
         <button onClick={() => { timer.stop(); setStage("end"); }} className="rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>סיום</button>
-        <div className="text-sm font-bold" style={{ color: COLORS.muted }}>{points} נקודות</div>
+        <div className="text-sm font-bold" style={{ color: COLORS.muted }}><bdi dir="ltr">{points}</bdi> נקודות</div>
         <div className="text-2xl font-black" style={{ color: timer.left <= 15 ? COLORS.coral : COLORS.amber }}>{fmt(timer.left)}</div>
       </div>
       <div className="flex h-[4.25rem] shrink-0 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border p-1.5" style={{ borderColor: COLORS.border }}>
         {mine.length ? mine.map((w) => {
           const unknown = notInDict(dict, w);
           return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown ? COLORS.amber : COLORS.border, borderStyle: unknown ? "dashed" : "solid", color: unknown ? COLORS.muted : COLORS.text }}>{w}</span>;
-        }) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שתמצאי יופיעו כאן</span>}
+        }) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שנמצאו יופיעו כאן</span>}
       </div>
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={board} size="min(78vw, 100cqh)" onTap={tap} path={path} /></div>
-      <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{word || <span className="text-sm font-bold" style={{ color: msg ? COLORS.amber : COLORS.muted }}>{msg || "הקישי על אותיות סמוכות"}</span>}</div>
+      <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={board} size="min(78vw, 100cqh)" onTap={tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
+      <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{word || <span className="text-sm font-bold" style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
       <div className="flex shrink-0 gap-2">
         <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
-        <Btn full variant="primary" disabled={!word} onClick={add}>הוסף</Btn>
+        <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוסף</Btn>
       </div>
     </div>
   );
