@@ -29,7 +29,7 @@ export function PlayerWaiting({ room, myName, label, myId, dispatch }) {
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-5 landscape:gap-2 px-6 text-center">
       <Logo />
       {hasLook && dispatch ? (
-        <button onClick={() => dispatch({ type: "SET_LOOK", id: myId })} className="flex flex-col items-center gap-1.5" aria-label="החלפת דמות">
+        <button onClick={() => dispatch({ type: "SET_LOOK", id: myId })} className="flex flex-col items-center gap-1.5" aria-label={`החלפת הדמות של ${myName}`}>
           <Avatar player={me} big />
           <span className="text-xs font-bold" style={{ color: COLORS.muted }}>לחיצה מחליפה דמות</span>
         </button>
@@ -227,7 +227,7 @@ export function PlayerLexicon({ room, dispatch, myId }) {
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
           <p className="text-lg font-black" style={{ color: COLORS.text }}>המילה מוכרת לך?</p>
           {answered ? (
-            <p className="text-sm font-bold" style={{ color: COLORS.emerald }}>ענית "לא מכיר" ✓ מחכים לשאר השחקנים</p>
+            <p className="text-sm font-bold" style={{ color: COLORS.emerald }}>✓ ענית: "לא מוכרת לי". מחכים לשאר השחקנים</p>
           ) : (
             <p className="text-sm" style={{ color: COLORS.muted }}>אם מישהו מכיר, המילה מוחלפת</p>
           )}
@@ -298,6 +298,12 @@ export function PlayerLexicon({ room, dispatch, myId }) {
         <div className="text-xs font-bold" style={{ color: COLORS.emerald }}>ההגדרה האמיתית</div>
         <div className="rounded-2xl border-2 p-4 text-base font-black" style={{ borderColor: COLORS.emerald, background: `${COLORS.emerald}1a`, color: COLORS.text }}>{entry.d}</div>
         {entry.s === "w" && <div className="text-[11px]" style={{ color: COLORS.muted }}>ההגדרה מוויקימילון, ברישיון CC BY-SA 4.0</div>}
+        {myVote && (() => {
+          const opt = L.options.find((o) => o.id === myVote);
+          const ok = myVote === "real";
+          const owner = room.players.find((p) => p.id === opt?.owner);
+          return <div className="text-base font-black" style={{ color: ok ? COLORS.emerald : COLORS.coral }}>{ok ? "✓ בחרת בהגדרה האמיתית" : `✗ בחרת בהגדרה ש${owner ? `${owner.name} המציא/ה` : "מישהו המציא"}`}</div>;
+        })()}
         <div className="text-lg font-black" style={{ color: gain ? COLORS.amber : COLORS.muted }}>{gain ? `קיבלת ${gain} ${gain === 1 ? "נקודה" : "נקודות"}` : "הפעם בלי נקודות"}</div>
       </div>
       <Btn full variant="primary" onClick={() => dispatch({ type: "LEX_NEXT" })}>סיבוב נוסף</Btn>
@@ -740,7 +746,7 @@ export function PausedOverlay() {
       style={{ background: COLORS.bg }}
     >
       <Pause size={56} color={COLORS.amber} />
-      <div className="text-2xl font-black" style={{ color: COLORS.amber }}>המנחה לחץ PAUSE</div>
+      <div className="text-2xl font-black" style={{ color: COLORS.amber }}>המשחק מושהה</div>
       <p className="text-sm" style={{ color: COLORS.muted }}>המשחק מושהה והשעון עומד. ממתינים שהמנחה ימשיך.</p>
     </div>
   );

@@ -68,7 +68,7 @@ export function ScoreStrip({ items, now = -1, color }) {
             className="grid min-w-[90px] flex-1 gap-0.5 rounded-2xl border px-3 py-2.5"
             style={{ borderColor: active ? color : COLORS.border, background: active ? `${color}33` : "rgba(255,255,255,0.04)" }}
           >
-            <b className="text-2xl font-black tabular-nums" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{it.value}</b>
+            <b dir="ltr" className="text-right text-2xl font-black tabular-nums" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif", unicodeBidi: "isolate" }}>{it.value}</b>
             <span className="break-words text-xs" style={{ color: active ? COLORS.text : COLORS.muted }}>{it.label}</span>
           </div>
         );
@@ -80,6 +80,7 @@ export function ScoreStrip({ items, now = -1, color }) {
 export function Clock({ seconds }) {
   return (
     <div
+      dir="ltr"
       className="text-5xl font-black tabular-nums leading-none"
       style={{ color: seconds <= 10 ? COLORS.coral : COLORS.amber, fontFamily: "Fredoka, Rubik, sans-serif" }}
       aria-live="off"
@@ -91,7 +92,7 @@ export function Clock({ seconds }) {
 
 export function BigNumber({ children, color }) {
   return (
-    <div className="text-6xl font-black tabular-nums leading-none" style={{ color, fontFamily: "Fredoka, Rubik, sans-serif" }}>
+    <div dir="ltr" className="text-6xl font-black tabular-nums leading-none" style={{ color, fontFamily: "Fredoka, Rubik, sans-serif", unicodeBidi: "isolate" }}>
       {children}
     </div>
   );

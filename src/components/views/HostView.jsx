@@ -391,11 +391,11 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
           {room.paused ? (
             <div className="flex w-full flex-col items-center gap-3 rounded-2xl border-2 p-5" style={{ borderColor: COLORS.amber, background: `${COLORS.amber}1a` }}>
               <div className="text-lg font-black" style={{ color: COLORS.amber }}>⏸ המשחק מושהה</div>
-              <p className="text-xs" style={{ color: COLORS.muted }}>{gameKey === "whoami" ? "בכל הטלפונים מופיע שלחצת PAUSE." : "בכל הטלפונים מופיע שלחצת PAUSE והשעון עומד."}</p>
+              <p className="text-xs" style={{ color: COLORS.muted }}>{gameKey === "whoami" ? "בכל הטלפונים מופיע שהמשחק מושהה." : "בכל הטלפונים מופיע שהמשחק מושהה והשעון עומד."}</p>
               <Btn variant="gold" onClick={() => dispatch({ type: "SET_PAUSED", value: false })}><Play size={18} /> המשך</Btn>
             </div>
           ) : (
-            <Btn variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> PAUSE</Btn>
+            <Btn variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>
           )}
           {gameKey !== "whoami" && (
             <div className="flex w-full items-center justify-center gap-6 text-sm font-bold">
@@ -550,7 +550,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
         right=""
         helpTitle="איך משחקים ב'לקסיקון'"
         helpSteps={[
-          "מוצגת מילה לועזית. מי שמכיר אותה לוחץ בטלפון על \"מכיר\" והמילה מוחלפת. כשכולם לוחצים \"לא מכיר\", כל שחקן ממציא הגדרה בעברית, בדויה אבל משכנעת.",
+          "מוצגת מילה לועזית. מי שמכיר אותה לוחץ בטלפון על \"מוכרת לי\" והמילה מוחלפת. כשכולם לוחצים \"לא מוכרת לי\", כל שחקן ממציא הגדרה בעברית, בדויה אבל משכנעת.",
           "כשכולם שלחו, מוצגות כל ההגדרות בערבוב, יחד עם ההגדרה האמיתית. כולם מצביעים בטלפון על ההגדרה שנראית להם אמיתית.",
           "מי שמצא את ההגדרה האמיתית מקבל נקודה. מי שההגדרה הבדויה שלו קיבלה קולות מקבל נקודה נוספת על כל קול.",
         ]}
@@ -568,7 +568,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
         {L.phase === "check" && (
           <>
             <p className="text-sm" style={{ color: COLORS.muted }}>מי שהמילה מוכרת לו לוחץ בטלפון על "מוכרת לי", ואז מחליפים מילה. כשכולם לוחצים "לא מוכרת לי", מתחילים.</p>
-            <div className="text-lg font-black" style={{ color: COLORS.amber }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מכיר"</div>
+            <div className="text-lg font-black" style={{ color: COLORS.amber }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מוכרת לי"</div>
             <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_START_WRITE" })}>מתחילים בלי לחכות לכולם</Btn>
             <div className="flex flex-wrap justify-center gap-2">
               <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>
@@ -814,7 +814,7 @@ const SETUP = {
   mirror: {
     title: "משקפים את המסך לטלוויזיה",
     steps: [
-      "פתחו את האתר במחשב או בטלפון, ושקפו אותו לטלוויזיה (Chromecast, AirPlay, Miracast או כבל HDMI).",
+      "פתחו את האתר במחשב או בטלפון, ושקפו אותו לטלוויזיה בדרך שיש לכם: \u200FChromecast\u200F, \u200FAirPlay\u200F, \u200FMiracast\u200F או כבל \u200FHDMI\u200F.",
       "ודאו שהמסך נראה בטלוויזיה. הכי יפה כשהטלפון מוטה לרוחב.",
       "בהמשך יופיע ברקוד (QR) וקוד חדר. כל מי שרוצה לשחק סורק אותו מהטלפון שלו.",
       "את כפתורי המנחה לוחצים במכשיר שמשקף.",

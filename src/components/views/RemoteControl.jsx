@@ -112,7 +112,7 @@ function RemoteInner({ room, dispatch, onClose }) {
                   <p className="text-center text-xs" style={{ color: COLORS.muted }}>באליאס המסביר מסמן בטלפון שלו מי ניחש ("דלג" למילה אחרת).</p>
                 )}
                 {screen === "whoami" && <Btn full variant="ghost" onClick={() => dispatch({ type: "WHO_SWAP", cursor: g.cursor })}>🔄 החלפת דמות (אף אחד לא מכיר)</Btn>}
-                <Btn full variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> PAUSE</Btn>
+                <Btn full variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>
               </>
             )}
           </div>
@@ -148,7 +148,7 @@ function RemoteInner({ room, dispatch, onClose }) {
           )}
           {L.phase === "check" && (
             <>
-              <p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מכיר"</p>
+              <p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מוכרת לי"</p>
               <Btn full variant="primary" onClick={() => dispatch({ type: "LEX_START_WRITE" })}>מתחילים בלי לחכות לכולם</Btn>
               {L.prev && <Btn full variant="ghost" onClick={() => dispatch({ type: "LEX_BACK_WORD" })}>↩ חזרה למילה הקודמת</Btn>}
             </>

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { GAME_DEFS } from "../constants/theme";
 import { shuffle, buildCharacters, buildShrinkRule, buildAliasDeck } from "../data/datasets";
 import { LEXICON } from "../data/lexiconStore";
+import { LEXICON_TOO_COMMON } from "../data/lexiconCommon";
 import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, newFiveRound, fiveFinish, FIVE_N, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
 import { freeLook } from "../constants/looks";
 import { EVENT_PACKS, packFor } from "../data/eventPacks";
@@ -329,7 +330,9 @@ function baseReducer(room, action) {
         return { ...room, screen: "shrink", shrink: { phase: "select", psychId: null, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
       }
       if (action.game === "lexicon") {
-        return { ...room, screen: "lexicon", lexicon: lexiconRound(shuffle(LEXICON.map((_, i) => i)), 0) }; // every word, no difficulty choice
+        // every word except the ones that are everyday Hebrew (too easy to bluff, see data/lexiconCommon.js)
+        const ids = LEXICON.map((_, i) => i).filter((i) => !LEXICON_TOO_COMMON.has(i));
+        return { ...room, screen: "lexicon", lexicon: lexiconRound(shuffle(ids.length >= 5 ? ids : LEXICON.map((_, i) => i)), 0) };
       }
       if (action.game === "imposter") {
         return room.players.length >= 3 ? { ...room, screen: "imposter", imposter: newImposterRound(room) } : room;

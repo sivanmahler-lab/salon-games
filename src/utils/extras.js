@@ -6,7 +6,7 @@ import { lsGet, lsSet } from "./soloHelpers";
 
 /* ---------------- look ---------------- */
 const DARK = { ...COLORS };
-const LIGHT = { bg: "#F6EEDF", bg2: "#EDE2CF", surface: "#FFFBF3", surfaceAlt: "#EFE4D2", border: "#D9CBB4", emerald: "#2F7A5F", amber: "#A85D0C", purple: "#7A4FA8", coral: "#B8473F", sky: "#2F6694", lime: "#55772A", butter: "#86650F", text: "#1F1613", muted: "#5A4A40", ink: "#FFFFFF" };
+const LIGHT = { bg: "#F6EEDF", bg2: "#EDE2CF", surface: "#FFFBF3", surfaceAlt: "#EFE4D2", border: "#D9CBB4", emerald: "#2F7A5F", amber: "#8F4E0A", purple: "#7A4FA8", coral: "#B8473F", sky: "#2F6694", lime: "#55772A", butter: "#86650F", text: "#1F1613", muted: "#5A4A40", ink: "#FFFFFF" };
 
 export function loadPrefs() {
   try { return { light: lsGet("salon-light") === "1", large: lsGet("salon-large") === "1", sound: lsGet("salon-sound") !== "0" }; } catch (e) { return { light: false, large: false, sound: true }; }
