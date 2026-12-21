@@ -12,7 +12,14 @@ export function loadPrefs() {
   try { return { light: lsGet("salon-light") === "1", large: lsGet("salon-large") === "1", sound: lsGet("salon-sound") !== "0" }; } catch (e) { return { light: false, large: false, sound: true }; }
 }
 export function savePref(key, on) { lsSet(`salon-${key}`, on ? "1" : "0"); }
-export function applyLook(light) { Object.assign(COLORS, light ? LIGHT : DARK); document.body.style.background = COLORS.bg; }
+export function applyLook(light) {
+  Object.assign(COLORS, light ? LIGHT : DARK);
+  document.body.style.background = COLORS.bg;
+  // Tell the browser which look the page draws itself, so a phone's automatic "dark mode for websites"
+  // does not repaint it on top (that turned light-mode texts grey on black and titles black on dark green).
+  document.documentElement.style.colorScheme = light ? "only light" : "only dark";
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", light ? "only light" : "only dark");
+}
 let soundOn = loadPrefs().sound;
 export function setSoundOn(on) { soundOn = on; window.__salonMute = !on; }
 window.__salonMute = !soundOn;

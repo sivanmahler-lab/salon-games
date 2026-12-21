@@ -73,6 +73,7 @@ export default function App() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700&display=swap');
         * { -webkit-tap-highlight-color: transparent; }
+        input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 0.85; }
         body { background: ${COLORS.bg}; }
         /* Phone screens of a player (and the host remote) sit between a fixed button at the top ("יציאה")
            and a row of fixed buttons at the bottom ("ניקוד", "שלט מנחה", "שחקנים / QR"). Instead of a fixed
