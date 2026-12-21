@@ -20,7 +20,9 @@ import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { trackStart } from "../../utils/stats";
 import { EVENT_PACKS } from "../../data/eventPacks";
-import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost } from "../../utils/extras";
+import { loadBoggleDict } from "../../data/boggleDict";
+import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
+import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost , useScrollTop } from "../../utils/extras";
 
 /* ============================================================================
    HOST — views
@@ -389,11 +391,11 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
           {room.paused ? (
             <div className="flex w-full flex-col items-center gap-3 rounded-2xl border-2 p-5" style={{ borderColor: COLORS.amber, background: `${COLORS.amber}1a` }}>
               <div className="text-lg font-black" style={{ color: COLORS.amber }}>⏸ המשחק מושהה</div>
-              <p className="text-xs" style={{ color: COLORS.muted }}>{gameKey === "whoami" ? "בכל הטלפונים מופיע שלחצת PAUSE." : "בכל הטלפונים מופיע שלחצת PAUSE והשעון עומד."}</p>
+              <p className="text-xs" style={{ color: COLORS.muted }}>{gameKey === "whoami" ? "בכל הטלפונים מופיע שהמשחק מושהה." : "בכל הטלפונים מופיע שהמשחק מושהה והשעון עומד."}</p>
               <Btn variant="gold" onClick={() => dispatch({ type: "SET_PAUSED", value: false })}><Play size={18} /> המשך</Btn>
             </div>
           ) : (
-            <Btn variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> PAUSE</Btn>
+            <Btn variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>
           )}
           {gameKey !== "whoami" && (
             <div className="flex w-full items-center justify-center gap-6 text-sm font-bold">
@@ -548,7 +550,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
         right=""
         helpTitle="איך משחקים ב'לקסיקון'"
         helpSteps={[
-          "מוצגת מילה לועזית. מי שמכיר אותה לוחץ בטלפון על \"מכיר\" והמילה מוחלפת. כשכולם לוחצים \"לא מכיר\", כל שחקן ממציא הגדרה בעברית, בדויה אבל משכנעת.",
+          "מוצגת מילה לועזית. מי שמכיר אותה לוחץ בטלפון על \"מוכרת לי\" והמילה מוחלפת. כשכולם לוחצים \"לא מוכרת לי\", כל שחקן ממציא הגדרה בעברית, בדויה אבל משכנעת.",
           "כשכולם שלחו, מוצגות כל ההגדרות בערבוב, יחד עם ההגדרה האמיתית. כולם מצביעים בטלפון על ההגדרה שנראית להם אמיתית.",
           "מי שמצא את ההגדרה האמיתית מקבל נקודה. מי שההגדרה הבדויה שלו קיבלה קולות מקבל נקודה נוספת על כל קול.",
         ]}
@@ -566,7 +568,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
         {L.phase === "check" && (
           <>
             <p className="text-sm" style={{ color: COLORS.muted }}>מי שהמילה מוכרת לו לוחץ בטלפון על "מוכרת לי", ואז מחליפים מילה. כשכולם לוחצים "לא מוכרת לי", מתחילים.</p>
-            <div className="text-lg font-black" style={{ color: COLORS.amber }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מכיר"</div>
+            <div className="text-lg font-black" style={{ color: COLORS.amber }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מוכרת לי"</div>
             <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_START_WRITE" })}>מתחילים בלי לחכות לכולם</Btn>
             <div className="flex flex-wrap justify-center gap-2">
               <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>
@@ -587,6 +589,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
             </div>
             <p className="text-xs" style={{ color: COLORS.muted }}>אפשר לתקן הגדרה שנשלחה, עד שחושפים את ההגדרות</p>
             <Btn variant="primary" disabled={submitted.length < 1} onClick={() => dispatch({ type: "LEX_TO_VOTE" })}><Eye size={18} /> {allSent ? "כולם שלחו ✓ חושפים את ההגדרות" : "לא מחכים לכולם? חושפים את ההגדרות"}</Btn>
+            {submitted.length < 1 && <p className="text-xs" style={{ color: COLORS.muted }}>החשיפה נפתחת אחרי שלפחות שחקן אחד שלח הגדרה. אפשר גם להחליף מילה.</p>}
             <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>
           </>
         )}
@@ -661,7 +664,8 @@ export function HostShrink({ room, dispatch, onBack }) {
           "בחרו מתוך רשימת השחקנים מי בתור לאבחן הערב.",
           "לחיצה על 'הקצו כללים' שולחת לכל שאר השחקנים את אותו כלל סודי, ישירות לטלפון שלהם.",
           "הפסיכולוג מקבל בטלפון הודעה שצריך לגלות את הכלל בשאלות לשחקנים, עם כפתורי רמז וגילוי.",
-          "הניקוד נספר אוטומטית לפי כמות הרמזים שנוצלו.",
+          "כשהפסיכולוג חושב שגילה, הוא לוחץ 'גיליתי!' ואומר את הניחוש. הקבוצה מאשרת בטלפונים אם צדק.",
+          "ניקוד: גילוי שווה 3 נקודות. כל רמז מוריד נקודה, ויותר מ-10 שאלות מוריד נקודה. גילוי שווה תמיד לפחות נקודה.",
         ]}
       />
 
@@ -693,17 +697,35 @@ export function HostShrink({ room, dispatch, onBack }) {
       )}
 
       {s.phase === "diagnose" && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-          <Eye size={44} color={COLORS.amber} />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto text-center">
+          <Eye size={40} color={COLORS.amber} />
           <div className="text-xl font-black" style={{ color: COLORS.text }}>תור האבחון של {psych?.name}</div>
-          <p className="text-sm" style={{ color: COLORS.muted }}>שאר השחקנים ({others.map((p) => p.name).join(", ")}) קיבלו את אותו כלל סודי, ועכשיו צריך לגלות אותו בשאלות.</p>
-          <div className="flex items-center gap-2 text-sm font-bold" style={{ color: COLORS.muted }}>
-            רמזים: {s.clues} {s.found && <Check size={16} color={COLORS.emerald} />}
+          {!s.found && <p className="text-sm" style={{ color: COLORS.muted }}>שאר השחקנים ({others.map((p) => p.name).join(", ")}) קיבלו את אותו כלל סודי, ועכשיו צריך לגלות אותו בשאלות.</p>}
+          <div className="flex items-center gap-4 text-sm font-bold" style={{ color: COLORS.muted }}>
+            <span>רמזים: <bdi dir="ltr">{s.clues || 0}/{SHRINK_MAX_CLUES}</bdi></span>
+            <span className="flex items-center gap-1.5">שאלות: <bdi dir="ltr">{s.questions || 0}</bdi>
+              {!s.found && <button onClick={() => dispatch({ type: "SHRINK_Q" })} aria-label="עוד שאלה" className="rounded-full border px-2.5 py-0.5 text-sm font-black" style={{ borderColor: COLORS.border, color: COLORS.text }}>+1</button>}
+            </span>
+            {s.found && <Check size={16} color={COLORS.emerald} />}
           </div>
-          {!s.found && (
+          {shrinkHints(s.rule).slice(0, s.clues || 0).map((h, i) => (
+            <div key={i} className="rounded-xl border px-4 py-1.5 text-sm font-bold" style={{ borderColor: COLORS.amber, color: COLORS.text }}>רמז {i + 1}: {h}</div>
+          ))}
+          {!s.found && s.guess && (
+            <div className="w-full max-w-md rounded-2xl border-2 p-3" style={{ borderColor: COLORS.sky, background: `${COLORS.sky}1a` }}>
+              <div className="font-black" style={{ color: COLORS.text }}>{psych?.name} מנחש/ת{s.guess.text ? `: "${s.guess.text}"` : " (בקול)"}</div>
+              <div className="mb-2 text-sm" style={{ color: COLORS.muted }}>הקבוצה מאשרת בטלפונים, או כאן:</div>
+              <div className="flex justify-center gap-2">
+                <Btn variant="danger" onClick={() => dispatch({ type: "SHRINK_JUDGE", ok: false })}>✗ לא צדק</Btn>
+                <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_JUDGE", ok: true })}>✓ צדק</Btn>
+              </div>
+            </div>
+          )}
+          {!s.found && !s.guess && (
             <>
               <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={18} /> הכלל התגלה</Btn>
               <Btn variant="subtle" onClick={() => dispatch({ type: "SHRINK_REROLL" })}><RefreshCw size={16} /> לא בא לנו על הכלל הזה, החליפו כלל</Btn>
+              <p className="max-w-md text-xs" style={{ color: COLORS.muted }}>{SHRINK_SCORE_TEXT}</p>
             </>
           )}
           {s.found && s.rule && (
@@ -711,6 +733,7 @@ export function HostShrink({ room, dispatch, onBack }) {
               <div className="rounded-2xl border-2 px-6 py-4" style={{ borderColor: COLORS.emerald, background: `${COLORS.emerald}22` }}>
                 <div className="text-sm font-bold" style={{ color: COLORS.emerald }}>🎉 כל הכבוד, {psych?.name}! הכלל היה</div>
                 <div className="text-2xl font-black" style={{ color: COLORS.text }}>{s.rule}</div>
+                <div className="mt-1 text-sm font-black" style={{ color: COLORS.amber }}><bdi dir="ltr">{shrinkPoints(s)}</bdi> נקודות</div>
               </div>
               <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_AGAIN" })}><RefreshCw size={18} /> סיבוב נוסף</Btn>
             </>
@@ -791,7 +814,7 @@ const SETUP = {
   mirror: {
     title: "משקפים את המסך לטלוויזיה",
     steps: [
-      "פתחו את האתר במחשב או בטלפון, ושקפו אותו לטלוויזיה (Chromecast, AirPlay, Miracast או כבל HDMI).",
+      "פתחו את האתר במחשב או בטלפון, ושקפו אותו לטלוויזיה בדרך שיש לכם: \u200FChromecast\u200F, \u200FAirPlay\u200F, \u200FMiracast\u200F או כבל \u200FHDMI\u200F.",
       "ודאו שהמסך נראה בטלוויזיה. הכי יפה כשהטלפון מוטה לרוחב.",
       "בהמשך יופיע ברקוד (QR) וקוד חדר. כל מי שרוצה לשחק סורק אותו מהטלפון שלו.",
       "את כפתורי המנחה לוחצים במכשיר שמשקף.",
@@ -830,12 +853,16 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
     else rawDispatch(action);
   };
   useEffect(() => { loadLexicon().then(() => bump((n) => n + 1)).catch(() => {}); }, []);
+  // The Boggle word list loads in the background, so the first board is already checked to have enough words on it.
+  useEffect(() => { const t = setTimeout(() => { loadBoggleDict(); }, 3000); return () => clearTimeout(t); }, []);
 
   useEffect(() => {
     const ch = createRoomChannel(normalizeRoomCode(roomCode));
     channelRef.current = ch;
     const unsub = ch.subscribe((msg) => {
       if (msg.type !== "ACTION") return;
+      if (msg.action.id && ["PING", "JOIN", "SYNC"].includes(msg.action.type)) seenRef.current[msg.action.id] = Date.now(); // the phone says it is connected
+      if (msg.action.type === "PING") return;
       if (msg.action.type === "SYNC") ch.send({ type: "STATE", room: roomRef.current }); // a phone came back and wants to catch up
       else localDispatch(msg.action);
       if (msg.action.type === "JOIN") {
@@ -854,6 +881,19 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
     channelRef.current?.send({ type: "STATE", room });
   }, [room]);
 
+  // Which phones stopped answering (locked screen, closed tab, a duplicate left behind): the players panel marks them,
+  // so the host can remove a seat nobody uses.
+  const seenRef = useRef({});
+  useEffect(() => {
+    const born = Date.now();
+    const t = setInterval(() => {
+      const now = Date.now();
+      const ids = roomRef.current.players.filter((p) => now - (seenRef.current[p.id] || born) > 30000).map((p) => p.id);
+      rawDispatch({ type: "SET_OFFLINE", ids });
+    }, 5000);
+    return () => clearInterval(t);
+  }, []);
+
   // Heartbeat: repeat the current state every few seconds, so a phone that missed an update catches up by itself.
   useEffect(() => {
     const t = setInterval(() => channelRef.current?.send({ type: "STATE", room: roomRef.current }), 4000);
@@ -868,6 +908,7 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
   }, [room]);
 
   const backToHub = () => localDispatch({ type: "BACK_TO_HUB" });
+  useScrollTop(`${setupDone}|${room.screen}`);
 
   // The host screen is usually a TV, seen from across the room: scale all sizes with the screen height.
   useEffect(() => {

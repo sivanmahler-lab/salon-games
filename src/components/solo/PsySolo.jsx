@@ -3,6 +3,7 @@ import { COLORS } from "../../constants/theme";
 import { Btn, PartyCard } from "../common/UIComponents";
 import { drawRule, sampleQuestions } from "../../game/psyLogic";
 import { Lead, Note, Section, SoloScreen, Stepper } from "./SoloUI";
+import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 
 const COLOR = COLORS.emerald;
 
@@ -13,15 +14,20 @@ const STEPS = [
   "מי שמשחק את הפסיכולוג יוצא מהחדר.",
   "מי שנשארו מגלים כאן חוק סודי.",
   "הפסיכולוג חוזר ושואל שאלות. כל אחד עונה לפי החוק.",
-  "הפסיכולוג מנחש מה החוק. אם הצליח, מחליפים תפקידים.",
+  "הפסיכולוג מנחש מה החוק בקול, והקבוצה מאשרת בטלפון אם צדק. אם הצליח, מחליפים תפקידים.",
 ];
 
 /* The Psychologist: one leaves the room, the rest agree on a secret rule, and the psychologist works it out from the answers. */
 export default function PsySolo({ onBack }) {
-  const [stage, setStage] = useState("intro"); // intro | ask | rule | hidden | play | reveal
+  const [stage, setStage] = useState("intro"); // intro | ask | rule | hidden | play | judge | reveal
   const [rule, setRule] = useState("");
   const [questions, setQuestions] = useState([]);
   const [asked, setAsked] = useState(0);
+  const [clues, setClues] = useState(0);
+  const [misses, setMisses] = useState(0);
+  const [found, setFound] = useState(false);
+  const [total, setTotal] = useState(0); // the psychologists' points in this visit (all rounds)
+  const hints = shrinkHints(rule);
 
   const newRule = () => {
     const r = drawRule(ruleDeck);
@@ -81,7 +87,7 @@ export default function PsySolo({ onBack }) {
         <h2 className="text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>קוראים לפסיכולוג</h2>
         <div className="max-w-[34ch]"><Note>כולם זוכרים את החוק? אפשר להמשיך.</Note></div>
         <div className="mt-6 w-full">
-          <Btn full variant="success" onClick={() => { setAsked(0); setQuestions(sampleQuestions()); setStage("play"); }}>הפסיכולוג חזר</Btn>
+          <Btn full variant="success" onClick={() => { setAsked(0); setClues(0); setMisses(0); setFound(false); setQuestions(sampleQuestions()); setStage("play"); }}>הפסיכולוג חזר</Btn>
         </div>
       </SoloScreen>
     );
@@ -99,19 +105,46 @@ export default function PsySolo({ onBack }) {
           <div className="mt-3"><Btn full variant="ghost" onClick={() => setQuestions(sampleQuestions())}>שאלות אחרות</Btn></div>
         </Section>
         <Section title="שאלות שנשאלו">
-          <Stepper value={asked} onMinus={() => setAsked(Math.max(0, asked - 1))} onPlus={() => setAsked(asked + 1)} />
+          <Stepper value={asked} onMinus={() => setAsked(Math.max(0, asked - 1))} onPlus={() => setAsked(asked + 1)} minusLabel="שאלה אחת פחות" plusLabel="עוד שאלה" />
         </Section>
-        <div className="mt-8"><Btn full variant="success" onClick={() => setStage("reveal")}>חושפים את החוק</Btn></div>
+        <Section title="רמזים לפסיכולוג">
+          {hints.slice(0, clues).map((h, i) => (
+            <div key={i} className="mb-2 rounded-2xl border px-4 py-2.5 text-right" style={{ borderColor: COLORS.amber, background: `${COLORS.amber}1a`, color: COLORS.text }}><b>רמז {i + 1}:</b> {h}</div>
+          ))}
+          <Btn full variant="ghost" disabled={clues >= SHRINK_MAX_CLUES} onClick={() => setClues(clues + 1)}>{clues >= SHRINK_MAX_CLUES ? "אין עוד רמזים" : "💡 רמז (מוריד נקודה)"}</Btn>
+        </Section>
+        {misses > 0 && <div className="mt-4"><Note>✗ הניחוש לא היה נכון ({misses}). ממשיכים לשאול.</Note></div>}
+        <div className="mt-4"><Note>{SHRINK_SCORE_TEXT}</Note></div>
+        <div className="mt-6 space-y-2.5">
+          <Btn full variant="success" onClick={() => setStage("judge")}>הפסיכולוג מנחש</Btn>
+          <Btn full variant="ghost" onClick={() => { setFound(false); setStage("reveal"); }}>מוותרים, חושפים את החוק</Btn>
+        </div>
+      </SoloScreen>
+    );
+  }
+
+  if (stage === "judge") {
+    return (
+      <SoloScreen title="הפסיכולוג" onBack={onBack} center>
+        <Lead color={COLOR}>הפסיכולוג אומר את הניחוש בקול</Lead>
+        <div className="max-w-[34ch]"><Note>כל מי שיודע את החוק מחליט: האם הוא צדק? (אפשר לקבל גם ניחוש במילים אחרות, אם הרעיון נכון)</Note></div>
+        <div className="grid w-full grid-cols-2 gap-3">
+          <Btn variant="danger" onClick={() => { setMisses(misses + 1); setStage("play"); }}>✗ לא צדק</Btn>
+          <Btn variant="success" onClick={() => { const pts = shrinkPoints({ found: true, clues, questions: asked }); setFound(true); setTotal(total + pts); setStage("reveal"); }}>✓ צדק</Btn>
+        </div>
       </SoloScreen>
     );
   }
 
   // reveal
+  const pts = found ? shrinkPoints({ found: true, clues, questions: asked }) : 0;
   return (
     <SoloScreen title="הפסיכולוג" onBack={onBack}>
       <div className="flex flex-1 flex-col items-center justify-center gap-5 py-6">
+        <div className="text-center text-2xl font-black" style={{ color: found ? COLORS.emerald : COLORS.coral }}>{found ? "✓ הפסיכולוג גילה את החוק!" : "החוק לא התגלה הפעם"}</div>
         <PartyCard key={rule} big stampColor={COLOR} stampLabel="החוק היה">{rule}</PartyCard>
-        {asked > 0 && <Note>הפסיכולוג שאל {asked} שאלות.</Note>}
+        <div className="text-center text-lg font-black" style={{ color: COLORS.amber }}><bdi dir="ltr">{pts}</bdi> נקודות לפסיכולוג</div>
+        <Note>{asked > 0 ? `${asked} שאלות, ` : ""}{clues} רמזים{misses ? `, ${misses} ניחושים שגויים` : ""}. סך הכול בערב הזה: {total} נקודות.</Note>
       </div>
       <div className="space-y-2.5">
         <Btn full variant="success" onClick={() => setStage("ask")}>סיבוב חדש</Btn>

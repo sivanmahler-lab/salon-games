@@ -18,8 +18,8 @@ export default function ScoreButton({ rows, title = "הניקוד עכשיו", c
       {!hideButton && (
         <button
           onClick={() => setOpen(true)}
-          className={`fixed bottom-3 left-1/2 z-[66] flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold ${className}`}
-          style={{ borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}
+          className={`fixed left-1/2 z-[66] flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold ${className}`}
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}
         >
           <Trophy size={14} /> ניקוד
         </button>
@@ -36,7 +36,7 @@ export default function ScoreButton({ rows, title = "הניקוד עכשיו", c
               <div key={r.name + i} className="flex items-center gap-3 rounded-2xl border px-3 py-2" style={{ borderColor: i === 0 && r.score > 0 ? COLORS.amber : COLORS.border, background: COLORS.surfaceAlt }}>
                 <span className="w-5 text-center text-sm font-black" style={{ color: COLORS.muted }}>{i + 1}</span>
                 <span className="flex-1 truncate font-bold" style={{ color: COLORS.text }}>{r.name}</span>
-                <span className="text-lg font-black" style={{ color: COLORS.amber }}>{r.score}</span>
+                <span dir="ltr" className="text-lg font-black" style={{ color: COLORS.amber, unicodeBidi: "isolate" }}>{r.score}</span>
               </div>
             ))}
             <button onClick={() => { setOpen(false); window.dispatchEvent(new Event("salon-settings")); }} className="flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>

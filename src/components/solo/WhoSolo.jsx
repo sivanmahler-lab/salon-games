@@ -7,10 +7,13 @@ import { parsePlayers, toggleCategory, whoPool, whoTurnName } from "../../game/w
 import { useTimer, useWakeLock } from "../../utils/soloHelpers";
 import WhoRoom from "./WhoRoom";
 import CharacterPhoto from "../common/CharacterPhoto";
-import { Lead, Note, ScoreStrip, Section, SoloScreen, TextInput } from "./SoloUI";
+import { Clock, Lead, Note, ScoreStrip, Section, SoloScreen, TextInput } from "./SoloUI";
 
 const COLOR = COLORS.purple;
 const CATS = Object.keys(WHO);
+// Politicians stay off by default (they can stir an argument in a mixed group); one tap turns them on.
+const DEFAULT_CATS = CATS.filter((k) => !k.includes("פוליטיקאים"));
+const TURN_CLOCKS = [0, 60, 90, 120]; // 0 = no clock (the usual way: one character, for as long as it takes)
 
 function ModeSection({ mode, setMode }) {
   return (
@@ -26,8 +29,11 @@ function ModeSection({ mode, setMode }) {
 /* Who am I. Either one phone in the middle (the group gives clues, one guesses), or everyone on their own phone. */
 export default function WhoSolo({ onBack }) {
   const [mode, setMode] = useState("one"); // one | multi
-  const [stage, setStage] = useState("setup"); // setup | ready | count | play | review
-  const [cats, setCats] = useState(() => new Set(CATS));
+  const [stage, setStage] = useState("setup"); // setup | ready | count | play | review | end
+  const [cats, setCats] = useState(() => new Set(DEFAULT_CATS));
+  const [clock, setClock] = useState(0);
+  const [asked, setAsked] = useState(0);
+  const [history, setHistory] = useState([]); // every turn of this game: { name, w, ok, q }
   const [names, setNames] = useState("");
   const [players, setPlayers] = useState([]);
   const [totals, setTotals] = useState({});
@@ -38,6 +44,8 @@ export default function WhoSolo({ onBack }) {
   const [log, setLog] = useState([]);
 
   const deck = useRef([]);
+  const askedRef = useRef(0);
+  askedRef.current = asked;
   const live = useRef({ word: "", cat: "", log: [], playing: false });
   const timer = useTimer();
   const wake = useWakeLock();
@@ -55,6 +63,7 @@ export default function WhoSolo({ onBack }) {
     setTotals({});
     setTurn(0);
     setRound(1);
+    setHistory([]);
     deck.current = shuffle(whoPool(cats));
     setStage("ready");
   };
@@ -71,17 +80,22 @@ export default function WhoSolo({ onBack }) {
     setWord(first.w);
     setCat(first.c);
     setLog([]);
+    setAsked(0);
+    askedRef.current = 0;
     setStage("play");
     wake.keep();
+    if (clock) timer.start(clock, () => mark(false, true)); // optional clock: time up ends the turn without a point
   };
 
   // The answer (guessed or gave up) ends the turn.
-  const mark = (ok) => {
+  const mark = (ok, timeout = false) => {
     if (!live.current.playing) return;
     live.current.playing = false;
+    timer.stop();
     wake.release();
     if (players.length && ok) setTotals((t) => ({ ...t, [name]: (t[name] || 0) + 1 }));
-    setLog([{ w: live.current.word, ok }]);
+    setLog([{ w: live.current.word, ok, timeout }]);
+    setHistory((h) => [...h, { name, w: live.current.word, ok, q: askedRef.current }]);
     setStage("review");
   };
 
@@ -121,6 +135,12 @@ export default function WhoSolo({ onBack }) {
           <div className="flex flex-wrap gap-2">
             {CATS.map((k) => <Chip big key={k} label={k} color={COLOR} active={cats.has(k)} onClick={() => setCats(toggleCategory(cats, k))} />)}
           </div>
+          <div className="mt-2"><Note>פוליטיקאים כבויים מראש. אפשר להדליק אותם בלחיצה.</Note></div>
+        </Section>
+        <Section title="שעון לתור">
+          <div className="flex flex-wrap gap-2">
+            {TURN_CLOCKS.map((v) => <Chip big key={v} label={v ? `${v} שניות` : "בלי שעון"} color={COLOR} active={clock === v} onClick={() => setClock(v)} />)}
+          </div>
         </Section>
         <Section title="שמות השחקנים, מופרדים בפסיק">
           <TextInput value={names} onChange={setNames} placeholder="אפשר גם בלי" ariaLabel="שמות השחקנים" />
@@ -157,6 +177,13 @@ export default function WhoSolo({ onBack }) {
   if (stage === "play") {
     return (
       <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : players.map((p) => ({ name: p, score: totals[p] || 0 }))}>
+        <div className="flex items-center justify-between">
+          {clock ? <Clock seconds={timer.left} /> : <span />}
+          <div className="flex items-center gap-2 text-sm font-bold" style={{ color: COLORS.muted }}>
+            שאלות: <bdi dir="ltr" className="text-lg" style={{ color: COLORS.text }}>{asked}</bdi>
+            <button onClick={() => setAsked(asked + 1)} aria-label="עוד שאלה" className="rounded-full border px-3 py-1 text-sm font-black" style={{ borderColor: COLORS.border, color: COLORS.text }}>+1</button>
+          </div>
+        </div>
         <div className="flex flex-1 items-center py-6">
           <PartyCard key={word} big stampColor={COLOR} stampLabel={cat}>{word}</PartyCard>
         </div>
@@ -169,6 +196,8 @@ export default function WhoSolo({ onBack }) {
     );
   }
 
+  if (stage === "end") return <WhoResults players={players} totals={totals} history={history} onAgain={() => setStage("setup")} onBack={onBack} />;
+
   // review
   const ok = !!log[0]?.ok;
   const ranking = players.slice().sort((a, b) => (totals[b] || 0) - (totals[a] || 0));
@@ -177,7 +206,7 @@ export default function WhoSolo({ onBack }) {
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
         <Lead color={COLOR}>{name}</Lead>
         <h2 className="text-3xl font-black" style={{ color: ok ? COLORS.emerald : COLORS.coral, fontFamily: "Fredoka, Rubik, sans-serif" }}>{ok ? "ניחוש נכון!" : "לא הפעם"}</h2>
-        <Note>{ok ? "נקודה אחת" : "בלי נקודה בתור הזה"}</Note>
+        <Note>{ok ? "נקודה אחת" : log[0]?.timeout ? "נגמר הזמן, בלי נקודה בתור הזה" : "בלי נקודה בתור הזה"}{asked ? ` · ${asked} שאלות` : ""}</Note>
         {log[0] && <CharacterPhoto name={log[0].w} size="min(50vw, 28vh)" />}
       </div>
       <div className="mt-5 space-y-2">
@@ -195,7 +224,42 @@ export default function WhoSolo({ onBack }) {
       )}
       <div className="mt-8 space-y-2.5">
         <Btn full variant="primary" onClick={nextTurn}>התור הבא</Btn>
-        <Btn full variant="ghost" onClick={onBack}>סיימנו</Btn>
+        <Btn full variant="ghost" onClick={() => setStage("end")}>סיימנו, לתוצאות</Btn>
+      </div>
+    </SoloScreen>
+  );
+}
+
+function WhoResults({ players, totals, history, onAgain, onBack }) {
+  const ranking = players.slice().sort((a, b) => (totals[b] || 0) - (totals[a] || 0));
+  const guessed = history.filter((h) => h.ok).length;
+  return (
+    <SoloScreen title="מי אני" onBack={onBack}>
+      <div className="flex flex-col items-center gap-2 pt-4 text-center">
+        <Lead color={COLOR}>{players.length && (totals[ranking[0]] || 0) > 0 ? "ניצח/ה" : "סוף המשחק"}</Lead>
+        {players.length > 0 && (totals[ranking[0]] || 0) > 0 && <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{ranking[0]}</h2>}
+        <Note>{history.length} תורות, {guessed} דמויות נוחשו</Note>
+      </div>
+      {players.length > 0 && (
+        <Section title="טבלה">
+          <ScoreStrip items={ranking.map((p) => ({ value: totals[p] || 0, label: p }))} color={COLOR} />
+        </Section>
+      )}
+      {history.length > 0 && (
+        <Section title="כל התורות">
+          <div className="space-y-2">
+            {history.map((h, i) => (
+              <div key={i} className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5" style={{ borderColor: h.ok ? COLORS.emerald : COLORS.border }}>
+                <span className="font-semibold" style={{ color: COLORS.text }}>{h.name}: {h.w}</span>
+                <span className="whitespace-nowrap text-sm font-bold" style={{ color: h.ok ? COLORS.emerald : COLORS.coral }}>{h.ok ? "✓ נוחשה" : "✗ לא נוחשה"}{h.q ? ` · ${h.q} שאלות` : ""}</span>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+      <div className="mt-8 space-y-2.5">
+        <Btn full variant="primary" onClick={onAgain}>משחק חדש</Btn>
+        <Btn full variant="ghost" onClick={onBack}>חזרה למרכז המשחקים</Btn>
       </div>
     </SoloScreen>
   );

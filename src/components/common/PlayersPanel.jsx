@@ -20,14 +20,16 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
   const [confirm, setConfirm] = useState(null);
   const g = gameKey ? room[gameKey] : null;
   const close = () => { setOpen(false); setConfirm(null); };
+  const names = room.players.map((p) => p.name.trim());
+  const dupes = new Set(names.filter((n, i) => names.indexOf(n) !== i));
 
   return (
     <>
       {!hideButton && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-3 right-3 z-[65] flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold"
-          style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.text }}
+          className="fixed z-[65] flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold"
+          style={{ right: 12, bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", borderColor: COLORS.border, background: COLORS.surface, color: COLORS.text }}
         >
           <Users size={14} /> שחקנים / QR
         </button>
@@ -55,6 +57,8 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
                     <div className="min-w-0 flex-1 text-right">
                       <div className="truncate text-sm font-bold" style={{ color: COLORS.text }}>{p.name}</div>
                       {isTurn && <div className="text-[11px] font-bold" style={{ color: COLORS.amber }}>בתור עכשיו</div>}
+                      {room.offline?.includes(p.id) && <div className="text-[11px] font-bold" style={{ color: COLORS.coral }}>לא מחובר כרגע (אפשר להוציא אם זה כפול)</div>}
+                      {dupes.has(p.name.trim()) && <div className="text-[11px] font-bold" style={{ color: COLORS.coral }}>שם כפול</div>}
                     </div>
                     {g && !isTurn && (
                       <button onClick={() => { dispatch({ type: "SET_TURN", game: gameKey, idx: i }); close(); }} className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold" style={{ background: `${COLORS.purple}33`, color: COLORS.purple }}>
@@ -73,6 +77,11 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
               })}
             </div>
 
+            {room.waiting?.length > 0 && (
+              <div className="rounded-2xl border p-2 text-right text-xs font-bold" style={{ borderColor: COLORS.border, color: COLORS.muted }}>
+                מצטרפים מהסיבוב הבא: {room.waiting.map((p) => p.name).join(", ")}
+              </div>
+            )}
             {onBack && <Btn full variant="ghost" onClick={() => { close(); onBack(); }}>סיום המשחק וחזרה למרכז</Btn>}
             {onExit && <Btn full variant="ghost" onClick={onExit}><DoorOpen size={16} /> סגירת החדר</Btn>}
           </div>

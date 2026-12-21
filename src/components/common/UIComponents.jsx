@@ -83,14 +83,14 @@ export function Avatar({ index, name, player, big = false }) {
   const look = player && Number.isInteger(player.look) ? player.look : null;
   if (look !== null) {
     return (
-      <div className={`relative flex shrink-0 items-center justify-center ${big ? "h-20 w-20 rounded-3xl text-5xl" : "h-11 w-11 rounded-2xl text-2xl"}`} style={{ background: lookColor(look) }} aria-hidden="true">
+      <div role="img" aria-label={name || player?.name ? `הדמות של ${name || player.name}` : "דמות"} className={`relative flex shrink-0 items-center justify-center ${big ? "h-20 w-20 rounded-3xl text-5xl" : "h-11 w-11 rounded-2xl text-2xl"}`} style={{ background: lookColor(look) }}>
         <span style={{ lineHeight: 1 }}>{LOOKS[look]}</span>
       </div>
     );
   }
   const color = AVATAR_COLORS[(index || 0) % AVATAR_COLORS.length];
   return (
-    <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl font-black text-[#1F1613]" style={{ background: color }}>
+    <div role="img" aria-label={(name || "").trim() ? `הדמות של ${name.trim()}` : `שחקן ${(index || 0) + 1}`} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl font-black text-[#1F1613]" style={{ background: color }}>
       {(name || "").trim() ? name.trim()[0] : index + 1}
     </div>
   );

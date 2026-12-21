@@ -112,7 +112,7 @@ function RemoteInner({ room, dispatch, onClose }) {
                   <p className="text-center text-xs" style={{ color: COLORS.muted }}>באליאס המסביר מסמן בטלפון שלו מי ניחש ("דלג" למילה אחרת).</p>
                 )}
                 {screen === "whoami" && <Btn full variant="ghost" onClick={() => dispatch({ type: "WHO_SWAP", cursor: g.cursor })}>🔄 החלפת דמות (אף אחד לא מכיר)</Btn>}
-                <Btn full variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> PAUSE</Btn>
+                <Btn full variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>
               </>
             )}
           </div>
@@ -148,7 +148,7 @@ function RemoteInner({ room, dispatch, onClose }) {
           )}
           {L.phase === "check" && (
             <>
-              <p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מכיר"</p>
+              <p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מוכרת לי"</p>
               <Btn full variant="primary" onClick={() => dispatch({ type: "LEX_START_WRITE" })}>מתחילים בלי לחכות לכולם</Btn>
               {L.prev && <Btn full variant="ghost" onClick={() => dispatch({ type: "LEX_BACK_WORD" })}>↩ חזרה למילה הקודמת</Btn>}
             </>
@@ -157,6 +157,7 @@ function RemoteInner({ room, dispatch, onClose }) {
             <>
               <p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(L.defs).length} מתוך {room.players.length} שלחו הגדרה</p>
               <Btn full variant="primary" disabled={Object.keys(L.defs).length < 1} onClick={() => dispatch({ type: "LEX_TO_VOTE" })}>חושפים את ההגדרות</Btn>
+              {Object.keys(L.defs).length < 1 && <p className="text-xs" style={{ color: COLORS.muted }}>החשיפה נפתחת אחרי שלפחות שחקן אחד שלח הגדרה. אפשר גם להחליף מילה.</p>}
             </>
           )}
           {L.phase === "vote" && (
@@ -196,8 +197,17 @@ function RemoteInner({ room, dispatch, onClose }) {
         )}
         {s.phase === "diagnose" && (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-            <p className="text-sm" style={{ color: COLORS.muted }}>הפסיכולוג מנסה לגלות את הכלל. רמזים: {s.clues}</p>
-            {!s.found && (
+            <p className="text-sm" style={{ color: COLORS.muted }}>הפסיכולוג מנסה לגלות את הכלל. רמזים: <bdi dir="ltr">{s.clues || 0}</bdi>, שאלות: <bdi dir="ltr">{s.questions || 0}</bdi></p>
+            {!s.found && s.guess && (
+              <>
+                <p className="text-base font-black" style={{ color: COLORS.text }}>הפסיכולוג מנחש{s.guess.text ? `: "${s.guess.text}"` : " (בקול)"}. צדק?</p>
+                <div className="grid w-full grid-cols-2 gap-2">
+                  <Btn variant="danger" onClick={() => dispatch({ type: "SHRINK_JUDGE", ok: false })}>✗ לא צדק</Btn>
+                  <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_JUDGE", ok: true })}>✓ צדק</Btn>
+                </div>
+              </>
+            )}
+            {!s.found && !s.guess && (
               <>
                 <Btn full variant="primary" onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={18} /> הכלל התגלה</Btn>
                 <Btn full variant="subtle" onClick={() => dispatch({ type: "SHRINK_REROLL" })}><RefreshCw size={18} /> לא בא לנו על הכלל, החליפו</Btn>

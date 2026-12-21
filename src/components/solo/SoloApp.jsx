@@ -5,6 +5,7 @@ import { COLORS } from "../../constants/theme";
 import { Logo } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
 import { trackStart } from "../../utils/stats";
+import { useScrollTop } from "../../utils/extras";
 import AliasSolo from "./AliasSolo";
 import WhoSolo from "./WhoSolo";
 import PsySolo from "./PsySolo";
@@ -28,6 +29,7 @@ export default function SoloApp({ onExit, practice }) {
   const [game, setGame] = useState(null); // null | alias | who | psy | lexquiz | boggle1
   const [help, setHelp] = useState(false);
   const backToHub = () => setGame(null);
+  useScrollTop(game);
 
   if (game === "alias") return <AliasSolo onBack={backToHub} />;
   if (game === "who") return <WhoSolo onBack={backToHub} />;

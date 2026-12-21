@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { COLORS } from "../constants/theme";
 import { lsGet, lsSet } from "./soloHelpers";
 
@@ -5,13 +6,20 @@ import { lsGet, lsSet } from "./soloHelpers";
 
 /* ---------------- look ---------------- */
 const DARK = { ...COLORS };
-const LIGHT = { bg: "#F6EEDF", bg2: "#EDE2CF", surface: "#FFFBF3", surfaceAlt: "#EFE4D2", border: "#D9CBB4", emerald: "#2F7A5F", amber: "#A85D0C", purple: "#7A4FA8", coral: "#B8473F", sky: "#2F6694", lime: "#55772A", butter: "#86650F", text: "#1F1613", muted: "#5A4A40", ink: "#FFFFFF" };
+const LIGHT = { bg: "#F6EEDF", bg2: "#EDE2CF", surface: "#FFFBF3", surfaceAlt: "#EFE4D2", border: "#D9CBB4", emerald: "#2F7A5F", amber: "#8F4E0A", purple: "#7A4FA8", coral: "#B8473F", sky: "#2F6694", lime: "#55772A", butter: "#86650F", text: "#1F1613", muted: "#5A4A40", ink: "#FFFFFF" };
 
 export function loadPrefs() {
   try { return { light: lsGet("salon-light") === "1", large: lsGet("salon-large") === "1", sound: lsGet("salon-sound") !== "0" }; } catch (e) { return { light: false, large: false, sound: true }; }
 }
 export function savePref(key, on) { lsSet(`salon-${key}`, on ? "1" : "0"); }
-export function applyLook(light) { Object.assign(COLORS, light ? LIGHT : DARK); document.body.style.background = COLORS.bg; }
+export function applyLook(light) {
+  Object.assign(COLORS, light ? LIGHT : DARK);
+  document.body.style.background = COLORS.bg;
+  // Tell the browser which look the page draws itself, so a phone's automatic "dark mode for websites"
+  // does not repaint it on top (that turned light-mode texts grey on black and titles black on dark green).
+  document.documentElement.style.colorScheme = light ? "only light" : "only dark";
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", light ? "only light" : "only dark");
+}
 let soundOn = loadPrefs().sound;
 export function setSoundOn(on) { soundOn = on; window.__salonMute = !on; }
 window.__salonMute = !soundOn;
@@ -107,3 +115,11 @@ export function loadHost() {
   } catch (e) { return null; }
 }
 export function clearHost() { try { lsSet(HOST_KEY, ""); } catch (e) { /* storage blocked */ } }
+
+/* ---------------- scroll ---------------- */
+// A new screen always opens from its top: the page scroll is reset whenever `key` changes.
+export function useScrollTop(key) {
+  useEffect(() => {
+    try { window.scrollTo(0, 0); } catch (e) { /* no window */ }
+  }, [key]);
+}
