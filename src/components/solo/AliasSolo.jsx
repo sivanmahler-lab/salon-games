@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { COLORS } from "../../constants/theme";
-import { Btn, Chip, PartyCard } from "../common/UIComponents";
+import { Btn, Chip, PartyCard, Confetti } from "../common/UIComponents";
+import { CountUp, Feedback, reduceMotion } from "../common/GameLook";
 import { shuffle } from "../../data/datasets";
 import { ALIAS_WORDS } from "../../data/salonContent";
 import { ALIAS_TARGETS, ALIAS_TIMES, aliasDelta, finishAliasTurn, flipAliasWord, newAliasTeams } from "../../game/aliasLogic";
@@ -197,7 +198,8 @@ export default function AliasSolo({ onBack }) {
       <SoloScreen title="אליאס" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
         <div className="flex flex-col items-center gap-2 pt-4 text-center">
           <Lead color={COLOR}>{teams[turn].name}</Lead>
-          <BigNumber color={COLOR}>{d > 0 ? "+" : ""}{d}</BigNumber>
+          {log.some((x) => x.timeout) && <Feedback kind="time">הזמן נגמר!</Feedback>}
+          <BigNumber color={COLOR}>{d > 0 ? "+" : d < 0 ? "-" : ""}<CountUp value={Math.abs(d)} /></BigNumber>
           <Note>לחצו על מילה כדי לתקן אם טעיתם.</Note>
         </div>
         <div className="mt-5 space-y-2">
@@ -225,8 +227,9 @@ export default function AliasSolo({ onBack }) {
   return (
     <SoloScreen title="אליאס" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
-        <Lead color={COLOR}>ניצחה</Lead>
-        <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{rank[0].name}</h2>
+        <Confetti burstKey={reduceMotion() ? 0 : 1} />
+        <Lead color={COLOR}>🏆 ניצחה</Lead>
+        <h2 className="salon-pop text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{rank[0].name}</h2>
         <Note><bdi dir="ltr">{rank[0].score}</bdi> נקודות</Note>
       </div>
       <div className="mt-6"><ScoreStrip items={scores} color={COLOR} /></div>

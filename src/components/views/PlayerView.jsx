@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Timer, Trophy, ThumbsUp, SkipForward, Target, Stethoscope, Lightbulb, Award, Sparkles, Wifi, WifiOff, Pause } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { createRoomChannel, generateId, normalizeRoomCode } from "../../utils/roomSync";
-import { Btn, GlassCard, Avatar, Logo, PartyCard } from "../common/UIComponents";
+import { Btn, GlassCard, Avatar, Logo, PartyCard, openScores, openPlayers } from "../common/UIComponents";
 import { Podium } from "./Podium";
 import RemoteControl from "./RemoteControl";
 import EveningEnd from "./EveningEnd";
@@ -16,6 +16,7 @@ import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { shareScores, cheer, buzz, useScrollTop } from "../../utils/extras";
 import { turnAlert, myTurn } from "../../utils/turnAlert";
 import { tabSeat, deviceSeat, saveSeat, forgetSeat } from "../../utils/seat";
+import { GameChip, CountUp, WaitRoster, Feedback } from "../common/GameLook";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 
 /* ============================================================================
@@ -66,10 +67,10 @@ export function PlayerWhoAmI({ room, dispatch, myId }) {
     return (
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center">
         <Trophy size={36} color={COLORS.amber} />
-        <div className="text-lg font-black" style={{ color: COLORS.text }}>{w.last ? (w.last.ok ? `ניחוש נכון, ${turnPlayer.name}!` : `לא הפעם, ${turnPlayer.name}`) : "הסיבוב הזה הסתיים!"}</div>
+        {w.last ? <Feedback kind={w.last.ok ? "ok" : "bad"}>{w.last.ok ? `ניחוש נכון, ${turnPlayer.name}! +1` : `לא הפעם, ${turnPlayer.name}`}</Feedback> : <div className="text-lg font-black" style={{ color: COLORS.text }}>הסיבוב הזה הסתיים!</div>}
         {w.last && <div className="text-base font-bold" style={{ color: COLORS.amber }}>הדמות הייתה: {w.last.word}</div>}
         {w.last && <CharacterPhoto name={w.last.word} skip={(room.event?.words || []).includes(w.last.word)} size="min(50vw, 28vh)" />}
-        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא...</p>
+        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא: {room.players[(w.turnIdx + 1) % room.players.length]?.name}</p>
       </div>
     );
   }
@@ -123,8 +124,9 @@ export function PlayerAlias({ room, dispatch, myId }) {
     return (
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center">
         <Trophy size={36} color={COLORS.amber} />
-        <div className="text-lg font-black" style={{ color: COLORS.text }}>הסיבוב הזה הסתיים!</div>
-        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא...</p>
+        <Feedback kind="time">הזמן נגמר!</Feedback>
+        <div className="text-lg font-black" style={{ color: COLORS.text }}>{turnPlayer?.name}: <CountUp value={a.correct} /> מילים נוחשו</div>
+        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא: {room.players[(a.turnIdx + 1) % room.players.length]?.name}</p>
       </div>
     );
   }
@@ -136,7 +138,7 @@ export function PlayerAlias({ room, dispatch, myId }) {
     };
     return (
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-6 landscape:gap-2 px-6">
-        <div className="text-center text-2xl font-black" style={{ color: COLORS.emerald }}>{a.correct}</div>
+        <div key={a.correct} className={`text-center text-2xl font-black ${a.correct ? "salon-pop" : ""}`} style={{ color: COLORS.emerald }}><bdi dir="ltr">{a.correct}</bdi></div>
         <motion.div
           className="w-full"
           drag="x"
@@ -177,7 +179,7 @@ export function PlayerAlias({ room, dispatch, myId }) {
 
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-5 landscape:gap-2 px-6 text-center">
-      <div className="text-3xl font-black" style={{ color: COLORS.amber }}>⏱ {a.timeLeft}</div>
+      <div className="text-3xl font-black" style={{ color: a.timeLeft <= 10 ? COLORS.coral : COLORS.amber }}><span className={a.timeLeft <= 10 && !room.paused ? "salon-urgent" : ""}>⏱ <bdi dir="ltr">{a.timeLeft}</bdi></span></div>
       <div className="text-lg font-black" style={{ color: COLORS.text }}>{turnPlayer.name} בתור להסביר. נחשו בקול מה המילה!</div>
       <div className="flex gap-6 text-sm font-bold">
         <span style={{ color: COLORS.emerald }}>✓ {a.correct} נכונות בתור הזה</span>
@@ -227,7 +229,10 @@ export function PlayerLexicon({ room, dispatch, myId }) {
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
           <p className="text-lg font-black" style={{ color: COLORS.text }}>המילה מוכרת לך?</p>
           {answered ? (
-            <p className="text-sm font-bold" style={{ color: COLORS.emerald }}>✓ ענית: "לא מוכרת לי". מחכים לשאר השחקנים</p>
+            <>
+              <Feedback kind="ok">ענית: "לא מוכרת לי"</Feedback>
+              <WaitRoster players={room.players} myId={myId} isDone={(id) => !!L.seen?.[id]} next="כשכולם יענו, כל אחד ממציא הגדרה למילה." tip="מישהו מכיר את המילה? הוא לוחץ 'מוכרת לי' והמילה מתחלפת." />
+            </>
           ) : (
             <p className="text-sm" style={{ color: COLORS.muted }}>אם מישהו מכיר, המילה מוחלפת</p>
           )}
@@ -258,6 +263,7 @@ export function PlayerLexicon({ room, dispatch, myId }) {
           </p>
         )}
         <Btn full variant="primary" disabled={!text.trim() || text.trim() === mine} onClick={() => dispatch({ type: "LEX_SUBMIT", id: myId, text })}>{mine ? "שליחת התיקון" : "שליחה"}</Btn>
+        {mine && <WaitRoster players={room.players} myId={myId} isDone={(id) => !!L.defs?.[id]} next="כשהמנחה יחשוף את ההגדרות, מצביעים איזו אמיתית." tip="הגדרה טובה נשמעת כמו מילון: קצרה, רצינית ובלי בדיחות." />}
       </div>
     );
   }
@@ -287,6 +293,7 @@ export function PlayerLexicon({ room, dispatch, myId }) {
           })}
         </div>
         <p className="shrink-0 text-center text-xs" style={{ color: myVote ? COLORS.emerald : COLORS.muted }}>{myVote ? "ההצבעה נקלטה ✓ אפשר לשנות" : "עוד לא הצבעת"}</p>
+        {myVote && <WaitRoster players={room.players} myId={myId} isDone={(id) => !!L.votes?.[id] || !L.options.some((o) => o.owner !== id)} next="כשכולם יצביעו, ההגדרה האמיתית נחשפת והנקודות מתחלקות." />}
       </div>
     );
   }
@@ -302,9 +309,9 @@ export function PlayerLexicon({ room, dispatch, myId }) {
           const opt = L.options.find((o) => o.id === myVote);
           const ok = myVote === "real";
           const owner = room.players.find((p) => p.id === opt?.owner);
-          return <div className="text-base font-black" style={{ color: ok ? COLORS.emerald : COLORS.coral }}>{ok ? "✓ בחרת בהגדרה האמיתית" : `✗ בחרת בהגדרה ש${owner ? `${owner.name} המציא/ה` : "מישהו המציא"}`}</div>;
+          return <Feedback kind={ok ? "ok" : "bad"}>{ok ? "בחרת בהגדרה האמיתית" : `בחרת בהגדרה ש${owner ? `${owner.name} המציא/ה` : "מישהו המציא"}`}</Feedback>;
         })()}
-        <div className="text-lg font-black" style={{ color: gain ? COLORS.amber : COLORS.muted }}>{gain ? `קיבלת ${gain} ${gain === 1 ? "נקודה" : "נקודות"}` : "הפעם בלי נקודות"}</div>
+        <div className={`text-lg font-black ${gain ? "salon-pop" : ""}`} style={{ color: gain ? COLORS.amber : COLORS.muted }}>{gain ? <>קיבלת +<CountUp value={gain} /> {gain === 1 ? "נקודה" : "נקודות"}</> : "הפעם בלי נקודות"}</div>
       </div>
       <Btn full variant="primary" onClick={() => dispatch({ type: "LEX_NEXT" })}>סיבוב נוסף</Btn>
     </div>
@@ -348,7 +355,7 @@ export function PlayerShrink({ room, dispatch, myId }) {
             <div className="w-full rounded-2xl border-2 px-4 py-3" style={{ borderColor: COLORS.emerald, background: `${COLORS.emerald}22` }}>
               <div className="text-xs font-bold" style={{ color: COLORS.emerald }}>🎉 הכלל היה</div>
               <div className="text-lg font-black" style={{ color: COLORS.text }}>{s.rule}</div>
-              <div className="mt-1 text-sm font-black" style={{ color: COLORS.amber }}>{shrinkPoints(s)} נקודות</div>
+              <div className="salon-pop mt-1 text-sm font-black" style={{ color: COLORS.amber }}>+<CountUp value={shrinkPoints(s)} /> נקודות</div>
             </div>
           )}
           {hints.length > 0 && (
@@ -379,7 +386,7 @@ export function PlayerShrink({ room, dispatch, myId }) {
           )}
           {!s.found && !s.guess && !guessing && (
             <>
-              {(s.misses || 0) > 0 && <p className="text-sm font-bold" style={{ color: COLORS.coral }}>✗ הקבוצה אמרה שזה לא הכלל. ממשיכים לשאול.</p>}
+              {(s.misses || 0) > 0 && <Feedback key={s.misses} kind="bad">הקבוצה אמרה שזה לא הכלל. ממשיכים לשאול.</Feedback>}
               <div className="flex items-center gap-3">
                 <span className="text-sm font-bold" style={{ color: COLORS.muted }}>שאלות ששאלת: <bdi dir="ltr">{s.questions || 0}</bdi></span>
                 <button onClick={() => dispatch({ type: "SHRINK_Q" })} aria-label="עוד שאלה" className="rounded-full border px-3 py-1 text-sm font-black" style={{ borderColor: COLORS.border, color: COLORS.text }}>+1</button>
@@ -423,7 +430,7 @@ export function PlayerShrink({ room, dispatch, myId }) {
           </div>
         </div>
       )}
-      {s.phase === "diagnose" && s.found && <p className="text-sm font-black" style={{ color: COLORS.emerald }}>✓ {psych?.name} גילה את הכלל!</p>}
+      {s.phase === "diagnose" && s.found && <Feedback kind="ok">{psych?.name} גילה/תה את הכלל!</Feedback>}
       {s.phase === "result" && <p className="text-sm font-bold" style={{ color: COLORS.muted }}>הסיבוב נגמר: {psych?.name} קיבל/ה <bdi dir="ltr">{s.totalScore}</bdi> נקודות</p>}
       {!(s.phase === "diagnose" && s.guess) && <p className="text-xs text-center" style={{ color: COLORS.muted }}>כשהפסיכולוג שואל אתכם שאלה, ענו לפי הכלל הזה בלי לחשוף אותו</p>}
     </div>
@@ -591,6 +598,12 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
     <div className="salon-chrome">
       <ScrollTop k={`${room.screen}|${remote}|${room[room.screen]?.phase || ""}`} />
       <JoinLeaveToasts players={room.players} />
+      {/* which game is on, at the top of every phone screen (its icon, sign and pattern, not only its colour) */}
+      {inGame && room.screen !== "hub" && (
+        <div className="pointer-events-none fixed z-[69]" style={{ right: 8, top: "calc(env(safe-area-inset-top, 0px) + 12px)", maxWidth: "calc(100vw - 150px)" }}>
+          <GameChip id={room.screen} small />
+        </div>
+      )}
       {(offline || silentFor >= 12) && (
         <div role="alert" className="fixed inset-x-0 top-0 z-[88] flex flex-col items-center gap-1 px-3 py-2 text-center text-xs font-bold" style={{ background: COLORS.coral, color: COLORS.ink, paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
           <div className="flex items-center gap-1.5"><WifiOff size={14} /> {offline ? "אין חיבור לאינטרנט בטלפון הזה. מנסים להתחבר מחדש..." : "המנחה לא עונה כרגע. מנסים להתחבר מחדש..."}</div>
@@ -604,28 +617,44 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
           )}
         </div>
       )}
-      {inGame && <ScoreButton rows={room.players.map((p) => ({ name: p.name, score: p.score || 0 }))} />}
+      {inGame && <ScoreButton hideButton rows={room.players.map((p) => ({ name: p.name, score: p.score || 0 }))} />}
       {remote ? (
         <RemoteControl room={room} dispatch={dispatch} roomCode={roomCode} />
       ) : (
         <>
-          {watching ? <Spectator room={room} name={myName} /> : <PlayerScreen room={room} dispatch={dispatch} myId={myId} name={myName} roomCode={code} />}
+          {/* a soft fade when the screen changes (none for someone who asked for less motion) */}
+          <div key={`${watching}|${room.screen}`} className="salon-in">
+            {watching ? <Spectator room={room} name={myName} /> : <PlayerScreen room={room} dispatch={dispatch} myId={myId} name={myName} roomCode={code} />}
+          </div>
           <TurnFlash room={room} myId={myId} />
           {room.paused && <PausedOverlay />}
         </>
       )}
-      {/* Turns this phone into the host's remote (and back), so the host does not have to use the TV itself. */}
-      <button
-        onClick={() => setRemote(!remote)}
-        className="fixed z-[70] rounded-full border px-3 py-1.5 text-[11px] font-bold"
-        style={{ left: 12, bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", borderColor: remote ? COLORS.amber : COLORS.border, background: remote ? COLORS.amber : COLORS.surface, color: remote ? COLORS.ink : COLORS.muted }}
-      >
-        {remote ? "חזרה למסך שלי" : "🎛 שלט מנחה"}
-      </button>
+      {/* The buttons at the bottom of the phone sit in one row that shares the width, so they never cover each other
+          (also on a narrow phone with large text). "שלט מנחה" turns this phone into the host's remote and back. */}
+      <div className="pointer-events-none fixed inset-x-0 z-[70] flex items-end justify-between gap-2 px-3" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>
+        <button
+          onClick={() => setRemote(!remote)}
+          className="pointer-events-auto min-w-0 max-w-[38%] rounded-full border px-3 py-1 text-[11px] font-bold leading-tight"
+          style={{ minHeight: 44, borderColor: remote ? COLORS.amber : COLORS.border, background: remote ? COLORS.amber : COLORS.surface, color: remote ? COLORS.ink : COLORS.muted }}
+        >
+          {remote ? "↩ המסך שלי" : "🎛 שלט מנחה"}
+        </button>
+        {inGame && (
+          <button onClick={openScores} className="pointer-events-auto flex min-w-0 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold" style={{ minHeight: 44, borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}>
+            <Trophy size={14} /> ניקוד
+          </button>
+        )}
+        {remote && room.screen !== "lobby" && room.screen !== "podium" ? (
+          <button onClick={openPlayers} className="pointer-events-auto min-w-0 max-w-[38%] rounded-full border px-3 py-1 text-[11px] font-bold leading-tight" style={{ minHeight: 44, borderColor: COLORS.border, background: COLORS.surface, color: COLORS.text }}>
+            שחקנים / QR
+          </button>
+        ) : <span className="w-px" />}
+      </div>
       <button
         onClick={() => setAsk("leave")}
-        className="fixed z-[70] rounded-full border px-2.5 py-1 text-[10px] font-bold"
-        style={{ left: 8, top: "calc(env(safe-area-inset-top, 0px) + 8px)", borderColor: COLORS.border, background: COLORS.surface, color: COLORS.coral }}
+        className="fixed z-[70] rounded-full border px-3 py-1 text-[11px] font-bold"
+        style={{ left: 8, top: "calc(env(safe-area-inset-top, 0px) + 8px)", minHeight: 44, borderColor: COLORS.border, background: COLORS.surface, color: COLORS.coral }}
       >
         יציאה מהמשחק
       </button>

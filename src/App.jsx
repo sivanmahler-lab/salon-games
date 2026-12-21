@@ -74,6 +74,21 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700&display=swap');
         * { -webkit-tap-highlight-color: transparent; }
         input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 0.85; }
+        /* Keyboard focus is always visible (TV remotes and keyboards move a focus ring, not a mouse). */
+        :focus-visible { outline: 3px solid ${COLORS.amber}; outline-offset: 2px; }
+        /* Short, light motion for feedback. Only opacity and transform, so nothing in the layout jumps,
+           and nothing ever covers a button or waits for the animation to end. */
+        @keyframes salonIn { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes salonPop { 0% { transform: scale(.85); opacity: 0 } 60% { transform: scale(1.06); opacity: 1 } 100% { transform: scale(1) } }
+        @keyframes salonShake { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-5px) } 40%,80% { transform: translateX(5px) } }
+        @keyframes salonUrgent { 0%,100% { transform: scale(1) } 50% { transform: scale(1.07) } }
+        .salon-in { animation: salonIn .2s ease-out both; }
+        .salon-pop { animation: salonPop .38s ease-out both; }
+        .salon-shake { animation: salonShake .4s ease-in-out; }
+        .salon-urgent { animation: salonUrgent 1s ease-in-out infinite; display: inline-block; }
+        @media (prefers-reduced-motion: reduce) {
+          .salon-in, .salon-pop, .salon-shake, .salon-urgent { animation: none !important; }
+        }
         body { background: ${COLORS.bg}; }
         /* Phone screens of a player (and the host remote) sit between a fixed button at the top ("יציאה")
            and a row of fixed buttons at the bottom ("ניקוד", "שלט מנחה", "שחקנים / QR"). Instead of a fixed
@@ -83,8 +98,8 @@ export default function App() {
           height: auto !important;
           min-height: 100dvh;
           overflow: visible !important;
-          padding-top: calc(env(safe-area-inset-top, 0px) + 44px) !important;
-          padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 68px) !important;
+          padding-top: calc(env(safe-area-inset-top, 0px) + 60px) !important;
+          padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 72px) !important;
         }
       `}</style>
       <GlowBG />

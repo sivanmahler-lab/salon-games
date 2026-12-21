@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { COLORS } from "../../constants/theme";
-import { Btn, Chip, PartyCard } from "../common/UIComponents";
+import { Btn, Chip, PartyCard, Confetti } from "../common/UIComponents";
+import { Feedback, reduceMotion } from "../common/GameLook";
 import { shuffle } from "../../data/datasets";
 import { WHO } from "../../data/salonContent";
 import { parsePlayers, toggleCategory, whoPool, whoTurnName } from "../../game/whoLogic";
@@ -205,7 +206,7 @@ export default function WhoSolo({ onBack }) {
     <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : players.map((p) => ({ name: p, score: totals[p] || 0 }))}>
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
         <Lead color={COLOR}>{name}</Lead>
-        <h2 className="text-3xl font-black" style={{ color: ok ? COLORS.emerald : COLORS.coral, fontFamily: "Fredoka, Rubik, sans-serif" }}>{ok ? "ניחוש נכון!" : "לא הפעם"}</h2>
+        <Feedback kind={ok ? "ok" : log[0]?.timeout ? "time" : "bad"}>{ok ? "ניחוש נכון! +1" : log[0]?.timeout ? "הזמן נגמר" : "לא הפעם"}</Feedback>
         <Note>{ok ? "נקודה אחת" : log[0]?.timeout ? "נגמר הזמן, בלי נקודה בתור הזה" : "בלי נקודה בתור הזה"}{asked ? ` · ${asked} שאלות` : ""}</Note>
         {log[0] && <CharacterPhoto name={log[0].w} size="min(50vw, 28vh)" />}
       </div>
@@ -236,7 +237,8 @@ function WhoResults({ players, totals, history, onAgain, onBack }) {
   return (
     <SoloScreen title="מי אני" onBack={onBack}>
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
-        <Lead color={COLOR}>{players.length && (totals[ranking[0]] || 0) > 0 ? "ניצח/ה" : "סוף המשחק"}</Lead>
+        {players.length > 0 && (totals[ranking[0]] || 0) > 0 && <Confetti burstKey={reduceMotion() ? 0 : 1} />}
+        <Lead color={COLOR}>{players.length && (totals[ranking[0]] || 0) > 0 ? "🏆 ניצח/ה" : "סוף המשחק"}</Lead>
         {players.length > 0 && (totals[ranking[0]] || 0) > 0 && <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{ranking[0]}</h2>}
         <Note>{history.length} תורות, {guessed} דמויות נוחשו</Note>
       </div>

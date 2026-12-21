@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Trophy, X, Settings, Sun, Moon, Type, Volume2, VolumeX } from "lucide-react";
 import { COLORS } from "../../constants/theme";
+import { CountUp } from "./GameLook";
 
 /* A "ניקוד" button that floats on every screen and opens the current scores. */
 export default function ScoreButton({ rows, title = "הניקוד עכשיו", className = "", hideButton = false }) {
@@ -19,7 +20,7 @@ export default function ScoreButton({ rows, title = "הניקוד עכשיו", c
         <button
           onClick={() => setOpen(true)}
           className={`fixed left-1/2 z-[66] flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold ${className}`}
-          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", minHeight: 44, borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}
         >
           <Trophy size={14} /> ניקוד
         </button>
@@ -29,14 +30,14 @@ export default function ScoreButton({ rows, title = "הניקוד עכשיו", c
           <div onClick={(e) => e.stopPropagation()} className="flex max-h-[85dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-black" style={{ color: COLORS.text }}><Trophy size={18} color={COLORS.amber} /> {title}</div>
-              <button onClick={() => setOpen(false)} className="rounded-full p-1.5" style={{ background: COLORS.surfaceAlt, color: COLORS.muted }}><X size={16} /></button>
+              <button onClick={() => setOpen(false)} aria-label="סגירה" className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: COLORS.surfaceAlt, color: COLORS.muted }}><X size={16} /></button>
             </div>
             {sorted.length === 0 && <p className="text-sm" style={{ color: COLORS.muted }}>עוד אין ניקוד.</p>}
             {sorted.map((r, i) => (
               <div key={r.name + i} className="flex items-center gap-3 rounded-2xl border px-3 py-2" style={{ borderColor: i === 0 && r.score > 0 ? COLORS.amber : COLORS.border, background: COLORS.surfaceAlt }}>
                 <span className="w-5 text-center text-sm font-black" style={{ color: COLORS.muted }}>{i + 1}</span>
                 <span className="flex-1 truncate font-bold" style={{ color: COLORS.text }}>{r.name}</span>
-                <span dir="ltr" className="text-lg font-black" style={{ color: COLORS.amber, unicodeBidi: "isolate" }}>{r.score}</span>
+                <span dir="ltr" className="text-lg font-black" style={{ color: COLORS.amber, unicodeBidi: "isolate" }}><CountUp value={r.score} /></span>
               </div>
             ))}
             <button onClick={() => { setOpen(false); window.dispatchEvent(new Event("salon-settings")); }} className="flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>
@@ -72,7 +73,7 @@ export function SettingsButton({ prefs, onChange, showGear, onStats }) {
           <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col gap-2 rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
             <div className="mb-1 flex items-center justify-between">
               <div className="font-black" style={{ color: COLORS.text }}>הגדרות תצוגה</div>
-              <button onClick={() => setOpen(false)} className="rounded-full p-1.5" style={{ background: COLORS.surfaceAlt, color: COLORS.muted }}><X size={16} /></button>
+              <button onClick={() => setOpen(false)} aria-label="סגירה" className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: COLORS.surfaceAlt, color: COLORS.muted }}><X size={16} /></button>
             </div>
             <Row icon={prefs.light ? Sun : Moon} label="מצב בהיר" on={prefs.light} k="light" />
             <Row icon={Type} label="אותיות גדולות" on={prefs.large} k="large" />

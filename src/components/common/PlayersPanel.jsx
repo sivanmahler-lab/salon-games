@@ -29,7 +29,7 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
         <button
           onClick={() => setOpen(true)}
           className="fixed z-[65] flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold"
-          style={{ right: 12, bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", borderColor: COLORS.border, background: COLORS.surface, color: COLORS.text }}
+          style={{ right: 12, bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", minHeight: 44, borderColor: COLORS.border, background: COLORS.surface, color: COLORS.text }}
         >
           <Users size={14} /> שחקנים / QR
         </button>
@@ -39,7 +39,7 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
           <div onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
             <div className="flex items-center justify-between">
               <div className="font-black" style={{ color: COLORS.text }}>שחקנים ({room.players.length})</div>
-              <button onClick={close} className="rounded-full p-1.5" style={{ background: COLORS.surfaceAlt, color: COLORS.muted }}><X size={16} /></button>
+              <button onClick={close} aria-label="סגירה" className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: COLORS.surfaceAlt, color: COLORS.muted }}><X size={16} /></button>
             </div>
 
             <div className="flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-center" style={{ borderColor: COLORS.border }}>
@@ -61,13 +61,13 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
                       {dupes.has(p.name.trim()) && <div className="text-[11px] font-bold" style={{ color: COLORS.coral }}>שם כפול</div>}
                     </div>
                     {g && !isTurn && (
-                      <button onClick={() => { dispatch({ type: "SET_TURN", game: gameKey, idx: i }); close(); }} className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold" style={{ background: `${COLORS.purple}33`, color: COLORS.purple }}>
+                      <button onClick={() => { dispatch({ type: "SET_TURN", game: gameKey, idx: i }); close(); }} className="flex min-h-[44px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold" style={{ background: `${COLORS.purple}33`, color: COLORS.purple }}>
                         <ArrowLeft size={13} /> העבר תור
                       </button>
                     )}
                     <button
                       onClick={() => (confirm === p.id ? (dispatch({ type: "LEAVE", id: p.id }), setConfirm(null)) : setConfirm(p.id))}
-                      className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold"
+                      className="flex min-h-[44px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold"
                       style={{ background: confirm === p.id ? COLORS.coral : `${COLORS.coral}22`, color: confirm === p.id ? COLORS.ink : COLORS.coral }}
                     >
                       <UserMinus size={13} /> {confirm === p.id ? "להוציא?" : "הוצא"}

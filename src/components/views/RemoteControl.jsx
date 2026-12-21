@@ -5,6 +5,7 @@ import { Btn, Avatar } from "../common/UIComponents";
 import PlayersPanel from "../common/PlayersPanel";
 import { RemoteNewGame } from "./NewGameViews";
 import CharacterPhoto from "../common/CharacterPhoto";
+import { GameTile, GameEdge } from "../common/GameLook";
 
 /* Host remote: lets one phone press the host buttons (start the evening, pick a game, start a turn,
    "got it" / "skip", pause, next turn), so nobody has to walk up to the TV or use its remote.
@@ -23,8 +24,8 @@ export default function RemoteControl(props) {
   const showPanel = ["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen);
   return (
     <>
-      <RemoteInner {...props} />
-      {showPanel && <PlayersPanel room={room} dispatch={dispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={room.screen === "hub" ? null : () => dispatch({ type: "BACK_TO_HUB" })} />}
+      <div key={room.screen} className="salon-in"><RemoteInner {...props} /></div>
+      {showPanel && <PlayersPanel hideButton room={room} dispatch={dispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={room.screen === "hub" ? null : () => dispatch({ type: "BACK_TO_HUB" })} />}
     </>
   );
 }
@@ -62,10 +63,14 @@ function RemoteInner({ room, dispatch, onClose }) {
         <Title>בחרו משחק</Title>
         <div className="flex min-h-0 flex-1 flex-col justify-center gap-3">
           {GAME_DEFS.filter((g) => room.enabledGames.includes(g.id)).map((g) => { const need3 = (g.id === "imposter" || g.id === "shrink") && room.players.length < 3; return (
-            <button key={g.id} disabled={need3} onClick={() => dispatch({ type: "START_GAME", game: g.id })} className={`rounded-2xl border p-4 text-right ${need3 ? "opacity-40" : ""}`} style={{ borderColor: g.color, background: `${g.color}1a` }}>
-              <div className="font-black" style={{ color: COLORS.text }}>{g.title}</div>
-              <div className="text-xs" style={{ color: COLORS.muted }}>{need3 ? "דרושים 3 שחקנים לפחות" : g.desc}</div>
-              {(() => { const note = playersNote(g, room.players.length); return <div className="mt-0.5 text-xs font-bold" style={{ color: note.over ? COLORS.amber : COLORS.muted }}>{note.over ? "⚠ " : "👥 "}{note.text}</div>; })()}
+            <button key={g.id} disabled={need3} onClick={() => dispatch({ type: "START_GAME", game: g.id })} className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border-2 p-4 pe-6 text-right ${need3 ? "opacity-40" : ""}`} style={{ borderColor: g.color, background: `${g.color}1a` }}>
+              <GameEdge id={g.id} side="left" />
+              <GameTile id={g.id} size={44} />
+              <div className="flex-1">
+                <div className="font-black" style={{ color: COLORS.text }}>{g.title}</div>
+                <div className="text-xs" style={{ color: COLORS.muted }}>{need3 ? "דרושים 3 שחקנים לפחות" : g.desc}</div>
+                {(() => { const note = playersNote(g, room.players.length); return <div className="mt-0.5 text-xs font-bold" style={{ color: note.over ? COLORS.amber : COLORS.muted }}>{note.over ? "⚠ " : "👥 "}{note.text}</div>; })()}
+              </div>
             </button>
           ); })}
         </div>

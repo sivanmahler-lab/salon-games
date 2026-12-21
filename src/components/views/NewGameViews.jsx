@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Home, ArrowLeft, Trophy, Eye, EyeOff, RefreshCw, Play, Check } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
+import { CountUp, WaitRoster, Feedback } from "../common/GameLook";
 import { useBeepWhen } from "../../utils/soloHelpers";
 import { useLastTicks } from "../../utils/turnAlert";
 import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT, FIVE_N, showHeb } from "../../game/newGames";
@@ -37,6 +38,7 @@ export function HostImposter({ room, dispatch, onBack }) {
   return (
     <div className={hostWrap}>
       <TopBar
+        game="imposter"
         title={`המתחזה, סבב ${I.round}`}
         onBack={onBack}
         right=""
@@ -142,6 +144,7 @@ export function PlayerImposter({ room, dispatch, myId }) {
         <div className="min-h-0 flex-1 content-center">{card}</div>
         {toggle}
         <Btn full variant="primary" disabled={seen} onClick={() => dispatch({ type: "IMP_SEEN", id: myId })}>{seen ? "ראיתי ✓ מחכים לשאר" : "ראיתי, אפשר להמשיך"}</Btn>
+        {seen && <WaitRoster players={room.players} myId={myId} isDone={(id) => !!I.seen[id]} next="כשכולם יראו, כל אחד בתורו אומר מילה או משפט קצר על המילה." tip="אל תגלו את המילה, אבל גם אל תהיו מעורפלים מדי: המתחזה מקשיב." />}
       </div>
     );
   }
@@ -173,6 +176,7 @@ export function PlayerImposter({ room, dispatch, myId }) {
           })}
         </div>
         {mine && <p className="shrink-0 text-center text-xs" style={{ color: COLORS.emerald }}>הצבעת ✓ אפשר לשנות עד שכולם מצביעים</p>}
+        {mine && <WaitRoster players={room.players} myId={myId} isDone={(id) => !!I.votes[id]} next="כשכולם יצביעו, מתגלה מי המתחזה." />}
       </div>
     );
   }
@@ -203,10 +207,10 @@ export function PlayerImposter({ room, dispatch, myId }) {
     <div className={phoneWrap}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <Trophy size={40} color={COLORS.amber} />
-        <div className="text-xl font-black" style={{ color: I.caught ? COLORS.emerald : COLORS.coral }}>{I.caught ? "המתחזה נתפס!" : "המתחזה ברח!"}</div>
+        <Feedback kind={I.caught ? "ok" : "bad"}>{I.caught ? "המתחזה נתפס!" : "המתחזה ברח!"}</Feedback>
         <div className="text-lg font-bold" style={{ color: COLORS.text }}>המתחזה: {nameOf(room, I.imposterId)}</div>
         <div className="font-bold" style={{ color: COLORS.amber }}>המילה: {I.word}</div>
-        <div className="text-2xl font-black" style={{ color: gain ? COLORS.emerald : COLORS.muted }}>{gain ? `+${gain} נקודות` : "בלי נקודות הפעם"}</div>
+        <div className={`text-2xl font-black ${gain ? "salon-pop" : ""}`} style={{ color: gain ? COLORS.emerald : COLORS.muted }}>{gain ? <>+<CountUp value={gain} /> נקודות</> : "בלי נקודות הפעם"}</div>
       </div>
     </div>
   );
@@ -308,7 +312,7 @@ function TimerRing({ left, total }) {
         <circle cx="50" cy="50" r={r} fill="none" stroke={col} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} style={{ transition: "stroke-dashoffset 1s linear" }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-black leading-none" dir="ltr" style={{ fontSize: `calc(${box} / 3.6)`, color: col === COLORS.coral ? COLORS.coral : COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{fmt(left)}</span>
+        <span className={`font-black leading-none ${left <= 10 && left > 0 ? "salon-urgent" : ""}`} dir="ltr" style={{ fontSize: `calc(${box} / 3.6)`, color: col === COLORS.coral ? COLORS.coral : COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{fmt(left)}</span>
         <span className="mt-1 text-xs font-bold" style={{ color: COLORS.muted }}>נשאר לסבב</span>
       </div>
     </div>
@@ -325,6 +329,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
   return (
     <div className={hostWrap}>
       <TopBar
+        game="boggle"
         title={`בוגל, סבב ${B.round}`}
         onBack={onBack}
         right=""
@@ -464,7 +469,7 @@ export function PlayerBoggle({ room, dispatch, myId }) {
     return (
       <div className={phoneWrap}>
         <div className="flex shrink-0 items-center justify-between">
-          <div className="text-2xl font-black" style={{ color: B.timeLeft <= 15 ? COLORS.coral : COLORS.amber }}>{fmt(B.timeLeft)}</div>
+          <div className="text-2xl font-black" dir="ltr" style={{ color: B.timeLeft <= 10 ? COLORS.coral : COLORS.amber }}><span className={B.timeLeft <= 10 && !room.paused ? "salon-urgent" : ""}>{fmt(B.timeLeft)}</span></div>
           <div className="text-sm font-bold" style={{ color: COLORS.muted }}>{mine.length} מילים</div>
         </div>
         {/* my words sit above the board, so they are always in sight (newest first) */}
@@ -473,7 +478,7 @@ export function PlayerBoggle({ room, dispatch, myId }) {
         </div>
         {/* the board takes only the room that is left between the word list and the buttons, so it never covers them */}
         <div className="flex w-full shrink-0 items-center justify-center"><BoardGrid board={B.board} size="min(78vw, 42dvh)" onTap={tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
-        <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span className="text-sm font-bold" style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
+        <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span key={msg} className={`text-sm font-bold ${msg.startsWith("✓") ? "salon-pop" : msg ? "salon-shake" : ""}`} style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
         <div className="flex shrink-0 gap-2">
           <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
           <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוסף</Btn>
@@ -486,7 +491,7 @@ export function PlayerBoggle({ room, dispatch, myId }) {
   const gain = B.phase === "result" ? B.gains[myId] || 0 : boggleScores(B)[myId] || 0;
   return (
     <div className={phoneWrap}>
-      <div className="shrink-0 text-center text-lg font-black" style={{ color: COLORS.text }}>{B.phase === "result" ? "הסבב נגמר" : "המנחה עובר על המילים"}</div>
+      <div className="flex shrink-0 justify-center"><Feedback kind={B.phase === "result" ? "ok" : "time"}>{B.phase === "result" ? "הסבב נגמר" : "הזמן נגמר! המנחה עובר על המילים"}</Feedback></div>
       {B.phase === "review" && <div className="flex shrink-0 justify-center"><BoardGrid board={B.board} size="min(62vw, 30vh)" /></div>}
       <div className="flex min-h-0 flex-1 flex-wrap content-start justify-center gap-1.5 overflow-y-auto">
         {list.map((w) => {
@@ -496,7 +501,7 @@ export function PlayerBoggle({ room, dispatch, myId }) {
           return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.emerald, textDecoration: dead ? "line-through" : "none" }}>{showHeb(w)} {dead ? "" : `+${wordPoints(w)}`}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}> לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}> אולי תחילית</span>}</span>;
         })}
       </div>
-      <div className="shrink-0 text-center text-2xl font-black" style={{ color: COLORS.emerald }}>{gain} נקודות</div>
+      <div key={B.phase} className="salon-pop shrink-0 text-center text-2xl font-black" style={{ color: COLORS.emerald }}><CountUp value={gain} /> נקודות</div>
       {B.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_NEXT" })}>סבב חדש</Btn>}
     </div>
   );
@@ -639,7 +644,7 @@ export function HostFive({ room, dispatch, onBack }) {
   const next = room.players[(F.turn + 1) % room.players.length];
   return (
     <div className={hostWrap}>
-      <TopBar title={`החמישייה של ${tName}`} onBack={onBack} right="" helpTitle="איך משחקים ב'החמישייה'" helpSteps={FIVE_HELP} />
+      <TopBar game="five" title={`החמישייה של ${tName}`} onBack={onBack} right="" helpTitle="איך משחקים ב'החמישייה'" helpSteps={FIVE_HELP} />
       <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto py-2 text-center">
         <div className="text-2xl font-black leading-snug md:text-3xl" style={{ color: COLORS.text }}>{fiveText(F.qIdx, tName, false)}</div>
         {F.phase === "write" && (
@@ -727,8 +732,9 @@ export function PlayerFive({ room, dispatch, myId }) {
         ) : (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
             <FiveAnswers items={mine || items.filter((x) => x.trim())} />
-            <div className="text-sm font-bold" style={{ color: COLORS.emerald }}>נשלח ✓ מחכים לשאר</div>
+            <Feedback kind="ok">נשלח</Feedback>
             <Btn variant="ghost" onClick={() => setEditing(true)}>עריכה</Btn>
+            <WaitRoster players={room.players} myId={myId} isDone={(id) => !!F.lists[id]} next={`כשכולם ישלחו, ${tName} מסמן/ת אילו ניחושים קלעו. כל ניחוש שקלע שווה נקודה.`} tip="אפשר לערוך את הרשימה עד שהסימון מתחיל." />
           </div>
         )}
       </div>
@@ -773,7 +779,7 @@ export function PlayerFive({ room, dispatch, myId }) {
         <Trophy size={40} color={COLORS.amber} />
         <div className="text-lg font-bold" style={{ color: COLORS.text }}>{me ? "התשובות שלך:" : `התשובות של ${tName}:`}</div>
         <FiveAnswers items={F.lists[F.targetId] || []} />
-        {!me && <div className="text-2xl font-black" style={{ color: gain ? COLORS.emerald : COLORS.muted }}>{gain ? `+${gain} נקודות` : "בלי נקודות הפעם"}</div>}
+        {!me && <div className={`text-2xl font-black ${gain ? "salon-pop" : ""}`} style={{ color: gain ? COLORS.emerald : COLORS.muted }}>{gain ? <>✓ +<CountUp value={gain} /> נקודות</> : "בלי נקודות הפעם"}</div>}
       </div>
     </div>
   );

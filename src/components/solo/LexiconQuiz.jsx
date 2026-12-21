@@ -5,6 +5,7 @@ import { Btn } from "../common/UIComponents";
 import { loadLexicon } from "../../data/lexiconStore";
 import { lsGet, lsSet } from "../../utils/soloHelpers";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
+import { Feedback, CountUp } from "../common/GameLook";
 
 /* Lexicon quiz, to play alone: a foreign word and four definitions, pick the real one.
    The three wrong answers are definitions of other words from the same lexicon. */
@@ -124,7 +125,7 @@ export default function LexiconQuiz({ onBack }) {
     return (
       <SoloScreen title="חידון לקסיקון" onBack={onBack} center>
         <div className="text-lg font-bold" style={{ color: COLORS.text }}>תשובות נכונות</div>
-        <BigNumber color={COLOR}><bdi dir="ltr">{score}/{qs.length}</bdi></BigNumber>
+        <BigNumber color={COLOR}><bdi dir="ltr"><CountUp value={score} />/{qs.length}</bdi></BigNumber>
         <Note>{score >= best && score > 0 ? "שיא חדש!" : `השיא שלך ברמה הזו: ${best} מתוך ${ROUND}`}</Note>
         <LevelPick level={level} onPick={changeLevel} />
         <Btn variant="primary" onClick={() => start()}><RefreshCw size={18} /> סבב חדש</Btn>
@@ -153,7 +154,7 @@ export default function LexiconQuiz({ onBack }) {
             <button
               key={opt}
               onClick={() => pick(opt)}
-              className="w-full rounded-2xl border-2 px-4 py-3 text-right text-base font-bold transition-all active:scale-[0.98]"
+              className={`w-full rounded-2xl border-2 px-4 py-3 text-right text-base font-bold transition-all active:scale-[0.98] ${right && chosen === opt ? "salon-pop" : wrong ? "salon-shake" : ""}`}
               style={{
                 borderColor: right ? COLORS.emerald : wrong ? COLORS.coral : COLORS.border,
                 background: right ? `${COLORS.emerald}22` : wrong ? `${COLORS.coral}22` : COLORS.surface,
@@ -168,8 +169,8 @@ export default function LexiconQuiz({ onBack }) {
         })}
       </div>
       {chosen && (
-        <div role="status" className="mt-3 text-center text-base font-black" style={{ color: chosen === q.answer ? COLORS.emerald : COLORS.coral }}>
-          {chosen === q.answer ? "✓ נכון!" : "✗ לא נכון. ההגדרה הנכונה מסומנת ב-✓"}
+        <div className="mt-3 flex justify-center">
+          <Feedback kind={chosen === q.answer ? "ok" : "bad"}>{chosen === q.answer ? "נכון! +1" : "לא נכון. ההגדרה הנכונה מסומנת ב-✓"}</Feedback>
         </div>
       )}
       <div className="mt-4 flex items-center justify-between">
