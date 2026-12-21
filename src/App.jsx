@@ -7,12 +7,24 @@ import PlayerApp from "./components/views/PlayerView";
 import SoloApp from "./components/solo/SoloApp";
 import StatsScreen from "./components/views/StatsScreen";
 import { SettingsButton } from "./components/common/ScoreButton";
-import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost } from "./utils/extras";
+import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost, useScrollTop } from "./utils/extras";
 import { lsGet, lsSet } from "./utils/soloHelpers";
+import { tabSeat, deviceSeat, forgetTabSeat } from "./utils/seat";
+import { normalizeRoomCode } from "./utils/roomSync";
+
+// A player's tab that was refreshed (or reopened by the phone after a locked screen) goes straight back into its room.
+function resumeSeat() {
+  if (typeof window === "undefined") return null;
+  const seat = tabSeat();
+  if (!seat) return null;
+  const join = new URLSearchParams(window.location.search).get("join");
+  if (join && normalizeRoomCode(join) !== seat.code) return null; // a QR of a different room was scanned
+  return { roomCode: seat.code, name: seat.name, traits: [] };
+}
 
 export default function App() {
-  const [mode, setMode] = useState("entry"); // entry | host | player | solo
-  const [joinInfo, setJoinInfo] = useState(null);
+  const [joinInfo, setJoinInfo] = useState(resumeSeat);
+  const [mode, setMode] = useState(() => (joinInfo ? "player" : "entry")); // entry | host | player | solo
   const [hostKind, setHostKind] = useState("tv"); // tv | mirror
   const [resume, setResume] = useState(null); // a phone that takes over as host: { roomCode, room }
   const [prefs, setPrefs] = useState(() => { const p = loadPrefs(); applyLook(p.light); setSoundOn(p.sound); return p; });
@@ -40,9 +52,12 @@ export default function App() {
     if (new URLSearchParams(window.location.search).has("stats")) { lsSet("salon-owner", "1"); return true; }
     return lsGet("salon-owner") === "1";
   });
-  const [saved, setSaved] = useState(() => loadHost()); // an evening this device was hosting and did not close
+  const [saved, setSaved] = useState(() => loadHost());
+  // Every move to another screen starts at the top of the page, never half-scrolled.
+  useScrollTop(`${mode}|${showStats}`); // an evening this device was hosting and did not close
   const exitToEntry = () => {
     if (mode === "host") { clearHost(); setSaved(null); } // closing the room on purpose ends the saved evening
+    if (mode === "player") forgetTabSeat(); // back on the entry screen: a refresh should not jump into that room again
     setMode("entry");
     setJoinInfo(null);
     setResume(null);
@@ -59,6 +74,17 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700&display=swap');
         * { -webkit-tap-highlight-color: transparent; }
         body { background: ${COLORS.bg}; }
+        /* Phone screens of a player (and the host remote) sit between a fixed button at the top ("יציאה")
+           and a row of fixed buttons at the bottom ("ניקוד", "שלט מנחה", "שחקנים / QR"). Instead of a fixed
+           height that hides whatever does not fit, these screens grow and scroll, with room kept free under
+           and above the fixed buttons (including the phone's own notch / home bar). */
+        .salon-chrome .h-\\[100dvh\\] {
+          height: auto !important;
+          min-height: 100dvh;
+          overflow: visible !important;
+          padding-top: calc(env(safe-area-inset-top, 0px) + 44px) !important;
+          padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 68px) !important;
+        }
       `}</style>
       <GlowBG />
 
@@ -66,6 +92,7 @@ export default function App() {
       {!showStats && mode === "entry" && (
         <EntryScreen
           prefillCode={prefillCode}
+          prefillName={(() => { const d = deviceSeat(); return d && prefillCode && normalizeRoomCode(prefillCode) === d.code ? d.name : ""; })()}
           saved={saved}
           onResume={() => { setResume({ roomCode: saved.roomCode, room: saved.room }); setHostKind(saved.kind || "tv"); setMode("host"); }}
           onForget={() => { clearHost(); setSaved(null); }}
@@ -79,7 +106,7 @@ export default function App() {
         />
       )}
       {mode === "host" && <HostApp onExit={exitToEntry} kind={hostKind} resume={resume} />}
-      <SettingsButton prefs={prefs} onChange={changePref} showGear={mode === "entry"} onStats={isOwner ? () => setShowStats(true) : undefined} />
+      <SettingsButton prefs={prefs} onChange={changePref} showGear={false} onStats={isOwner ? () => setShowStats(true) : undefined} />
       {mode === "solo" && <SoloApp onExit={exitToEntry} />}
       {mode === "practice" && <SoloApp practice onExit={exitToEntry} />}
       {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={exitToEntry} onTakeover={(r) => { setResume(r); setJoinInfo(null); setMode("host"); }} />}

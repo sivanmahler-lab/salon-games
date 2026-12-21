@@ -1,13 +1,14 @@
 import React, { useState } from "react";
-import { Tv, Cast, Smartphone, Wifi, HelpCircle, Target } from "lucide-react";
+import { Tv, Cast, Smartphone, Wifi, HelpCircle, Target, Settings } from "lucide-react";
+import { useScrollTop } from "../../utils/extras";
 import { COLORS } from "../../constants/theme";
 import { Logo, GlassCard, Btn } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
 
-export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefillCode, saved, onResume, onForget }) {
+export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefillCode, prefillName = "", saved, onResume, onForget }) {
   const [sub, setSub] = useState(prefillCode ? "join" : "choose");
   const [code, setCode] = useState(prefillCode || "");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(prefillName); // the name this phone used last time in this room (same seat back)
   const [help, setHelp] = useState(false);
   // On a phone most visitors are guests who came to join, so joining comes first there. TVs and computers keep the host options first.
   const [phone] = useState(() => {
@@ -15,6 +16,13 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
   });
 
   const canJoin = code.trim().length > 0 && name.trim().length > 0;
+  useScrollTop(sub);
+  // The look settings button sits in the page itself (not floating), so it never covers another button.
+  const gear = (
+    <button onClick={() => window.dispatchEvent(new Event("salon-settings"))} aria-label="הגדרות תצוגה" className="flex shrink-0 items-center justify-center rounded-2xl border px-3 py-3" style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.muted }}>
+      <Settings size={18} />
+    </button>
+  );
 
   if (sub === "join") {
     return (
@@ -48,11 +56,13 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
               style={{ borderColor: COLORS.border, color: COLORS.text }}
             />
           </div>
+          {prefillName && name.trim() === prefillName && <p className="text-center text-xs font-bold" style={{ color: COLORS.emerald }}>הטלפון הזה כבר שיחק בחדר בשם הזה. ההצטרפות תחזיר אותך לאותו מקום עם הניקוד.</p>}
           <Btn full variant="primary" disabled={!canJoin} onClick={() => onJoin({ roomCode: code.trim(), name: name.trim(), traits: [] })}>
             <Wifi size={18} /> הצטרפות לחדר
           </Btn>
           <button onClick={() => setSub("choose")} className="w-full text-center text-xs font-bold" style={{ color: COLORS.muted }}>חזרה</button>
         </GlassCard>
+        <div className="mt-3 flex justify-center">{gear}</div>
       </div>
     );
   }
@@ -110,9 +120,12 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
           </div>
         )}
       </div>
-      <button onClick={() => setHelp(true)} className="flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-black" style={{ borderColor: COLORS.purple, color: COLORS.text, background: `${COLORS.purple}1a` }}>
-        <HelpCircle size={18} color={COLORS.purple} /> איך משחקים? הוראות לכל משחק
-      </button>
+      <div className="flex items-stretch gap-2 pb-2" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 8px)" }}>
+        <button onClick={() => setHelp(true)} className="flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-black" style={{ borderColor: COLORS.purple, color: COLORS.text, background: `${COLORS.purple}1a` }}>
+          <HelpCircle size={18} color={COLORS.purple} /> איך משחקים? הוראות לכל משחק
+        </button>
+        {gear}
+      </div>
       {help && <HowToPlay onClose={() => setHelp(false)} />}
     </div>
   );

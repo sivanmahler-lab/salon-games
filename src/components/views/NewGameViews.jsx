@@ -480,7 +480,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
         {header}
         <Title>החמישייה של {nameOf(room, F.targetId)}</Title>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          {F.phase === "write" && (<><p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(F.lists).length} מתוך {room.players.length} שלחו</p><Btn full variant="ghost" onClick={() => dispatch({ type: "FIVE_SWAP" })}>שאלה אחרת</Btn><Btn full variant="primary" disabled={!F.lists[F.targetId]} onClick={() => dispatch({ type: "FIVE_TO_MATCH" })}>לסימון בלי לחכות לכולם</Btn></>)}
+          {F.phase === "write" && (<><p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(F.lists).length} מתוך {room.players.length} שלחו</p><Btn full variant="ghost" onClick={() => dispatch({ type: "FIVE_SWAP" })}>שאלה אחרת</Btn><FiveToMatch room={room} F={F} dispatch={dispatch} full /></>)}
           {F.phase === "match" && <Btn full variant="primary" onClick={() => dispatch({ type: "FIVE_REVEAL", host: true })}>סיום הסימון</Btn>}
           {F.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "FIVE_NEXT" })}>סבב הבא: {next?.name}</Btn>}
         </div>
@@ -557,6 +557,30 @@ function FiveGuessRows({ room, F, onHit }) {
   );
 }
 
+/* "לסימון בלי לחכות לכולם" always answers: when the player in the spotlight has not sent their 5 answers yet,
+   there is nothing to mark against, so it says so and offers a different question or skipping that player. */
+function FiveToMatch({ room, F, dispatch, full }) {
+  const [stuck, setStuck] = useState(false);
+  const ready = !!F.lists[F.targetId];
+  useEffect(() => { if (ready) setStuck(false); }, [ready]);
+  const tName = nameOf(room, F.targetId);
+  const i = room.players.findIndex((p) => p.id === F.targetId);
+  const nextName = room.players[(i + 1) % Math.max(1, room.players.length)]?.name;
+  if (stuck && !ready) {
+    return (
+      <div className="w-full max-w-md rounded-2xl border-2 p-3 text-center" style={{ borderColor: COLORS.amber, background: `${COLORS.amber}14` }}>
+        <p className="mb-2 text-sm font-bold" style={{ color: COLORS.text }}>{tName} עוד לא שלח/ה את 5 התשובות, ובלעדיהן אין מול מה לסמן. אפשר לחכות, להחליף שאלה, או לדלג.</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Btn variant="ghost" onClick={() => { setStuck(false); dispatch({ type: "FIVE_SWAP" }); }}><RefreshCw size={16} /> שאלה אחרת ל{tName}</Btn>
+          <Btn variant="primary" onClick={() => { setStuck(false); dispatch({ type: "FIVE_SKIP" }); }}><ArrowLeft size={16} /> דילוג: התור עובר ל{nextName}</Btn>
+          <Btn variant="subtle" onClick={() => setStuck(false)}>נחכה</Btn>
+        </div>
+      </div>
+    );
+  }
+  return <Btn full={full} variant="primary" onClick={() => (ready ? dispatch({ type: "FIVE_TO_MATCH" }) : setStuck(true))}><ArrowLeft size={18} /> לסימון בלי לחכות לכולם</Btn>;
+}
+
 export function HostFive({ room, dispatch, onBack }) {
   const F = room.five;
   const tName = fiveName(room, F);
@@ -576,7 +600,7 @@ export function HostFive({ room, dispatch, onBack }) {
             <Chips room={room} done={(id) => F.lists[id]} />
             <div className="flex flex-wrap justify-center gap-2">
               <Btn variant="ghost" onClick={() => dispatch({ type: "FIVE_SWAP" })}><RefreshCw size={18} /> שאלה אחרת</Btn>
-              <Btn variant="primary" disabled={!F.lists[F.targetId]} onClick={() => dispatch({ type: "FIVE_TO_MATCH" })}><ArrowLeft size={18} /> לסימון בלי לחכות לכולם</Btn>
+              <FiveToMatch room={room} F={F} dispatch={dispatch} />
             </div>
           </>
         )}

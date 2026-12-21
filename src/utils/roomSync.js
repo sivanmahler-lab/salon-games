@@ -5,6 +5,7 @@ import { LEXICON } from "../data/lexiconStore";
 import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, newFiveRound, fiveFinish, FIVE_N, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
 import { freeLook } from "../constants/looks";
 import { EVENT_PACKS, packFor } from "../data/eventPacks";
+import { SHRINK_MAX_CLUES, shrinkPoints } from "../data/shrinkHints";
 
 /* ----------------------------------------------------------------------------
    ROOM SYNC ADAPTER
@@ -237,24 +238,36 @@ function removePlayer(room, id) {
     }
   }
   const S = next.shrink;
-  if (S && room.screen === "shrink" && S.psychId === id) next = { ...next, shrink: { phase: "select", psychId: next.players[0]?.id || null, rule: "", clues: 0, found: false, totalScore: 0 } };
+  if (S && room.screen === "shrink" && S.psychId === id) next = { ...next, shrink: { phase: "select", psychId: next.players[0]?.id || null, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
   return next;
 }
 
-export function roomReducer(room, action) {
+function baseReducer(room, action) {
   switch (action.type) {
     case "JOIN": {
-      if (room.players.some((p) => p.id === action.id) || room.left?.includes(action.id)) return room;
-      // Someone joins with a name that is already in the room: this is the same person coming back after their phone
-      // disconnected (new scan of the QR). They get their old seat back (score, turn, answers) instead of a second entry.
+      if (room.players.some((p) => p.id === action.id) || (room.waiting || []).some((p) => p.id === action.id) || room.left?.includes(action.id)) return room;
       const clean = (s) => String(s || "").trim();
-      const seat = clean(action.name) && room.players.find((p) => clean(p.name) === clean(action.name));
+      const clash = { ...(room.clash || {}) };
+      delete clash[action.id];
+      // Someone joins with a name that is already in the room. Either it is the same person coming back from
+      // another phone (they say "זה אני" on the phone, action.reclaim) and get their old seat back (score, turn,
+      // answers), or it is someone else, who is asked to pick another name. Nobody is added twice.
+      const seat = clean(action.name) && [...room.players, ...(room.waiting || [])].find((p) => clean(p.name) === clean(action.name));
+      if (seat && !action.reclaim) return { ...room, clash: { ...clash, [action.id]: clean(action.name) } };
       if (seat) {
-        const moved = JSON.parse(JSON.stringify(room).split(seat.id).join(action.id));
-        return { ...moved, left: [...(moved.left || []), seat.id] }; // the old connection, if it is still open somewhere, is closed
+        const moved = JSON.parse(JSON.stringify({ ...room, clash }).split(`"${seat.id}"`).join(`"${action.id}"`));
+        return { ...moved, offline: (moved.offline || []).filter((x) => x !== action.id), left: [...(moved.left || []), seat.id] }; // the old connection, if it is still open somewhere, is closed
       }
-      const player = { id: action.id, name: action.name, traits: action.traits || [], look: freeLook(room.players), score: 0, correct: 0, skips: 0, diagnosed: 0 };
-      return { ...room, players: [...room.players, player] };
+      const player = { id: action.id, name: action.name, traits: action.traits || [], look: freeLook([...room.players, ...(room.waiting || [])]), score: 0, correct: 0, skips: 0, diagnosed: 0 };
+      // In the middle of a round with secrets (the imposter's word, the psychologist's rule, a lexicon word),
+      // a newcomer watches until the next round starts, so they never get a secret they should not have.
+      if (secretRound(room)) return { ...room, clash, waiting: [...(room.waiting || []), player] };
+      return { ...room, clash, players: [...room.players, player] };
+    }
+    case "SET_OFFLINE": { // the host's list of phones that stopped answering (shown in the players panel)
+      const ids = (action.ids || []).filter((id) => room.players.some((p) => p.id === id));
+      const same = ids.length === (room.offline || []).length && ids.every((id) => room.offline.includes(id));
+      return same ? room : { ...room, offline: ids };
     }
     case "SET_LOOK": { // a player taps their character on the phone: the next character nobody else has
       const me = room.players.find((p) => p.id === action.id);
@@ -263,6 +276,7 @@ export function roomReducer(room, action) {
       return { ...room, players: room.players.map((p) => (p.id === me.id ? { ...p, look } : p)) };
     }
     case "LEAVE": // a player leaves (or the host removes someone), at any moment
+      if ((room.waiting || []).some((p) => p.id === action.id)) return { ...room, waiting: room.waiting.filter((p) => p.id !== action.id), left: [...(room.left || []), action.id] };
       return removePlayer(room, action.id);
     case "SET_TURN": {
       // the host hands the turn to a specific player, at any moment (the points of the interrupted turn are kept)
@@ -312,7 +326,7 @@ export function roomReducer(room, action) {
       }
       if (action.game === "shrink") {
         if (room.players.length < 3) return room; // needs a psychologist and at least two others
-        return { ...room, screen: "shrink", shrink: { phase: "select", psychId: null, rule: "", clues: 0, found: false, totalScore: 0 } };
+        return { ...room, screen: "shrink", shrink: { phase: "select", psychId: null, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
       }
       if (action.game === "lexicon") {
         return { ...room, screen: "lexicon", lexicon: lexiconRound(shuffle(LEXICON.map((_, i) => i)), 0) }; // every word, no difficulty choice
@@ -384,6 +398,16 @@ export function roomReducer(room, action) {
       if (!F || F.phase !== "write") return room;
       const nf = newFiveRound(room, { ...F, turn: F.turn - 1 });
       return { ...room, five: { ...nf, targetId: F.targetId, round: F.round } };
+    }
+    case "FIVE_SKIP": { // the player in the spotlight is stuck (or away): the turn passes to the next player, no points
+      const F = room.five;
+      if (!F || F.phase !== "write") return room;
+      let nf = newFiveRound(room, F);
+      if (nf.targetId === F.targetId && room.players.length > 1) { // a birthday keeps the same person in the spotlight: skip past them once
+        const i = room.players.findIndex((p) => p.id === F.targetId);
+        nf = { ...nf, targetId: room.players[(i + 1) % room.players.length].id };
+      }
+      return { ...room, five: { ...nf, round: F.round } };
     }
     case "FIVE_TO_MATCH": {
       const F = room.five;
@@ -582,7 +606,7 @@ export function roomReducer(room, action) {
       const s = room.shrink;
       const i = room.players.findIndex((p) => p.id === s?.psychId);
       const next = room.players[(i + 1) % room.players.length];
-      return { ...room, shrink: { phase: "select", psychId: next?.id || null, rule: "", clues: 0, found: false, totalScore: 0 } };
+      return { ...room, shrink: { phase: "select", psychId: next?.id || null, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
     }
 
     case "SHRINK_SELECT":
@@ -590,7 +614,7 @@ export function roomReducer(room, action) {
     case "SHRINK_ASSIGN": {
       // One secret rule, the same for everyone except the psychologist.
       const rule = buildShrinkRule();
-      return { ...room, shrink: { ...room.shrink, rule, clues: 0, found: false, phase: "diagnose" } };
+      return { ...room, shrink: { ...room.shrink, rule, clues: 0, questions: 0, guess: null, misses: 0, found: false, phase: "diagnose" } };
     }
     case "SHRINK_REROLL": {
       // nobody feels like this rule: swap it for a different one and start the round's clues over
@@ -598,15 +622,34 @@ export function roomReducer(room, action) {
       if (!S || S.phase !== "diagnose" || S.found) return room;
       let rule = buildShrinkRule();
       for (let i = 0; i < 20 && rule === S.rule; i++) rule = buildShrinkRule();
-      return { ...room, shrink: { ...S, rule, clues: 0 } };
+      return { ...room, shrink: { ...S, rule, clues: 0, questions: 0, guess: null } };
     }
-    case "SHRINK_CLUE":
-      return { ...room, shrink: { ...room.shrink, clues: room.shrink.clues + 1 } };
-    case "SHRINK_DIAGNOSE":
-      return { ...room, shrink: { ...room.shrink, found: true } };
+    case "SHRINK_CLUE": { // the psychologist asks for a hint: its text appears on their phone (costs a point)
+      const S = room.shrink;
+      if (!S || S.phase !== "diagnose" || S.found || (S.clues || 0) >= SHRINK_MAX_CLUES) return room;
+      return { ...room, shrink: { ...S, clues: (S.clues || 0) + 1 } };
+    }
+    case "SHRINK_Q": { // one more question was asked (counted for the score)
+      const S = room.shrink;
+      if (!S || S.phase !== "diagnose" || S.found) return room;
+      return { ...room, shrink: { ...S, questions: Math.max(0, (S.questions || 0) + (action.delta === -1 ? -1 : 1)) } };
+    }
+    case "SHRINK_GUESS": { // the psychologist says "גיליתי!": the guess (said out loud, or typed) waits for the group's verdict
+      const S = room.shrink;
+      if (!S || S.phase !== "diagnose" || S.found || (action.id && action.id !== S.psychId)) return room;
+      return { ...room, shrink: { ...S, guess: { text: String(action.text || "").trim().slice(0, 120) } } };
+    }
+    case "SHRINK_JUDGE": { // the group (any other player, or the host) says whether the guess was right
+      const S = room.shrink;
+      if (!S || S.phase !== "diagnose" || S.found || !S.guess || (action.id && action.id === S.psychId)) return room;
+      return { ...room, shrink: action.ok ? { ...S, found: true, lastGuess: S.guess, guess: null } : { ...S, guess: null, misses: (S.misses || 0) + 1 } };
+    }
+    case "SHRINK_DIAGNOSE": // the host confirms straight away that the rule was found
+      return room.shrink && room.shrink.phase === "diagnose" ? { ...room, shrink: { ...room.shrink, found: true, guess: null } } : room;
     case "SHRINK_FINISH": {
       const s = room.shrink;
-      const totalScore = s.found ? Math.max(1, 3 - s.clues) : 0;
+      if (!s || s.phase !== "diagnose") return room;
+      const totalScore = shrinkPoints(s);
       const players = room.players.map((p) => (p.id === s.psychId ? { ...p, score: p.score + totalScore, diagnosed: p.diagnosed + (s.found ? 1 : 0) } : p));
       return { ...room, players, shrink: { ...s, phase: "result", totalScore } };
     }
@@ -615,10 +658,42 @@ export function roomReducer(room, action) {
       // "another round" straight from the diagnose screen: bank the score, then move on to picking the next psychologist
       const S = room.shrink;
       if (!S || S.phase !== "diagnose") return room;
-      return roomReducer(roomReducer(room, { type: "SHRINK_FINISH" }), { type: "SHRINK_NEXT" });
+      return baseReducer(baseReducer(room, { type: "SHRINK_FINISH" }), { type: "SHRINK_NEXT" });
     }
 
     default:
       return room;
   }
+}
+
+/* ---- players who joined in the middle of a round with secrets ---- */
+// Is a round running whose secrets a newcomer must not get (or whose "everyone answered" check they would hold up)?
+export function secretRound(room) {
+  if (!room) return false;
+  if (room.screen === "imposter") return !!room.imposter && room.imposter.phase !== "result";
+  if (room.screen === "shrink") return !!room.shrink && room.shrink.phase === "diagnose";
+  if (room.screen === "lexicon") return !!room.lexicon && (room.lexicon.phase === "write" || room.lexicon.phase === "vote");
+  if (room.screen === "five") return !!room.five && room.five.phase !== "result";
+  return false;
+}
+function admitWaiting(room) {
+  if (!room.waiting?.length) return room;
+  return { ...room, players: [...room.players, ...room.waiting], waiting: [] };
+}
+// Actions that open a new round: whoever waited joins it from its start.
+const NEW_ROUND = new Set(["START_GAME", "BACK_TO_HUB", "GO_PODIUM", "BACK_TO_LOBBY", "PLAY_AGAIN", "IMP_NEXT", "SHRINK_NEXT", "SHRINK_AGAIN", "LEX_NEXT", "LEX_SKIP", "FIVE_NEXT", "FIVE_SKIP"]);
+
+export function roomReducer(room, action) {
+  if (NEW_ROUND.has(action.type) && room.waiting?.length) {
+    const admitted = admitWaiting(room);
+    const tried = baseReducer(admitted, action);
+    return tried === admitted ? room : admitIfFree(tried, room, action);
+  }
+  return admitIfFree(baseReducer(room, action), room, action);
+}
+function admitIfFree(next, before, action) {
+  if (!next) return before;
+  // a refused action (nothing changed) never lets someone in mid-round
+  if (next === before) return before;
+  return next.waiting?.length && !secretRound(next) ? admitWaiting(next) : next;
 }

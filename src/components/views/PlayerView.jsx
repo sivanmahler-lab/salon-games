@@ -13,8 +13,10 @@ import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
-import { shareScores, cheer, buzz } from "../../utils/extras";
+import { shareScores, cheer, buzz, useScrollTop } from "../../utils/extras";
 import { turnAlert, myTurn } from "../../utils/turnAlert";
+import { tabSeat, deviceSeat, saveSeat, forgetSeat } from "../../utils/seat";
+import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 
 /* ============================================================================
    PLAYER — views
@@ -306,11 +308,16 @@ export function PlayerLexicon({ room, dispatch, myId }) {
 export function PlayerShrink({ room, dispatch, myId }) {
   const s = room.shrink;
   const isPsych = s.psychId === myId;
+  const psych = room.players.find((p) => p.id === s.psychId);
+  const [guessing, setGuessing] = useState(false);
+  const [guessText, setGuessText] = useState("");
   useBeepWhen(isPsych && !!s.found);
+  const hints = shrinkHints(s.rule).slice(0, s.clues || 0);
+  const wrap = "relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center";
 
   if (s.phase === "select") {
     return (
-      <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center">
+      <div className={wrap}>
         <Stethoscope size={36} color={COLORS.emerald} />
         <div className="text-lg font-black" style={{ color: COLORS.text }}>המנחה בוחר מי בתור לאבחן...</div>
       </div>
@@ -319,35 +326,74 @@ export function PlayerShrink({ room, dispatch, myId }) {
 
   if (isPsych) {
     if (s.phase === "diagnose") {
+      const pts = shrinkPoints({ ...s, found: true });
       return (
-        <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-6 landscape:gap-2 px-6 text-center">
-          <Stethoscope size={40} color={COLORS.emerald} />
+        <div className={wrap}>
+          <Stethoscope size={36} color={COLORS.emerald} />
           <div className="text-xl font-black leading-relaxed" style={{ color: COLORS.text }}>
-            התור שלך! עליך לגלות את הכלל
+            {s.found ? "גילית את הכלל!" : "התור שלך! עליך לגלות את הכלל"}
           </div>
-          <p className="text-sm leading-relaxed" style={{ color: COLORS.muted }}>
-            שאלו שאלות את מי שתרצו משאר השחקנים. כולם מתנהגים לפי אותו כלל סודי, ואתם צריכים לנחש מה הוא.
-          </p>
+          {!s.found && (
+            <p className="text-sm leading-relaxed" style={{ color: COLORS.muted }}>
+              שאלו שאלות את מי שתרצו משאר השחקנים. כולם מתנהגים לפי אותו כלל סודי, ואתם צריכים לנחש מה הוא.
+            </p>
+          )}
           {s.found && s.rule && (
             <div className="w-full rounded-2xl border-2 px-4 py-3" style={{ borderColor: COLORS.emerald, background: `${COLORS.emerald}22` }}>
               <div className="text-xs font-bold" style={{ color: COLORS.emerald }}>🎉 הכלל היה</div>
               <div className="text-lg font-black" style={{ color: COLORS.text }}>{s.rule}</div>
+              <div className="mt-1 text-sm font-black" style={{ color: COLORS.amber }}>{shrinkPoints(s)} נקודות</div>
             </div>
           )}
-          <div className="text-xs" style={{ color: COLORS.muted }}>רמזים שנוצלו: {s.clues}</div>
-          <div className="grid w-full grid-cols-2 gap-3">
-            <Btn variant="subtle" disabled={s.found} onClick={() => dispatch({ type: "SHRINK_CLUE" })}><Lightbulb size={16} /> רמז</Btn>
-            <Btn variant="primary" disabled={s.found} onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Award size={16} /> {s.found ? "גיליתי!" : "גיליתי את הכלל"}</Btn>
-          </div>
-          <Btn full variant="primary" onClick={() => dispatch({ type: "SHRINK_FINISH" })}><Trophy size={18} /> סיום הסיבוב</Btn>
+          {hints.length > 0 && (
+            <div className="w-full space-y-2 text-right">
+              {hints.map((h, i) => (
+                <div key={i} className="rounded-2xl border px-3 py-2" style={{ borderColor: COLORS.amber, background: `${COLORS.amber}1a` }}>
+                  <div className="text-[11px] font-black" style={{ color: COLORS.amber }}>רמז {i + 1}</div>
+                  <div className="text-base font-bold" style={{ color: COLORS.text }}>{h}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          {!s.found && s.guess && (
+            <div className="w-full rounded-2xl border-2 px-4 py-3 text-sm font-bold" style={{ borderColor: COLORS.sky, color: COLORS.text }}>
+              {s.guess.text ? <>הניחוש שלך: <span className="font-black">{s.guess.text}</span><br /></> : null}
+              מחכים שהקבוצה תאשר אם צדקת...
+            </div>
+          )}
+          {!s.found && !s.guess && guessing && (
+            <div className="w-full space-y-2">
+              <p className="text-sm font-bold" style={{ color: COLORS.text }}>אמרו את הניחוש בקול, או כתבו אותו כאן. הקבוצה תאשר אם צדקתם.</p>
+              <input value={guessText} onChange={(e) => setGuessText(e.target.value)} maxLength={120} placeholder="הניחוש שלי (לא חובה)" aria-label="הניחוש שלי" className="w-full rounded-2xl border-2 bg-transparent px-3 py-3 text-base font-bold outline-none" style={{ borderColor: COLORS.sky, color: COLORS.text }} />
+              <div className="grid grid-cols-2 gap-2">
+                <Btn variant="ghost" onClick={() => setGuessing(false)}>ביטול</Btn>
+                <Btn variant="primary" onClick={() => { dispatch({ type: "SHRINK_GUESS", id: myId, text: guessText }); setGuessing(false); setGuessText(""); }}>שליחת הניחוש</Btn>
+              </div>
+            </div>
+          )}
+          {!s.found && !s.guess && !guessing && (
+            <>
+              {(s.misses || 0) > 0 && <p className="text-sm font-bold" style={{ color: COLORS.coral }}>✗ הקבוצה אמרה שזה לא הכלל. ממשיכים לשאול.</p>}
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-bold" style={{ color: COLORS.muted }}>שאלות ששאלת: <bdi dir="ltr">{s.questions || 0}</bdi></span>
+                <button onClick={() => dispatch({ type: "SHRINK_Q" })} aria-label="עוד שאלה" className="rounded-full border px-3 py-1 text-sm font-black" style={{ borderColor: COLORS.border, color: COLORS.text }}>+1</button>
+              </div>
+              <div className="grid w-full grid-cols-2 gap-3">
+                <Btn variant="subtle" disabled={(s.clues || 0) >= SHRINK_MAX_CLUES} onClick={() => dispatch({ type: "SHRINK_CLUE" })}><Lightbulb size={16} /> {(s.clues || 0) >= SHRINK_MAX_CLUES ? "אין עוד רמזים" : "רמז (מוריד נקודה)"}</Btn>
+                <Btn variant="primary" onClick={() => setGuessing(true)}><Award size={16} /> גיליתי!</Btn>
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: COLORS.muted }}>{SHRINK_SCORE_TEXT} אם תגלו עכשיו: <bdi dir="ltr">{pts}</bdi> {pts === 1 ? "נקודה" : "נקודות"}.</p>
+            </>
+          )}
+          {s.found && <Btn full variant="primary" onClick={() => dispatch({ type: "SHRINK_FINISH" })}><Trophy size={18} /> סיום הסיבוב</Btn>}
         </div>
       );
     }
     if (s.phase === "result") {
       return (
-        <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center">
+        <div className={wrap}>
           <Trophy size={44} color={COLORS.amber} />
-          <div className="text-lg font-black" style={{ color: COLORS.text }}>סיימת עם {s.totalScore} נקודות!</div>
+          <div className="text-lg font-black" style={{ color: COLORS.text }}>סיימת עם <bdi dir="ltr">{s.totalScore}</bdi> נקודות!</div>
           <p className="text-sm" style={{ color: COLORS.muted }}>הכלל היה: {s.rule}</p>
           <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל סבב נוסף או יחזור למרכז המשחקים...</p>
         </div>
@@ -357,33 +403,48 @@ export function PlayerShrink({ room, dispatch, myId }) {
 
   // everyone else follows the same rule
   return (
-    <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-6 landscape:gap-2 px-6">
+    <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-5 landscape:gap-2 px-6">
       <div className="text-center text-sm font-bold" style={{ color: COLORS.muted }}>הכלל הסודי של כולם. אל תגלו אותו, תנו לפסיכולוג לנחש</div>
       <PartyCard stampColor={COLORS.emerald} stampLabel="הכלל הסודי">{s.rule || "מחכים שהמנחה יתחיל..."}</PartyCard>
-      <p className="text-xs" style={{ color: COLORS.muted }}>כשהפסיכולוג שואל אתכם שאלה, ענו לפי הכלל הזה בלי לחשוף אותו</p>
+      {s.phase === "diagnose" && s.guess && !s.found && (
+        <div className="w-full rounded-2xl border-2 p-3 text-center" style={{ borderColor: COLORS.sky, background: `${COLORS.sky}1a` }}>
+          <div className="text-base font-black" style={{ color: COLORS.text }}>{psych?.name} חושב/ת שגילה את הכלל{s.guess.text ? ":" : "!"}</div>
+          {s.guess.text && <div className="my-1 text-lg font-black" style={{ color: COLORS.sky }}>"{s.guess.text}"</div>}
+          <div className="mb-2 text-sm" style={{ color: COLORS.muted }}>{s.guess.text ? "צדק?" : "שמעתם את הניחוש בקול. צדק?"}</div>
+          <div className="grid grid-cols-2 gap-2">
+            <Btn variant="danger" onClick={() => dispatch({ type: "SHRINK_JUDGE", id: myId, ok: false })}>✗ לא צדק</Btn>
+            <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_JUDGE", id: myId, ok: true })}>✓ צדק</Btn>
+          </div>
+        </div>
+      )}
+      {s.phase === "diagnose" && s.found && <p className="text-sm font-black" style={{ color: COLORS.emerald }}>✓ {psych?.name} גילה את הכלל!</p>}
+      {s.phase === "result" && <p className="text-sm font-bold" style={{ color: COLORS.muted }}>הסיבוב נגמר: {psych?.name} קיבל/ה <bdi dir="ltr">{s.totalScore}</bdi> נקודות</p>}
+      {!(s.phase === "diagnose" && s.guess) && <p className="text-xs text-center" style={{ color: COLORS.muted }}>כשהפסיכולוג שואל אתכם שאלה, ענו לפי הכלל הזה בלי לחשוף אותו</p>}
     </div>
   );
 }
 
-const SEAT_KEY = "salon-seat";
-const forgetSeat = () => { try { localStorage.removeItem(SEAT_KEY); } catch (e) { /* storage not available */ } };
 
 export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }) {
-  // The phone remembers who it is in this room, so opening the page again (screen went dark, new QR scan) returns to the same seat.
-  const [myId] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(SEAT_KEY) || "null");
-      if (saved && saved.code === normalizeRoomCode(roomCode) && saved.name === name && saved.id) return saved.id;
-      const id = generateId();
-      localStorage.setItem(SEAT_KEY, JSON.stringify({ code: normalizeRoomCode(roomCode), name, id }));
-      return id;
-    } catch (e) {
-      return generateId();
-    }
+  // The phone remembers who it is in this room, so a refresh, a locked screen or a new QR scan returns to the
+  // same seat (same name, character and score) instead of adding a second player.
+  const code = normalizeRoomCode(roomCode);
+  const [{ myId, reclaim }] = useState(() => {
+    const mine = (x) => x && x.code === code && x.name === name;
+    const t = tabSeat();
+    const d = deviceSeat();
+    const id = mine(t) ? t.id : generateId();
+    // Same name this phone used before in this room (closed tab, new QR scan): take that seat back, no "name taken" question.
+    return { myId: id, reclaim: !mine(t) && mine(d) };
   });
+  const [myName, setMyName] = useState(name);
+  const nameRef = useRef(name);
+  nameRef.current = myName;
+  useEffect(() => { saveSeat({ code, name: myName, id: myId }); }, [code, myName, myId]);
   const [room, setRoom] = useState(null);
   const [connecting, setConnecting] = useState(true);
   const [remote, setRemote] = useState(false);
+  const [ask, setAsk] = useState(null); // an in-page confirmation: "leave" | "takeover"
   const [offline, setOffline] = useState(typeof navigator !== "undefined" && navigator.onLine === false);
   const [silentFor, setSilentFor] = useState(0); // seconds since the host last said anything
   const channelRef = useRef(null);
@@ -412,8 +473,8 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
           setConnecting(false);
         }
       });
-      ch.send({ type: "ACTION", action: { type: "JOIN", id: myId, name, traits } });
-      ch.send({ type: "ACTION", action: { type: "SYNC" } });
+      ch.send({ type: "ACTION", action: { type: "JOIN", id: myId, name: nameRef.current, traits, reclaim } });
+      ch.send({ type: "ACTION", action: { type: "SYNC", id: myId } });
     };
     connect();
 
@@ -425,6 +486,8 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
     window.addEventListener("offline", goOff);
     window.addEventListener("online", goOn);
     const silence = setInterval(() => setSilentFor(Math.round((Date.now() - lastState) / 1000)), 2000);
+    // "I am still here": lets the host see which phones dropped off (shown in the players panel).
+    const ping = setInterval(() => { if (alive) channelRef.current?.send({ type: "ACTION", action: { type: "PING", id: myId } }); }, 5000);
     const watchdog = setInterval(() => { if (alive && !document.hidden && Date.now() - lastSeen > 12000) { lastSeen = Date.now(); connect(); } }, 4000);
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("pageshow", wake);
@@ -436,6 +499,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
       unsub();
       channelRef.current?.close();
       clearInterval(watchdog);
+      clearInterval(ping);
       clearInterval(silence);
       window.removeEventListener("offline", goOff);
       window.removeEventListener("online", goOn);
@@ -447,10 +511,20 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
   }, [roomCode]);
 
   const dispatch = useCallback((action) => channelRef.current?.send({ type: "ACTION", action }), []);
+  // Name already taken in the room: either it is me (from another phone), or I pick another name.
+  const rejoin = (newName, reclaim) => {
+    const n = String(newName || "").trim().slice(0, 16);
+    if (!n) return;
+    setMyName(n);
+    nameRef.current = n;
+    dispatch({ type: "JOIN", id: myId, name: n, traits, reclaim: !!reclaim });
+  };
   const leave = () => { forgetSeat(); channelRef.current?.send({ type: "ACTION", action: { type: "LEAVE", id: myId } }); setTimeout(onExit, 150); };
 
   // Someone who left (or was removed) starts fresh the next time they join.
   const gone = !!room?.left?.includes(myId);
+  const clash = room?.clash?.[myId];
+  const watching = !!room?.waiting?.some((p) => p.id === myId);
   useEffect(() => { if (gone) forgetSeat(); }, [gone]);
 
   // Keep the phone screen on during the evening, so it does not go dark and disconnect. Does nothing where unsupported.
@@ -501,17 +575,22 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
     );
   }
 
+  if (clash && !room.players.some((p) => p.id === myId) && !watching) {
+    return <NameClash taken={clash} onMe={() => rejoin(clash, true)} onOther={(n) => rejoin(n, false)} onExit={() => { forgetSeat(); onExit(); }} />;
+  }
+
   const inGame = ["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen);
   const hostGone = !offline && silentFor >= 25;
   return (
-    <>
+    <div className="salon-chrome">
+      <ScrollTop k={`${room.screen}|${remote}|${room[room.screen]?.phase || ""}`} />
       <JoinLeaveToasts players={room.players} />
       {(offline || silentFor >= 12) && (
-        <div role="alert" className="fixed inset-x-0 top-0 z-[88] flex flex-col items-center gap-1 px-3 py-2 text-center text-xs font-bold" style={{ background: COLORS.coral, color: COLORS.ink }}>
+        <div role="alert" className="fixed inset-x-0 top-0 z-[88] flex flex-col items-center gap-1 px-3 py-2 text-center text-xs font-bold" style={{ background: COLORS.coral, color: COLORS.ink, paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
           <div className="flex items-center gap-1.5"><WifiOff size={14} /> {offline ? "אין חיבור לאינטרנט בטלפון הזה. מנסים להתחבר מחדש..." : "המנחה לא עונה כרגע. מנסים להתחבר מחדש..."}</div>
           {hostGone && onTakeover && (
             <button
-              onClick={() => { if (window.confirm("המנחה נעלם. לקחת את הניהול על הטלפון הזה? הערב ימשיך מהמקום שבו נעצר.")) onTakeover({ roomCode, room: roomRef.current }); }}
+              onClick={() => setAsk("takeover")}
               className="rounded-full px-3 py-1 text-[11px] font-black" style={{ background: "#fff", color: COLORS.coral }}
             >
               לקחת את הניהול על הטלפון שלי
@@ -524,7 +603,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
         <RemoteControl room={room} dispatch={dispatch} roomCode={roomCode} />
       ) : (
         <>
-          <PlayerScreen room={room} dispatch={dispatch} myId={myId} name={name} roomCode={normalizeRoomCode(roomCode)} />
+          {watching ? <Spectator room={room} name={myName} /> : <PlayerScreen room={room} dispatch={dispatch} myId={myId} name={myName} roomCode={code} />}
           <TurnFlash room={room} myId={myId} />
           {room.paused && <PausedOverlay />}
         </>
@@ -532,19 +611,91 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
       {/* Turns this phone into the host's remote (and back), so the host does not have to use the TV itself. */}
       <button
         onClick={() => setRemote(!remote)}
-        className="fixed bottom-3 left-3 z-[70] rounded-full border px-3 py-1.5 text-[11px] font-bold"
-        style={{ borderColor: remote ? COLORS.amber : COLORS.border, background: remote ? COLORS.amber : COLORS.surface, color: remote ? COLORS.ink : COLORS.muted }}
+        className="fixed z-[70] rounded-full border px-3 py-1.5 text-[11px] font-bold"
+        style={{ left: 12, bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", borderColor: remote ? COLORS.amber : COLORS.border, background: remote ? COLORS.amber : COLORS.surface, color: remote ? COLORS.ink : COLORS.muted }}
       >
         {remote ? "חזרה למסך שלי" : "🎛 שלט מנחה"}
       </button>
       <button
-        onClick={() => { if (window.confirm("לצאת מהמשחק?")) leave(); }}
-        className="fixed left-2 top-2 z-[70] rounded-full border px-2.5 py-1 text-[10px] font-bold"
-        style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.coral }}
+        onClick={() => setAsk("leave")}
+        className="fixed z-[70] rounded-full border px-2.5 py-1 text-[10px] font-bold"
+        style={{ left: 8, top: "calc(env(safe-area-inset-top, 0px) + 8px)", borderColor: COLORS.border, background: COLORS.surface, color: COLORS.coral }}
       >
         יציאה מהמשחק
       </button>
-    </>
+      {ask === "leave" && (
+        <AskSheet
+          title="לצאת מהמשחק?"
+          text="היציאה מוציאה אותך מהחדר, והניקוד שלך נמחק. אם רק צריך לסגור את הטלפון לרגע, אין צורך לצאת: כשחוזרים לאתר מתחברים לבד לאותו מקום."
+          yes="כן, לצאת מהחדר"
+          no="להישאר במשחק"
+          onYes={() => { setAsk(null); leave(); }}
+          onNo={() => setAsk(null)}
+        />
+      )}
+      {ask === "takeover" && (
+        <AskSheet
+          title="לקחת את הניהול?"
+          text="המנחה לא עונה. הטלפון הזה יהפוך למסך המנחה, והערב ימשיך מהמקום שבו נעצר."
+          yes="כן, לנהל מהטלפון שלי"
+          no="ביטול"
+          onYes={() => { setAsk(null); onTakeover({ roomCode, room: roomRef.current }); }}
+          onNo={() => setAsk(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+const GAME_NAMES = { imposter: "המתחזה", shrink: "הפסיכולוג", lexicon: "לקסיקון", five: "החמישייה" };
+// Joined in the middle of a round with secrets: watch until the next round starts.
+function Spectator({ room, name }) {
+  return (
+    <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col items-center justify-center gap-4 overflow-hidden px-6 py-3 text-center">
+      <Logo />
+      <Sparkles size={36} color={COLORS.purple} />
+      <div className="text-lg font-black" style={{ color: COLORS.text }}>היי {name}, הצטרפת באמצע סיבוב</div>
+      <p className="text-sm leading-relaxed" style={{ color: COLORS.muted }}>
+        עכשיו משחקים ב"{GAME_NAMES[room.screen] || "משחק"}", ויש בסיבוב הזה מידע סודי. אפשר לצפות ולצחוק עם כולם, והטלפון יצטרף לבד מהסיבוב הבא.
+      </p>
+    </div>
+  );
+}
+
+function NameClash({ taken, onMe, onOther, onExit }) {
+  const [other, setOther] = useState("");
+  return (
+    <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col items-center justify-center gap-4 px-6 py-6 text-center">
+      <Logo />
+      <div className="text-lg font-black" style={{ color: COLORS.text }}>כבר יש בחדר שחקן בשם "{taken}"</div>
+      <Btn full variant="primary" onClick={onMe}>זה אני, אני חוזר/ת מטלפון אחר</Btn>
+      <p className="text-xs" style={{ color: COLORS.muted }}>הטלפון הזה ייקח את המקום, הניקוד והדמות של "{taken}".</p>
+      <div className="w-full space-y-2 rounded-2xl border p-3" style={{ borderColor: COLORS.border }}>
+        <label htmlFor="other-name" className="block text-sm font-bold" style={{ color: COLORS.text }}>זה לא אני. השם שלי:</label>
+        <input id="other-name" value={other} onChange={(e) => setOther(e.target.value)} maxLength={16} placeholder="שם אחר" className="w-full rounded-xl border-2 bg-transparent px-3 py-2.5 text-center text-lg font-black outline-none" style={{ borderColor: COLORS.purple, color: COLORS.text }} />
+        <Btn full variant="gold" disabled={!other.trim() || other.trim() === taken} onClick={() => onOther(other)}>הצטרפות בשם הזה</Btn>
+      </div>
+      <button onClick={onExit} className="text-xs font-bold" style={{ color: COLORS.muted }}>חזרה</button>
+    </div>
+  );
+}
+
+function ScrollTop({ k }) {
+  useScrollTop(k);
+  return null;
+}
+
+// A confirmation inside the page (window.confirm is silently blocked in some phone browsers and background tabs).
+export function AskSheet({ title, text, yes, no, onYes, onNo }) {
+  return (
+    <div className="fixed inset-0 z-[96] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" onClick={onNo}>
+      <div role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col gap-3 rounded-t-3xl border p-5 text-center md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}>
+        <div className="text-lg font-black" style={{ color: COLORS.text }}>{title}</div>
+        {text && <p className="text-sm leading-relaxed" style={{ color: COLORS.muted }}>{text}</p>}
+        <Btn full variant="danger" onClick={onYes}>{yes}</Btn>
+        <Btn full variant="ghost" onClick={onNo}>{no}</Btn>
+      </div>
+    </div>
   );
 }
 
@@ -559,13 +710,15 @@ function TurnFlash({ room, myId }) {
     if (key && key !== last.current) {
       turnAlert();
       setShown(turn.text);
-      const t = setTimeout(() => setShown(null), 2200);
-      last.current = key;
-      return () => clearTimeout(t);
     }
     last.current = key;
-    return undefined;
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The flash always goes away by itself (it used to stay on screen when the turn changed within those 2 seconds).
+  useEffect(() => {
+    if (!shown) return undefined;
+    const t = setTimeout(() => setShown(null), 2200);
+    return () => clearTimeout(t);
+  }, [shown]);
   if (!shown) return null;
   return (
     <div role="alert" className="pointer-events-none fixed inset-0 z-[65] flex items-center justify-center px-6" style={{ background: `${COLORS.amber}33`, animation: "salonTurnFlash 0.55s ease-in-out 3" }}>

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { COLORS } from "../constants/theme";
 import { lsGet, lsSet } from "./soloHelpers";
 
@@ -107,3 +108,11 @@ export function loadHost() {
   } catch (e) { return null; }
 }
 export function clearHost() { try { lsSet(HOST_KEY, ""); } catch (e) { /* storage blocked */ } }
+
+/* ---------------- scroll ---------------- */
+// A new screen always opens from its top: the page scroll is reset whenever `key` changes.
+export function useScrollTop(key) {
+  useEffect(() => {
+    try { window.scrollTo(0, 0); } catch (e) { /* no window */ }
+  }, [key]);
+}

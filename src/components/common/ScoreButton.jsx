@@ -18,8 +18,8 @@ export default function ScoreButton({ rows, title = "הניקוד עכשיו", c
       {!hideButton && (
         <button
           onClick={() => setOpen(true)}
-          className={`fixed bottom-3 left-1/2 z-[66] flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold ${className}`}
-          style={{ borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}
+          className={`fixed left-1/2 z-[66] flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold ${className}`}
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}
         >
           <Trophy size={14} /> ניקוד
         </button>
