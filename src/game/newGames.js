@@ -70,52 +70,19 @@ export const BOGGLE_SECONDS = 120;
 // Weighted by how often each letter appears in Hebrew words (final forms are shown as regular letters).
 const LETTER_WEIGHTS = { "ו": 10, "י": 11, "ה": 9, "א": 8, "ל": 8, "ר": 7, "ת": 7, "מ": 7, "ב": 6, "ש": 6, "נ": 5, "ע": 5, "ד": 4, "כ": 4, "ח": 3, "ק": 3, "פ": 3, "צ": 2, "ס": 2, "ג": 2, "ז": 2, "ט": 2 };
 const SOFIT = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
+// For showing a word: its last letter in final form (שלומ -> שלום). Words are stored without final letters.
+const FINAL = { "כ": "ך", "מ": "ם", "נ": "ן", "פ": "ף", "צ": "ץ" };
+export const showHeb = (w) => { const s = String(w || ""); return s.length > 1 && FINAL[s[s.length - 1]] ? s.slice(0, -1) + FINAL[s[s.length - 1]] : s; };
 export const normHeb = (s) => String(s || "").replace(/[ךםןףץ]/g, (c) => SOFIT[c]).replace(/[^א-ת]/g, "");
 
-// Common real words (set by data/boggleDict.js once the word list has loaded). Used to make sure every board has words on it.
-let boardWords = null;
-export function setBoggleWords(list) { boardWords = list && list.length ? list : null; }
-const RARE = "צסזגטקחפ";
-// A fair board: letters drawn by how common they are, no letter more than twice (ו and י up to three times),
-// at most three rare letters, 5 to 8 of the vowel-like letters (א ה ו י). When the word list is loaded,
-// a board is kept only if enough common words can be traced on it.
-function drawBoard(bag) {
-  for (let tries = 0; tries < 200; tries++) {
-    const b = Array.from({ length: 16 }, () => bag[Math.floor(Math.random() * bag.length)]);
-    const n = {};
-    b.forEach((l) => { n[l] = (n[l] || 0) + 1; });
-    if (Object.entries(n).some(([l, k]) => k > ("וי".includes(l) ? 3 : 2))) continue;
-    if (b.filter((l) => RARE.includes(l)).length > 3) continue;
-    const soft = b.filter((l) => "אהוי".includes(l)).length;
-    if (soft < 5 || soft > 8) continue;
-    return b;
-  }
-  return Array.from({ length: 16 }, () => bag[Math.floor(Math.random() * bag.length)]);
-}
-export function boardWordCount(board, limit = Infinity) {
-  if (!boardWords) return null;
-  const have = new Set(board);
-  let n = 0;
-  for (const w of boardWords) {
-    if (w.length < 3) continue;
-    let ok = true;
-    for (const ch of w) if (!have.has(ch)) { ok = false; break; }
-    if (ok && wordOnBoard(board, w) && ++n >= limit) break;
-  }
-  return n;
-}
-export const BOGGLE_MIN_WORDS = 60;
 export function buildBoggleBoard() {
   const bag = Object.entries(LETTER_WEIGHTS).flatMap(([l, n]) => Array(n).fill(l));
-  let best = null;
-  let bestN = -1;
-  for (let i = 0; i < 12; i++) {
-    const b = drawBoard(bag);
-    const n = boardWordCount(b, BOGGLE_MIN_WORDS);
-    if (n === null || n >= BOGGLE_MIN_WORDS) return b;
-    if (n > bestN) { best = b; bestN = n; }
+  for (let tries = 0; tries < 50; tries++) {
+    const b = Array.from({ length: 16 }, () => bag[Math.floor(Math.random() * bag.length)]);
+    const soft = b.filter((l) => "אהוי".includes(l)).length;
+    if (soft >= 5 && soft <= 9) return b;
   }
-  return best;
+  return Array.from({ length: 16 }, () => bag[Math.floor(Math.random() * bag.length)]);
 }
 
 // Can the word be traced on the 4x4 board through neighbouring cells, using each cell once?

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { normHeb, setBoggleWords } from "../game/newGames";
+import { normHeb } from "../game/newGames";
 
 /* Hebrew word list for Boggle (about 300,000 words, with inflections and prefixes).
    It is downloaded only when a Boggle screen opens. A word that is not on the list is
@@ -18,7 +18,6 @@ export function loadBoggleDict() {
         const all = t.split("\n").filter(Boolean);
         const top = all.slice(0, 20000);
         common = new Set(top);
-        setBoggleWords(top.filter((w) => !isOddForm(w))); // boards are checked against common, plain words
         return (dict = new Set(all));
       })
       .catch(() => { loading = null; return null; });
