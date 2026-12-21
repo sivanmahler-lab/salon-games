@@ -20,7 +20,6 @@ import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { trackStart } from "../../utils/stats";
 import { EVENT_PACKS } from "../../data/eventPacks";
-import { loadBoggleDict } from "../../data/boggleDict";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost , useScrollTop } from "../../utils/extras";
 
@@ -853,8 +852,6 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
     else rawDispatch(action);
   };
   useEffect(() => { loadLexicon().then(() => bump((n) => n + 1)).catch(() => {}); }, []);
-  // The Boggle word list loads in the background, so the first board is already checked to have enough words on it.
-  useEffect(() => { const t = setTimeout(() => { loadBoggleDict(); }, 3000); return () => clearTimeout(t); }, []);
 
   useEffect(() => {
     const ch = createRoomChannel(normalizeRoomCode(roomCode));

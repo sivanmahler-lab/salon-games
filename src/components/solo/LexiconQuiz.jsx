@@ -140,7 +140,7 @@ export default function LexiconQuiz({ onBack }) {
   };
   return (
     <SoloScreen title="חידון לקסיקון" onBack={onBack} right={`${i + 1}/${qs.length}`}>
-      {i === 0 && !chosen && <LevelPick level={level} onPick={changeLevel} />}
+      <LevelPick level={level} onPick={changeLevel} />
       <p className="mt-2 text-center text-sm font-bold" style={{ color: COLORS.muted }}>מה פירוש המילה?</p>
       <div className="mt-2 rounded-[28px] px-5 py-6 text-center" style={{ background: COLORS.ink === "#FFFFFF" ? "#FFFBF3" : "#F6EEDF", border: `1px solid ${COLORS.border}` }}>
         <div className="font-semibold" style={{ color: "#1F1613", fontFamily: "Fredoka, Rubik, sans-serif", fontSize: "clamp(28px, 8vw, 44px)", lineHeight: 1.2 }}>{q.word}</div>
@@ -195,7 +195,7 @@ function LevelPick({ level, onPick }) {
           </button>
         ))}
       </div>
-      <p className="mt-1 text-center text-xs" style={{ color: COLORS.muted }}>{LEVELS.find((l) => l.id === level)?.note}</p>
+      <p className="mt-1 text-center text-xs" style={{ color: COLORS.muted }}>{LEVELS.find((l) => l.id === level)?.note}. החלפת רמה מתחילה סבב חדש.</p>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Play, RefreshCw } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn } from "../common/UIComponents";
-import { buildBoggleBoard, wordOnBoard, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT } from "../../game/newGames";
+import { buildBoggleBoard, wordOnBoard, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT, showHeb } from "../../game/newGames";
 import { useBoggleDict, notInDict, maybePrefixed, commonWords, isOddForm } from "../../data/boggleDict";
 import { lsGet, lsSet, useTimer, useEndBeep, useWakeLock } from "../../utils/soloHelpers";
 import { BoardGrid, pathStep } from "../views/NewGameViews";
@@ -45,9 +45,9 @@ export default function BogglePractice({ onBack }) {
     const w = p.map((i) => board[i]).join("");
     setPath([]); // the board is always cleared, also after a word that does not count
     if ([...w].length < 3) { setMsg("מילה של 3 אותיות לפחות"); return; }
-    if (mine.includes(w)) { setMsg(`"${w}" כבר נמצאה`); return; }
+    if (mine.includes(w)) { setMsg(`"${showHeb(w)}" כבר נמצאה`); return; }
     setMine([w, ...mine]);
-    setMsg(notInDict(dict, w) ? `✗ "${w}" לא במילון, היא לא נספרת` : `✓ ${w} +${wordPoints(w)}`);
+    setMsg(notInDict(dict, w) ? `✗ "${showHeb(w)}" לא במילון, היא לא נספרת` : `✓ ${showHeb(w)} +${wordPoints(w)}`);
   };
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export default function BogglePractice({ onBack }) {
             const prefixed = !unknown && maybePrefixed(dict, w);
             return (
               <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: unknown ? COLORS.muted : COLORS.emerald }}>
-                {w} {unknown ? <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span> : `+${wordPoints(w)}`}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}> אולי תחילית</span>}
+                {showHeb(w)} {unknown ? <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span> : `+${wordPoints(w)}`}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}> אולי תחילית</span>}
               </span>
             );
           })}
@@ -106,7 +106,7 @@ export default function BogglePractice({ onBack }) {
           <div className="mt-5 text-center">
             <div className="mb-2 text-sm font-bold" style={{ color: COLORS.muted }}>מילים ארוכות שהיו על הלוח</div>
             <div className="flex flex-wrap justify-center gap-1.5">
-              {missed.map((w) => <span key={w} className="rounded-lg px-2 py-0.5 text-sm font-bold" style={{ background: COLORS.surface, color: COLORS.text }}>{w}</span>)}
+              {missed.map((w) => <span key={w} className="rounded-lg px-2 py-0.5 text-sm font-bold" style={{ background: COLORS.surface, color: COLORS.text }}>{showHeb(w)}</span>)}
             </div>
           </div>
         )}
@@ -125,11 +125,11 @@ export default function BogglePractice({ onBack }) {
       <div className="flex h-[4.25rem] shrink-0 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border p-1.5" style={{ borderColor: COLORS.border }}>
         {mine.length ? mine.map((w) => {
           const unknown = notInDict(dict, w);
-          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown ? COLORS.amber : COLORS.border, borderStyle: unknown ? "dashed" : "solid", color: unknown ? COLORS.muted : COLORS.text }}>{w}</span>;
+          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown ? COLORS.amber : COLORS.border, borderStyle: unknown ? "dashed" : "solid", color: unknown ? COLORS.muted : COLORS.text }}>{showHeb(w)}</span>;
         }) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שנמצאו יופיעו כאן</span>}
       </div>
       <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={board} size="min(78vw, 100cqh)" onTap={tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
-      <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{word || <span className="text-sm font-bold" style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
+      <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span className="text-sm font-bold" style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
       <div className="flex shrink-0 gap-2">
         <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
         <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוסף</Btn>

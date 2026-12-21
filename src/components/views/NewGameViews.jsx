@@ -4,7 +4,7 @@ import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
 import { useBeepWhen } from "../../utils/soloHelpers";
 import { useLastTicks } from "../../utils/turnAlert";
-import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT, FIVE_N } from "../../game/newGames";
+import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT, FIVE_N, showHeb } from "../../game/newGames";
 import { fiveText } from "../../data/fiveQuestions";
 import { useBoggleDict, notInDict, maybePrefixed, DICT_CREDIT } from "../../data/boggleDict";
 
@@ -393,7 +393,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
                       const prefixed = !dead && !unknown && maybePrefixed(dict, w);
                       return (
                         <button key={w} disabled={shared} onClick={() => dispatch({ type: "BOG_TOGGLE", word: w })} className="rounded-lg border px-3 py-1 text-lg font-bold" style={{ borderColor: removed ? COLORS.coral : unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.text, textDecoration: dead ? "line-through" : "none" }}>
-                          {w} {shared && <span className="text-[10px]">כפול</span>}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}>אולי תחילית</span>}
+                          {showHeb(w)} {shared && <span className="text-[10px]">כפול</span>}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}>אולי תחילית</span>}
                         </button>
                       );
                     })}
@@ -442,10 +442,10 @@ export function PlayerBoggle({ room, dispatch, myId }) {
     const w = p.map((i) => B.board[i]).join("");
     setPath([]); // the board is always cleared, also after a word that does not count
     if ([...w].length < 3) { setMsg("מילה של 3 אותיות לפחות"); return; }
-    if (mine.includes(w)) { setMsg(`"${w}" כבר ברשימה`); return; }
+    if (mine.includes(w)) { setMsg(`"${showHeb(w)}" כבר ברשימה`); return; }
     const next = [w, ...mine];
     setMine(next);
-    setMsg(`✓ ${w}`);
+    setMsg(`✓ ${showHeb(w)}`);
     dispatch({ type: "BOG_WORDS", id: myId, words: next });
   };
 
@@ -469,11 +469,11 @@ export function PlayerBoggle({ room, dispatch, myId }) {
         </div>
         {/* my words sit above the board, so they are always in sight (newest first) */}
         <div className="flex h-[4.25rem] shrink-0 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border p-1.5" style={{ borderColor: COLORS.border }} aria-label="המילים שלי">
-          {mine.length ? mine.map((w) => <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: COLORS.border, color: COLORS.text }}>{w}</span>) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שתוסיפו יופיעו כאן</span>}
+          {mine.length ? mine.map((w) => <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: COLORS.border, color: COLORS.text }}>{showHeb(w)}</span>) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שתוסיפו יופיעו כאן</span>}
         </div>
         {/* the board takes only the room that is left between the word list and the buttons, so it never covers them */}
         <div className="flex w-full shrink-0 items-center justify-center"><BoardGrid board={B.board} size="min(78vw, 42dvh)" onTap={tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
-        <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{word || <span className="text-sm font-bold" style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
+        <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span className="text-sm font-bold" style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
         <div className="flex shrink-0 gap-2">
           <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
           <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוסף</Btn>
@@ -493,7 +493,7 @@ export function PlayerBoggle({ room, dispatch, myId }) {
           const dead = (idx[w] || []).length > 1 || B.removed.includes(w);
           const unknown = !dead && notInDict(dict, w);
           const prefixed = !dead && !unknown && maybePrefixed(dict, w);
-          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.emerald, textDecoration: dead ? "line-through" : "none" }}>{w} {dead ? "" : `+${wordPoints(w)}`}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}> לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}> אולי תחילית</span>}</span>;
+          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.emerald, textDecoration: dead ? "line-through" : "none" }}>{showHeb(w)} {dead ? "" : `+${wordPoints(w)}`}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}> לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}> אולי תחילית</span>}</span>;
         })}
       </div>
       <div className="shrink-0 text-center text-2xl font-black" style={{ color: COLORS.emerald }}>{gain} נקודות</div>

@@ -8,7 +8,8 @@ import ScoreButton from "../common/ScoreButton";
 
 export function SoloScreen({ title, onBack, right, children, center, scores }) {
   return (
-    <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col px-5 pb-10 pt-6 md:max-w-xl">
+    // With the floating "ניקוד" button, room is kept under the last button so the two never overlap.
+    <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col px-5 pb-10 pt-6 md:max-w-xl" style={scores && scores.length > 0 ? { paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 72px)" } : undefined}>
       <TopBar title={title} onBack={onBack} right={right} />
       <div className={`flex flex-1 flex-col ${center ? "items-center justify-center gap-5 text-center" : ""}`}>{children}</div>
       {scores && scores.length > 0 && <ScoreButton rows={scores} />}
