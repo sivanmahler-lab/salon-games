@@ -114,6 +114,20 @@ export function loadHost() {
     return d;
   } catch (e) { return null; }
 }
+// The summary of the saved evening was sent: remember it, and leave everything else (also its age) as it was.
+export function markSavedHost(room) {
+  try { lsSet(HOST_KEY, JSON.stringify({ ...JSON.parse(lsGet(HOST_KEY)), room })); } catch (e) { /* storage blocked */ }
+}
+/* An evening this device hosted and that was never closed (the TV was turned off, the tab was closed).
+   Returns it once it is too old to go back to, so its summary can still be sent, and forgets it. */
+export function takeAbandonedHost() {
+  try {
+    const d = JSON.parse(lsGet(HOST_KEY));
+    if (!d || !d.room || Date.now() - d.at <= HOST_MAX_AGE) return null;
+    clearHost();
+    return d;
+  } catch (e) { return null; }
+}
 export function clearHost() { try { lsSet(HOST_KEY, ""); } catch (e) { /* storage blocked */ } }
 
 /* ---------------- scroll ---------------- */
