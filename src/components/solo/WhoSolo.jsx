@@ -7,6 +7,7 @@ import { shuffle } from "../../data/datasets";
 import { WHO } from "../../data/salonContent";
 import { parsePlayers, toggleCategory, whoPool, whoTurnName } from "../../game/whoLogic";
 import { useTimer, useWakeLock } from "../../utils/soloHelpers";
+import { newOrder } from "../../game/turnOrder";
 import WhoRoom from "./WhoRoom";
 import CharacterPhoto from "../common/CharacterPhoto";
 import { Clock, Lead, Note, ScoreStrip, Section, SoloScreen, TextInput } from "./SoloUI";
@@ -18,6 +19,8 @@ const CATS = Object.keys(WHO);
 // Politicians stay off by default (they can stir an argument in a mixed group); one tap turns them on.
 const DEFAULT_CATS = CATS.filter((k) => !k.includes("פוליטיקאים"));
 const TURN_CLOCKS = [0, 60, 90, 120]; // 0 = no clock (the usual way: one character, for as long as it takes)
+
+let lastFirst = null; // who opened the last game on this phone, so someone else opens the next one
 
 function ModeSection({ mode, setMode }) {
   return (
@@ -67,8 +70,11 @@ export default function WhoSolo({ onBack }) {
   const name = whoTurnName(players, turn, round);
 
   const startGame = () => {
-    const list = parsePlayers(names);
-    notifySoloStartOnce({ game: "מי אני?", names: list });
+    const typed = parsePlayers(names);
+    // a new random order every game, fixed until it ends
+    const list = newOrder(typed.map((name, i) => ({ id: i, name })), typed.indexOf(lastFirst)).map((i) => typed[i]);
+    lastFirst = list[0] || null;
+    notifySoloStartOnce({ game: "מי אני?", names: typed });
     setPlayers(list);
     setTotals({});
     setTurn(0);
@@ -169,6 +175,7 @@ export default function WhoSolo({ onBack }) {
           <div className="max-w-[34ch]"><Note>מי שמנחש מחזיק את הטלפון מול הפנים, והמסך פונה אל כל השאר. כולם רואים את הדמות חוץ ממנו, ונותנים רמזים בלי להגיד את השם. אפשר לשאול שאלות שעונים עליהן כן או לא. כשמצליחים, מישהו אחר לוחץ "נכון".</Note></div>
         </div>
         <Btn full variant="primary" onClick={countdown}>מתחילים לספור</Btn>
+        {players.length > 1 && <div className="mt-2.5"><Btn full variant="ghost" onClick={nextTurn}>{name} לא כאן? דילוג ל{whoTurnName(players, turn + 1, round + 1)}</Btn></div>}
       </SoloScreen>
     );
   }

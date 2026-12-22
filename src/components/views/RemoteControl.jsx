@@ -4,6 +4,9 @@ import { COLORS, GAME_DEFS, playersNote } from "../../constants/theme";
 import { Btn, Avatar } from "../common/UIComponents";
 import PlayersPanel from "../common/PlayersPanel";
 import { RemoteNewGame } from "./NewGameViews";
+import Roster from "../common/Roster";
+import SkipTurn from "../common/SkipTurn";
+import { nextTurnIdx } from "../../game/turnOrder";
 import CharacterPhoto from "../common/CharacterPhoto";
 import { GameTile, GameEdge, gameColor } from "../common/GameLook";
 
@@ -49,6 +52,7 @@ function RemoteInner({ room, dispatch, onClose }) {
           <Sparkles size={40} color={COLORS.purple} />
           <Title>מתחילים את הערב</Title>
           <p className="text-sm" style={{ color: COLORS.muted }}>{can ? "כולם הצטרפו? אפשר להתחיל." : "נדרשים 2 שחקנים לפחות."}</p>
+          <Roster players={room.players} offline={room.offline} />
           <Btn full variant="primary" disabled={!can} onClick={() => dispatch({ type: "START_HUB" })}><Sparkles size={18} /> התחילו את הערב</Btn>
         </div>
       </div>
@@ -60,6 +64,7 @@ function RemoteInner({ room, dispatch, onClose }) {
     return (
       <div className={wrap}>
         {header}
+        <Roster players={room.players} offline={room.offline} className="shrink-0" />
         <Title>בחרו משחק</Title>
         <div className="flex min-h-0 flex-1 flex-col justify-center gap-3">
           {GAME_DEFS.filter((g) => room.enabledGames.includes(g.id)).map((g) => { const need3 = (g.id === "imposter" || g.id === "shrink") && room.players.length < 3; return (
@@ -82,7 +87,7 @@ function RemoteInner({ room, dispatch, onClose }) {
   if (screen === "whoami" || screen === "alias") {
     const g = room[screen];
     const turnPlayer = room.players[g.turnIdx];
-    const nextPlayer = room.players[(g.turnIdx + 1) % room.players.length];
+    const nextPlayer = room.players[nextTurnIdx(room.players, g)];
     const title = screen === "whoami" ? "מי אני?" : "אליאס";
     return (
       <div className={wrap}>
@@ -91,6 +96,7 @@ function RemoteInner({ room, dispatch, onClose }) {
         {g.phase === "ready" && (
           <div className="flex flex-1 flex-col items-center justify-center gap-4">
             <Btn full variant="primary" onClick={() => dispatch({ type: "START_TURN", game: screen })}>התחילו תור</Btn>
+            <SkipTurn full room={room} dispatch={dispatch} gameKey={screen} />
           </div>
         )}
         {g.phase === "playing" && (
@@ -120,6 +126,7 @@ function RemoteInner({ room, dispatch, onClose }) {
                 <Btn full variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>
               </>
             )}
+            <SkipTurn full room={room} dispatch={dispatch} gameKey={screen} />
           </div>
         )}
         {g.phase === "turnEnd" && (
@@ -216,6 +223,7 @@ function RemoteInner({ room, dispatch, onClose }) {
               <>
                 <Btn full variant="primary" onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={18} /> הכלל התגלה</Btn>
                 <Btn full variant="subtle" onClick={() => dispatch({ type: "SHRINK_REROLL" })}><RefreshCw size={18} /> לא בא לנו על הכלל, החליפו</Btn>
+                <Btn full variant="ghost" onClick={() => dispatch({ type: "SHRINK_SKIP", from: s.psychId })}><SkipForward size={18} /> פסיכולוג אחר, עם כלל חדש</Btn>
                 <Btn full variant="ghost" onClick={() => dispatch({ type: "SHRINK_FINISH" })}><Trophy size={18} /> סיום הסיבוב בלי גילוי</Btn>
               </>
             )}

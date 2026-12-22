@@ -13,6 +13,8 @@ import { BigNumber, Clock, Lead, Note, ScoreStrip, Section, SoloScreen, Stepper,
 const COLOR = () => gameColor("alias");
 
 
+let lastFirst = -1; // which team opened the last game on this phone, so another team opens the next one
+
 /* Alias: teams take turns, one phone in the middle. The one explaining holds the phone. */
 export default function AliasSolo({ onBack }) {
   const [stage, setStage] = useState("setup"); // setup | ready | play | review | end
@@ -48,7 +50,8 @@ export default function AliasSolo({ onBack }) {
     notifySoloStartOnce({ game: "אליאס", names: teams.map((t, i) => (t.name || "").trim() || `קבוצה ${i + 1}`), namesLabel: "קבוצות" });
     setTeams(teams.map((t, i) => ({ name: (t.name || "").trim() || `קבוצה ${i + 1}`, score: 0 })));
     deck.current = shuffle(ALIAS_WORDS);
-    setTurn(0);
+    lastFirst = shuffle(teams.map((_, i) => i).filter((i) => i !== lastFirst))[0]; // a random team opens
+    setTurn(lastFirst);
     setPlayed(0);
     setStage("ready");
   };
