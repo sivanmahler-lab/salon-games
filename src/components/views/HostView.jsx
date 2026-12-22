@@ -16,6 +16,7 @@ import { HostImposter, HostBoggle, HostFive } from "./NewGameViews";
 import { TEAM_NAMES, teamTotals } from "../../game/aliasLogic";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
+import FullscreenButton, { exitFullscreen } from "../common/FullscreenButton";
 import Roster from "../common/Roster";
 import SkipTurn from "../common/SkipTurn";
 import { nextTurnIdx } from "../../game/turnOrder";
@@ -37,12 +38,12 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
 
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-4 pt-4 landscape:max-w-6xl">
-      <div className="mb-3 flex shrink-0 items-center justify-between">
+      <div className="mb-3 [@media(max-height:600px)]:mb-1 flex shrink-0 items-center justify-between">
         <button onClick={onExit} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>
           <LogOut size={14} /> סגירת חדר
         </button>
         <Logo />
-        <div className="w-[92px]" />
+        <div className="flex min-w-[92px] justify-end"><FullscreenButton /></div>
       </div>
 
       {/* everyone who joined, always in sight: held upright, the list sits above the QR; on a wide screen (TV) it is in the left column */}
@@ -279,7 +280,7 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
       <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
         <button onClick={openPlayers} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.text, background: COLORS.surfaceAlt }}><QrCode size={16} /> הצג QR לחדר</button>
         <Logo />
-        <div className="w-[92px]" />
+        <div className="flex min-w-[92px] justify-end"><FullscreenButton /></div>
       </div>
       <GlassCard className="mb-3 shrink-0 !px-3 !py-2 text-center text-xs font-bold [@media(max-height:600px)]:hidden" style={{ color: COLORS.muted }}>
         {room.players.length} שחקנים מחוברים — המסך הזה הוא מסך המנחה, בלי סודות עליו 🙈
@@ -296,7 +297,7 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
               key={g.id}
               disabled={need3}
               onClick={() => (g.id === "imposter" ? setImpAsk(true) : dispatch({ type: "START_GAME", game: g.id }))}
-              className={`relative flex w-full overflow-hidden ${need3 ? "opacity-40" : ""} items-center gap-4 rounded-2xl border-2 p-4 pe-6 text-right transition-all active:scale-[0.98] landscape:flex-col landscape:justify-center landscape:text-center`}
+              className={`relative flex w-full overflow-hidden ${need3 ? "opacity-40" : ""} items-center gap-4 rounded-2xl border-2 p-4 pe-6 text-right landscape:[@media(max-height:600px)]:gap-1 landscape:[@media(max-height:600px)]:py-1 transition-all active:scale-[0.98] landscape:flex-col landscape:justify-center landscape:text-center`}
               style={{ borderColor: g.color, background: COLORS.surface }}
             >
               <GameEdge id={g.id} side="left" />
@@ -535,7 +536,7 @@ export function HostLexicon({ room, dispatch, onBack }) {
 
 /* Host screens: one main action, big and alone; the other actions smaller, in one row under it, with a short divider,
    so it is always clear what to press now. Status (who answered) sits above, never between the buttons. */
-const PRIMARY = "!px-8 !py-4 !text-lg";
+const PRIMARY = "!px-8 !py-4 !text-lg [@media(max-height:600px)]:!py-2.5";
 function HostActions({ primary, secondary, note }) {
   return (
     <div className="flex w-full flex-col items-center gap-2">
@@ -578,7 +579,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
         ]}
       />
 
-      <div className={`flex min-h-0 flex-1 flex-col items-center text-center ${compact ? "justify-start gap-1.5" : "justify-center gap-3"}`}>
+      <div className={`flex min-h-0 flex-1 flex-col items-center text-center ${compact ? "justify-start gap-1.5" : "justify-center gap-3 [@media(max-height:600px)]:gap-1.5"}`}>
         {!compact && <div className="text-xs font-bold" style={{ color: COLORS.sky }}>המילה הלועזית</div>}
         <div className="font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif", fontSize: compact ? "clamp(1.4rem, min(7vw, 5vh), 2.4rem)" : "clamp(2rem, min(10vw, 12vh), 5rem)" }}>{entry.w}</div>
 
@@ -693,11 +694,11 @@ export function HostShrink({ room, dispatch, onBack }) {
       {s.phase === "select" && (
         <div className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="shrink-0 text-center">
-            <Stethoscope size={40} color={COLORS.emerald} className="mx-auto" />
+            <Stethoscope size={40} color={COLORS.emerald} className="mx-auto [@media(max-height:600px)]:hidden" />
             <div className="mt-3 text-xl font-black" style={{ color: COLORS.text }}>מי בתור לאבחן הערב?</div>
             <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>הבחירה תישלח ישירות לטלפון של כל אחד — לא צריך להעביר שום דבר.</p>
           </div>
-          <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-2 overflow-y-auto landscape:grid-cols-2">
+          <div className={`grid min-h-0 flex-1 grid-cols-1 content-start gap-2 overflow-y-auto ${room.players.length > 6 ? "landscape:grid-cols-4" : "landscape:grid-cols-2"}`}>
             {room.players.map((p, i) => (
               <button
                 key={p.id}
@@ -811,6 +812,8 @@ export function BoardButton() {
 
 export function HostPodium({ room, dispatch, onExit }) {
   return (
+    <>
+    <div className="absolute left-5 top-4 z-20"><FullscreenButton /></div>
     <Podium
       tv
       players={room.players}
@@ -825,6 +828,7 @@ export function HostPodium({ room, dispatch, onExit }) {
         </div>
       }
     />
+    </>
   );
 }
 
@@ -940,6 +944,9 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
     const t = setTimeout(() => localDispatch(activeKey === "boggle" ? { type: "BOG_TICK" } : { type: "TICK", game: activeKey }), 1000);
     return () => clearTimeout(t);
   }, [room]);
+
+  // Closing the room goes back to the entry screen, which has no such button: leave full screen with it.
+  useEffect(() => exitFullscreen, []);
 
   const backToHub = () => localDispatch({ type: "BACK_TO_HUB" });
   useScrollTop(`${setupDone}|${room.screen}`);

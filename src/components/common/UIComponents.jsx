@@ -4,6 +4,7 @@ import { HelpCircle, Home, LogOut, Trophy, QrCode } from "lucide-react";
 import { COLORS, AVATAR_COLORS } from "../../constants/theme";
 import { LOOKS, lookColor } from "../../constants/looks";
 import { GameChip } from "./GameLook";
+import FullscreenButton from "./FullscreenButton";
 
 export function GlowBG() {
   return (
@@ -15,7 +16,8 @@ export function GlowBG() {
 }
 
 export function Btn({ children, onClick, variant = "primary", disabled, className = "", full }) {
-  const base = "inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-bold text-[15px] transition-all active:scale-95 disabled:opacity-40 disabled:active:scale-100 shadow-lg shadow-black/30";
+  const tv = useContext(HostBarContext); // on the host screen the text grows with the screen, to be read from the sofa
+  const base = "inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-bold transition-all active:scale-95 disabled:opacity-40 disabled:active:scale-100 shadow-lg shadow-black/30";
   const style =
     variant === "primary"
       ? { background: COLORS.amber, color: COLORS.ink }
@@ -29,7 +31,7 @@ export function Btn({ children, onClick, variant = "primary", disabled, classNam
       ? { background: "transparent", border: `1px solid ${COLORS.border}`, color: COLORS.text }
       : { background: COLORS.surfaceAlt, color: COLORS.text };
   return (
-    <button onClick={onClick} disabled={disabled} style={style} className={`${full ? "w-full" : ""} ${base} ${className}`}>
+    <button onClick={onClick} disabled={disabled} style={style} className={`${full ? "w-full" : ""} ${tv ? "text-[0.9375rem]" : "text-[15px]"} ${base} ${className}`}>
       {children}
     </button>
   );
@@ -176,6 +178,7 @@ export function TopBar({ title, onBack, backLabel, right, helpTitle, helpSteps, 
           <button onClick={openScores} className={barBtn} style={{ color: COLORS.amber, background: COLORS.surfaceAlt }}><Trophy size={16} /> לוח התוצאות</button>
           {onBack && <button onClick={onBack} className={barBtn} style={{ color: COLORS.text, background: COLORS.surfaceAlt }}><Home size={16} /> ללובי</button>}
           <button onClick={openPlayers} className={barBtn} style={{ color: COLORS.text, background: COLORS.surfaceAlt }}><QrCode size={16} /> הצג QR לחדר</button>
+          <FullscreenButton />
         </div>
       ) : onBack ? (
         <button onClick={onBack} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>
