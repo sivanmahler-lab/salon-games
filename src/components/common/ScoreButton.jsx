@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Trophy, X, Settings, Sun, Moon, Type, Volume2, VolumeX } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { CountUp } from "./GameLook";
+import { ntfyLog, notifyTest } from "../../utils/notify";
 
 /* A "ניקוד" button that floats on every screen and opens the current scores. */
 export default function ScoreButton({ rows, title = "הניקוד עכשיו", className = "", hideButton = false }) {
@@ -78,10 +79,36 @@ export function SettingsButton({ prefs, onChange, showGear, onStats }) {
             <Row icon={prefs.light ? Sun : Moon} label="מצב בהיר" on={prefs.light} k="light" />
             <Row icon={Type} label="אותיות גדולות" on={prefs.large} k="large" />
             <Row icon={prefs.sound ? Volume2 : VolumeX} label="צלילים ורטט" on={prefs.sound} k="sound" />
+            <NtfyCheck />
             {onStats && <button onClick={() => { setOpen(false); onStats(); }} className="mt-1 rounded-xl py-2 text-xs font-bold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>סטטיסטיקת משחקים (לבעלת האתר)</button>}
           </div>
         </div>
       )}
     </>
+  );
+}
+
+/* Temporary diagnostics for the phone notifications: the last attempts on this device and their result,
+   and a button that sends a test message. Sending never affects a game. */
+function NtfyCheck() {
+  const [log, setLog] = useState(() => ntfyLog());
+  const [busy, setBusy] = useState(false);
+  React.useEffect(() => {
+    const h = () => setLog(ntfyLog());
+    window.addEventListener("salon-ntfy-log", h);
+    return () => window.removeEventListener("salon-ntfy-log", h);
+  }, []);
+  return (
+    <div className="mt-1 rounded-2xl border p-3 text-right" style={{ borderColor: COLORS.border, background: COLORS.surfaceAlt }}>
+      <div className="mb-1 text-xs font-black" style={{ color: COLORS.text }}>בדיקת התראות (זמני)</div>
+      {log.length ? (
+        <ul className="mb-2 space-y-0.5 text-[11px]" style={{ color: COLORS.muted }}>
+          {log.map((x, i) => <li key={i}><bdi dir="ltr">{x.t}</bdi> · {x.kind}: <b style={{ color: COLORS.text }}>{x.result}</b></li>)}
+        </ul>
+      ) : <p className="mb-2 text-[11px]" style={{ color: COLORS.muted }}>עוד לא היה ניסיון שליחה מהמכשיר הזה.</p>}
+      <button disabled={busy} onClick={() => { setBusy(true); notifyTest().finally(() => setBusy(false)); }} className="w-full rounded-xl py-2 text-xs font-bold" style={{ minHeight: 44, color: COLORS.text, background: COLORS.surface, border: `1px solid ${COLORS.border}` }}>
+        {busy ? "שולחים..." : "שליחת התראת בדיקה"}
+      </button>
+    </div>
   );
 }
