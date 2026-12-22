@@ -20,7 +20,7 @@ import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { trackStart } from "../../utils/stats";
 import { EVENT_PACKS } from "../../data/eventPacks";
-import { GameTile, GameEdge, CountUp, WaitRoster, Feedback } from "../common/GameLook";
+import { GameTile, GameEdge, CountUp, WaitRoster, Feedback, gameColor } from "../common/GameLook";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost , useScrollTop } from "../../utils/extras";
 
@@ -369,7 +369,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
       {teams && (
         <div className="flex shrink-0 justify-center gap-4 pt-1 text-sm font-black">
           {TEAM_NAMES.map((n, i) => (
-            <span key={n} className="rounded-xl border px-3 py-1" style={{ borderColor: i === g.turnIdx % 2 ? COLORS.amber : COLORS.border, color: i === g.turnIdx % 2 ? COLORS.amber : COLORS.muted }}>{n}: {totals[i]}</span>
+            <span key={n} className="rounded-xl border px-3 py-1" style={{ borderColor: i === g.turnIdx % 2 ? color : COLORS.border, color: i === g.turnIdx % 2 ? color : COLORS.muted }}>{n}: {totals[i]}</span>
           ))}
         </div>
       )}
@@ -406,7 +406,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
           {gameKey === "whoami" ? (
             /* big cream card, like the design sketch. The character itself stays hidden on this screen. */
             <div className="flex w-full flex-col items-center gap-3 rounded-[28px] px-6 py-6" style={{ background: creamCard(), border: `1px solid ${COLORS.border}`, boxShadow: "0 6px 0 rgba(0,0,0,0.15)" }}>
-              <div className="flex shrink-0 items-center justify-center rounded-full" style={{ width: "min(24vw, 18vh)", height: "min(24vw, 18vh)", background: COLORS.purple, color: "#1F1613", fontSize: "min(14vw, 11vh)", fontFamily: DISPLAY, fontWeight: 600 }}>?</div>
+              <div className="flex shrink-0 items-center justify-center rounded-full" style={{ width: "min(24vw, 18vh)", height: "min(24vw, 18vh)", background: gameColor("whoami"), color: COLORS.ink, fontSize: "min(14vw, 11vh)", fontFamily: DISPLAY, fontWeight: 600 }}>?</div>
               <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: "clamp(26px, 5.5vh, 60px)", lineHeight: 1.1, color: "#1F1613" }}>התור של {turnPlayer.name}</div>
               <div className="text-base font-bold" style={{ color: "#5A4A40" }}>{playingCopy(turnPlayer.name)} הדמות גלויה רק בטלפונים של שאר השחקנים.</div>
             </div>
@@ -473,7 +473,7 @@ export function HostWhoAmI({ room, dispatch, onBack }) {
       dispatch={dispatch}
       gameKey="whoami"
       title="מי אני?"
-      color={COLORS.purple}
+      color={gameColor("whoami")}
       stampLabel="הכרטיס גלוי עכשיו רק בטלפונים של שאר השחקנים"
       onBack={onBack}
       helpTitle="איך משחקים ב'מי אני?' (מסך מנחה)"
@@ -496,7 +496,7 @@ export function HostAlias({ room, dispatch, onBack }) {
       dispatch={dispatch}
       gameKey="alias"
       title="אליאס"
-      color={COLORS.amber}
+      color={gameColor("alias")}
       stampLabel="המילה מוצגת רק בטלפון של מי שמסביר עכשיו"
       onBack={onBack}
       helpTitle="איך משחקים ב'אליאס' (מסך מנחה)"
@@ -716,7 +716,7 @@ export function HostShrink({ room, dispatch, onBack }) {
 
       {s.phase === "diagnose" && (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto text-center">
-          <Eye size={40} color={COLORS.amber} />
+          <Eye size={40} color={gameColor("shrink")} />
           <div className="text-xl font-black" style={{ color: COLORS.text }}>תור האבחון של {psych?.name}</div>
           {!s.found && <p className="text-sm" style={{ color: COLORS.muted }}>שאר השחקנים ({others.map((p) => p.name).join(", ")}) קיבלו את אותו כלל סודי, ועכשיו צריך לגלות אותו בשאלות.</p>}
           <div className="flex items-center gap-4 text-sm font-bold" style={{ color: COLORS.muted }}>
@@ -727,10 +727,10 @@ export function HostShrink({ room, dispatch, onBack }) {
             {s.found && <Check size={16} color={COLORS.emerald} />}
           </div>
           {shrinkHints(s.rule).slice(0, s.clues || 0).map((h, i) => (
-            <div key={i} className="rounded-xl border px-4 py-1.5 text-sm font-bold" style={{ borderColor: COLORS.amber, color: COLORS.text }}>רמז {i + 1}: {h}</div>
+            <div key={i} className="rounded-xl border px-4 py-1.5 text-sm font-bold" style={{ borderColor: gameColor("shrink"), color: COLORS.text }}>רמז {i + 1}: {h}</div>
           ))}
           {!s.found && s.guess && (
-            <div className="w-full max-w-md rounded-2xl border-2 p-3" style={{ borderColor: COLORS.sky, background: `${COLORS.sky}1a` }}>
+            <div className="w-full max-w-md rounded-2xl border-2 p-3" style={{ borderColor: gameColor("shrink"), background: `${gameColor("shrink")}1a` }}>
               <div className="font-black" style={{ color: COLORS.text }}>{psych?.name} מנחש/ת{s.guess.text ? `: "${s.guess.text}"` : " (בקול)"}</div>
               <div className="mb-2 text-sm" style={{ color: COLORS.muted }}>הקבוצה מאשרת בטלפונים, או כאן:</div>
               <div className="flex justify-center gap-2">

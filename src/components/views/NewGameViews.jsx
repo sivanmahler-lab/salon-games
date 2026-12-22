@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Home, ArrowLeft, Trophy, Eye, EyeOff, RefreshCw, Play, Check } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
-import { CountUp, WaitRoster, Feedback } from "../common/GameLook";
+import { CountUp, WaitRoster, Feedback, gameColor } from "../common/GameLook";
 import { useBeepWhen } from "../../utils/soloHelpers";
 import { useLastTicks } from "../../utils/turnAlert";
 import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT, FIVE_N, showHeb } from "../../game/newGames";
@@ -55,7 +55,7 @@ export function HostImposter({ room, dispatch, onBack }) {
           <>
             <div className="text-2xl font-black" style={{ color: COLORS.text }}>הקטגוריה: {I.cat}</div>
             <p className="text-sm" style={{ color: COLORS.muted }}>כולם מציצים בטלפון בסתר. מי שקיבל מילה זוכר אותה, ומי שקיבל את תפקיד המתחזה שומר את הסוד</p>
-            <div className="text-lg font-black" style={{ color: COLORS.amber }}>{seenN} מתוך {room.players.length} ראו</div>
+            <div className="text-lg font-black" style={{ color: gameColor("imposter") }}>{seenN} מתוך {room.players.length} ראו</div>
             <Chips room={room} done={(id) => I.seen[id]} />
             <Btn variant="ghost" onClick={() => dispatch({ type: "IMP_TO_TALK" })}>מתחילים בלי לחכות לכולם</Btn>
           </>
@@ -93,7 +93,7 @@ export function HostImposter({ room, dispatch, onBack }) {
               {I.caught ? "המתחזה נתפס!" : "המתחזה ברח!"}
             </div>
             <div className="text-2xl font-black" style={{ color: COLORS.text }}>המתחזה: {nameOf(room, I.imposterId)}</div>
-            <div className="text-lg font-bold" style={{ color: COLORS.amber }}>המילה הייתה: {I.word}</div>
+            <div className="text-lg font-bold" style={{ color: gameColor("imposter") }}>המילה הייתה: {I.word}</div>
             {I.caught && <div className="text-sm" style={{ color: COLORS.muted }}>{I.guess ? `המתחזה ניחש: ${I.guess} ${I.guess === I.word ? "✓" : "✗"}` : "המתחזה לא ניחש"}</div>}
             <div className="flex flex-wrap justify-center gap-2">
               {room.players.map((p) => (
@@ -152,7 +152,7 @@ export function PlayerImposter({ room, dispatch, myId }) {
     const pos = I.order.indexOf(myId) + 1;
     return (
       <div className={phoneWrap}>
-        <div className="shrink-0 text-center text-sm font-bold" style={{ color: COLORS.amber }}>המקום שלך בסדר הרמזים: {pos}. אומרים מילה או משפט קצר, ואז דיון.</div>
+        <div className="shrink-0 text-center text-sm font-bold" style={{ color: gameColor("imposter") }}>המקום שלך בסדר הרמזים: {pos}. אומרים מילה או משפט קצר, ואז דיון.</div>
         <div className="min-h-0 flex-1 content-center">{card}</div>
         {toggle}
       </div>
@@ -209,7 +209,7 @@ export function PlayerImposter({ room, dispatch, myId }) {
         <Trophy size={40} color={COLORS.amber} />
         <Feedback kind={I.caught ? "ok" : "bad"}>{I.caught ? "המתחזה נתפס!" : "המתחזה ברח!"}</Feedback>
         <div className="text-lg font-bold" style={{ color: COLORS.text }}>המתחזה: {nameOf(room, I.imposterId)}</div>
-        <div className="font-bold" style={{ color: COLORS.amber }}>המילה: {I.word}</div>
+        <div className="font-bold" style={{ color: gameColor("imposter") }}>המילה: {I.word}</div>
         <div className={`text-2xl font-black ${gain ? "salon-pop" : ""}`} style={{ color: gain ? COLORS.emerald : COLORS.muted }}>{gain ? <>+<CountUp value={gain} /> נקודות</> : "בלי נקודות הפעם"}</div>
       </div>
     </div>
@@ -303,7 +303,7 @@ function TimerRing({ left, total }) {
   const r = 44;
   const c = 2 * Math.PI * r;
   const frac = total ? Math.max(0, Math.min(1, left / total)) : 0;
-  const col = left <= 10 ? COLORS.coral : COLORS.amber;
+  const col = left <= 10 ? COLORS.coral : gameColor("boggle");
   const box = "min(30vw, 26vh)";
   return (
     <div className="relative shrink-0" style={{ width: box, height: box }}>
@@ -469,7 +469,7 @@ export function PlayerBoggle({ room, dispatch, myId }) {
     return (
       <div className={phoneWrap}>
         <div className="flex shrink-0 items-center justify-between">
-          <div className="text-2xl font-black" dir="ltr" style={{ color: B.timeLeft <= 10 ? COLORS.coral : COLORS.amber }}><span className={B.timeLeft <= 10 && !room.paused ? "salon-urgent" : ""}>{fmt(B.timeLeft)}</span></div>
+          <div className="text-2xl font-black" dir="ltr" style={{ color: B.timeLeft <= 10 ? COLORS.coral : gameColor("boggle") }}><span className={B.timeLeft <= 10 && !room.paused ? "salon-urgent" : ""}>{fmt(B.timeLeft)}</span></div>
           <div className="text-sm font-bold" style={{ color: COLORS.muted }}>{mine.length} מילים</div>
         </div>
         {/* my words sit above the board, so they are always in sight (newest first) */}
@@ -549,7 +549,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
       <Title>בוגל</Title>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
         {B.phase === "ready" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_BEGIN" })}>התחלה</Btn>}
-        {B.phase === "play" && (<><div className="text-3xl font-black" style={{ color: COLORS.amber }}>{fmt(B.timeLeft)}</div><Btn full variant="ghost" onClick={() => dispatch({ type: "BOG_END" })}>סיום מוקדם</Btn></>)}
+        {B.phase === "play" && (<><div className="text-3xl font-black" style={{ color: gameColor("boggle") }}>{fmt(B.timeLeft)}</div><Btn full variant="ghost" onClick={() => dispatch({ type: "BOG_END" })}>סיום מוקדם</Btn></>)}
         {B.phase === "review" && (<><p className="text-sm" style={{ color: COLORS.muted }}>בחרו שחקן כדי להציג את המילים שלו במסך הראשי. מילים לא תקינות מוחקים שם.</p><div className="flex flex-wrap justify-center gap-2">{room.players.map((p) => <Btn key={p.id} variant={B.show === p.id ? "gold" : "ghost"} onClick={() => dispatch({ type: "BOG_SHOW", id: p.id })}>{p.name}</Btn>)}</div><Btn full variant="primary" onClick={() => dispatch({ type: "BOG_FINISH" })}>סיום וחישוב ניקוד</Btn></>)}
         {B.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_NEXT" })}>סבב חדש</Btn>}
       </div>
@@ -571,7 +571,7 @@ function FiveAnswers({ items, big }) {
   return (
     <ol className="flex flex-wrap justify-center gap-2">
       {items.map((w, i) => (
-        <li key={i} className={`rounded-xl border px-3 py-1.5 font-black ${big ? "text-lg" : "text-sm"}`} style={{ borderColor: COLORS.amber, color: COLORS.text, background: `${COLORS.amber}1a` }}>{i + 1}. {w}</li>
+        <li key={i} className={`rounded-xl border px-3 py-1.5 font-black ${big ? "text-lg" : "text-sm"}`} style={{ borderColor: gameColor("five"), color: COLORS.text, background: `${gameColor("five")}1a` }}>{i + 1}. {w}</li>
       ))}
     </ol>
   );
@@ -650,7 +650,7 @@ export function HostFive({ room, dispatch, onBack }) {
         {F.phase === "write" && (
           <>
             <p className="text-sm" style={{ color: COLORS.muted }}>בתור של {tName}: 5 תשובות אמיתיות בטלפון, וכל השאר כותבים 5 ניחושים</p>
-            <div className="text-lg font-black" style={{ color: COLORS.amber }}>{doneN} מתוך {room.players.length} שלחו</div>
+            <div className="text-lg font-black" style={{ color: gameColor("five") }}>{doneN} מתוך {room.players.length} שלחו</div>
             <Chips room={room} done={(id) => F.lists[id]} />
             <div className="flex flex-wrap justify-center gap-2">
               <Btn variant="ghost" onClick={() => dispatch({ type: "FIVE_SWAP" })}><RefreshCw size={18} /> שאלה אחרת</Btn>
@@ -695,8 +695,8 @@ export function PlayerFive({ room, dispatch, myId }) {
   const [editing, setEditing] = useState(!mine);
   useEffect(() => { setItems(mine ? [...mine, ...blank()].slice(0, FIVE_N) : blank()); setEditing(!mine); }, [F.round, F.qIdx]); // eslint-disable-line react-hooks/exhaustive-deps
   const question = (
-    <div className="shrink-0 rounded-3xl border-2 p-4 text-center" style={{ borderColor: me ? COLORS.amber : COLORS.border, background: COLORS.surface }}>
-      <div className="text-xs font-bold" style={{ color: me ? COLORS.amber : COLORS.muted }}>{me ? "הפעם החמישייה שלך!" : `החמישייה של ${tName}`}</div>
+    <div className="shrink-0 rounded-3xl border-2 p-4 text-center" style={{ borderColor: me ? gameColor("five") : COLORS.border, background: COLORS.surface }}>
+      <div className="text-xs font-bold" style={{ color: me ? gameColor("five") : COLORS.muted }}>{me ? "הפעם החמישייה שלך!" : `החמישייה של ${tName}`}</div>
       <div className="mt-1 text-xl font-black leading-snug" style={{ color: COLORS.text }}>{fiveText(F.qIdx, tName, me)}</div>
     </div>
   );
@@ -714,7 +714,7 @@ export function PlayerFive({ room, dispatch, myId }) {
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
               {items.map((v, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="w-5 shrink-0 text-center font-black" style={{ color: COLORS.amber }}>{i + 1}</span>
+                  <span className="w-5 shrink-0 text-center font-black" style={{ color: gameColor("five") }}>{i + 1}</span>
                   <input
                     value={v}
                     maxLength={40}

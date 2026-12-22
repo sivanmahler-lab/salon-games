@@ -5,7 +5,7 @@ import { Btn, Avatar } from "../common/UIComponents";
 import PlayersPanel from "../common/PlayersPanel";
 import { RemoteNewGame } from "./NewGameViews";
 import CharacterPhoto from "../common/CharacterPhoto";
-import { GameTile, GameEdge } from "../common/GameLook";
+import { GameTile, GameEdge, gameColor } from "../common/GameLook";
 
 /* Host remote: lets one phone press the host buttons (start the evening, pick a game, start a turn,
    "got it" / "skip", pause, next turn), so nobody has to walk up to the TV or use its remote.
@@ -97,7 +97,7 @@ function RemoteInner({ room, dispatch, onClose }) {
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
             {screen !== "whoami" && (
               <>
-                <div className="text-4xl font-black" style={{ color: COLORS.amber }}>⏱ {g.timeLeft}</div>
+                <div className="text-4xl font-black" style={{ color: gameColor("alias") }}>⏱ <bdi dir="ltr">{g.timeLeft}</bdi></div>
                 <div className="flex gap-6 text-sm font-bold">
                   <span style={{ color: COLORS.emerald }}>נכונות: {g.correct}</span>
                   <span style={{ color: COLORS.coral }}>דילוגים: {g.skips}</span>
