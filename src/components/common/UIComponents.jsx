@@ -101,15 +101,17 @@ export function Confetti({ burstKey }) {
   const emojis = ["🎉", "✨", "🎊", "⭐", "🏆"];
   if (!burstKey) return null;
   return (
-    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+    // Behind the screen's content (negative layer), and only in the lower part of the screen: it rises from the
+    // bottom and fades out by mid-height, so it never passes over a title, and buttons stay on top of it.
+    <div className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1 }} aria-hidden="true">
       {Array.from({ length: 20 }).map((_, i) => {
         const x = Math.random() * 100;
         const delay = Math.random() * 0.3;
         return (
           <motion.div
             key={`${burstKey}-${i}`}
-            initial={{ opacity: 1, top: "40%", left: `${x}%`, scale: 0.6 }}
-            animate={{ opacity: 0, top: "-10%", scale: 1.2, rotate: Math.random() * 180 }}
+            initial={{ opacity: 1, top: "102%", left: `${x}%`, scale: 0.6 }}
+            animate={{ opacity: 0, top: "58%", scale: 1.2, rotate: Math.random() * 180 }}
             transition={{ duration: 1.4, delay, ease: "easeOut" }}
             className="absolute text-3xl"
           >

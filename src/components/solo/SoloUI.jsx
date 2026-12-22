@@ -1,7 +1,7 @@
 import React from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, Trophy } from "lucide-react";
 import { COLORS } from "../../constants/theme";
-import { TopBar } from "../common/UIComponents";
+import { TopBar, openScores } from "../common/UIComponents";
 import ScoreButton from "../common/ScoreButton";
 
 /* Shared pieces for the one-phone games, in the same look as the rest of the app. */
@@ -9,11 +9,21 @@ import ScoreButton from "../common/ScoreButton";
 const TITLE_GAME = { "אליאס": "alias", "מי אני": "whoami", "הפסיכולוג": "shrink", "חידון לקסיקון": "lexicon", "אימון בוגל": "boggle" };
 export function SoloScreen({ title, onBack, right, children, center, scores }) {
   return (
-    // With the floating "ניקוד" button, room is kept under the last button so the two never overlap.
-    <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col px-5 pb-10 pt-6 md:max-w-xl" style={scores && scores.length > 0 ? { paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 72px)" } : undefined}>
-      <TopBar title={title} onBack={onBack} right={right} game={TITLE_GAME[title]} />
+    // The "ניקוד" button sits in the title bar (not floating), so it never covers a list row or a button.
+    <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col px-5 pb-10 pt-6 md:max-w-xl">
+      <TopBar
+        title={title}
+        onBack={onBack}
+        game={TITLE_GAME[title]}
+        right={scores && scores.length > 0 ? (
+          <span className="flex items-center gap-2">
+            {right}
+            <button onClick={openScores} className="flex items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold" style={{ minHeight: 44, borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}><Trophy size={14} /> ניקוד</button>
+          </span>
+        ) : right}
+      />
       <div className={`flex flex-1 flex-col ${center ? "items-center justify-center gap-5 text-center" : ""}`}>{children}</div>
-      {scores && scores.length > 0 && <ScoreButton rows={scores} />}
+      {scores && scores.length > 0 && <ScoreButton hideButton rows={scores} />}
     </div>
   );
 }

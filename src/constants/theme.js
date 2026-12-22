@@ -44,7 +44,7 @@ export const GAME_DEFS = [
   { id: "lexicon", players: "2 עד 8", max: 8, title: "לקסיקון", desc: "מילה לועזית אחת, כולם ממציאים לה הגדרה, ומנחשים את האמיתית", icon: BookOpen, get color() { return COLORS.sky; } },
   { id: "imposter", players: "4 עד 10", max: 10, title: "המתחזה", desc: "כולם מקבלים מילה סודית חוץ ממתחזה אחד, ומנסים לחשוף אותו", icon: Ghost, get color() { return COLORS.coral; } },
   { id: "boggle", players: "2 עד 8", max: 8, title: "בוגל", desc: "לוח של 16 אותיות, 2 דקות, מי מוצא הכי הרבה מילים", icon: Grid3x3, get color() { return COLORS.lime; } },
-  { id: "five", players: "3 עד 10", max: 10, title: "החמישייה", desc: "שחקן אחד כותב 5 תשובות על עצמו, וכולם מנסים לקלוע אליהן", icon: Hand, color: "#F6B8D1" },
+  { id: "five", players: "3 עד 10", max: 10, title: "החמישייה", desc: "שחקן אחד כותב 5 תשובות על עצמו, וכולם מנסים לקלוע אליהן", icon: Hand, get color() { return COLORS.ink === "#FFFFFF" ? "#A8466E" : "#F6B8D1"; } }, // a deeper pink in light mode, to stay readable
 ];
 
 /* recommended group size for a game, and a gentle note when the room is bigger than that */
