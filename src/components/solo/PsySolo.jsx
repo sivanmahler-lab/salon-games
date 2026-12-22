@@ -3,11 +3,13 @@ import { COLORS } from "../../constants/theme";
 import { Btn, PartyCard } from "../common/UIComponents";
 import { drawRule, sampleQuestions } from "../../game/psyLogic";
 import { Lead, Note, Section, SoloScreen, Stepper } from "./SoloUI";
-import { Feedback, CountUp } from "../common/GameLook";
+import { Feedback, CountUp, gameColor } from "../common/GameLook";
 import { notifySoloStartOnce } from "../../utils/notify";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 
-const COLOR = COLORS.emerald;
+// the game's identity colour, the same as on its card and title (light or dark version as the look)
+const COLOR = () => gameColor("shrink");
+
 
 // The deck of rules lives for the whole visit, so a rule does not come back until all 20 have been used.
 let ruleDeck = [];
@@ -44,7 +46,7 @@ export default function PsySolo({ onBack }) {
           <ol className="space-y-3">
             {STEPS.map((s, i) => (
               <li key={i} className="flex items-start gap-3 text-[15px]" style={{ color: COLORS.text }}>
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black" style={{ background: `${COLOR}33`, color: COLOR }}>{i + 1}</span>
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black" style={{ background: `${COLOR()}33`, color: COLOR() }}>{i + 1}</span>
                 <span>{s}</span>
               </li>
             ))}
@@ -58,7 +60,7 @@ export default function PsySolo({ onBack }) {
   if (stage === "ask") {
     return (
       <SoloScreen title="הפסיכולוג" onBack={onBack} center>
-        <Lead color={COLOR}>לפני שממשיכים</Lead>
+        <Lead color={COLOR()}>לפני שממשיכים</Lead>
         <h2 className="text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>הפסיכולוג מחוץ לחדר?</h2>
         <div className="max-w-[34ch]"><Note>שהוא לא יציץ. החוק יופיע במסך הבא.</Note></div>
         <div className="mt-6 w-full">
@@ -72,7 +74,7 @@ export default function PsySolo({ onBack }) {
     return (
       <SoloScreen title="הפסיכולוג" onBack={onBack}>
         <div className="flex flex-1 items-center py-6">
-          <PartyCard key={rule} big stampColor={COLOR} stampLabel="החוק של הסיבוב">{rule}</PartyCard>
+          <PartyCard key={rule} big stampColor={COLOR()} stampLabel="החוק של הסיבוב">{rule}</PartyCard>
         </div>
         <div className="space-y-2.5">
           <Btn full variant="success" onClick={() => setStage("hidden")}>הבנו, מסתירים</Btn>
@@ -85,7 +87,7 @@ export default function PsySolo({ onBack }) {
   if (stage === "hidden") {
     return (
       <SoloScreen title="הפסיכולוג" onBack={onBack} center>
-        <Lead color={COLOR}>החוק מוסתר</Lead>
+        <Lead color={COLOR()}>החוק מוסתר</Lead>
         <h2 className="text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>קוראים לפסיכולוג</h2>
         <div className="max-w-[34ch]"><Note>כולם זוכרים את החוק? אפשר להמשיך.</Note></div>
         <div className="mt-6 w-full">
@@ -128,7 +130,7 @@ export default function PsySolo({ onBack }) {
   if (stage === "judge") {
     return (
       <SoloScreen title="הפסיכולוג" onBack={onBack} center>
-        <Lead color={COLOR}>הפסיכולוג אומר את הניחוש בקול</Lead>
+        <Lead color={COLOR()}>הפסיכולוג אומר את הניחוש בקול</Lead>
         <div className="max-w-[34ch]"><Note>כל מי שיודע את החוק מחליט: האם הוא צדק? (אפשר לקבל גם ניחוש במילים אחרות, אם הרעיון נכון)</Note></div>
         <div className="grid w-full grid-cols-2 gap-3">
           <Btn variant="danger" onClick={() => { setMisses(misses + 1); setStage("play"); }}>✗ לא צדק</Btn>
@@ -144,7 +146,7 @@ export default function PsySolo({ onBack }) {
     <SoloScreen title="הפסיכולוג" onBack={onBack}>
       <div className="flex flex-1 flex-col items-center justify-center gap-5 py-6">
         <Feedback kind={found ? "ok" : "bad"}>{found ? "הפסיכולוג גילה את החוק!" : "החוק לא התגלה הפעם"}</Feedback>
-        <PartyCard key={rule} big stampColor={COLOR} stampLabel="החוק היה">{rule}</PartyCard>
+        <PartyCard key={rule} big stampColor={COLOR()} stampLabel="החוק היה">{rule}</PartyCard>
         <div className={`text-center text-lg font-black ${pts ? "salon-pop" : ""}`} style={{ color: COLORS.amber }}><CountUp value={pts} /> נקודות לפסיכולוג</div>
         <Note>{asked > 0 ? `${asked} שאלות, ` : ""}{clues} רמזים{misses ? `, ${misses} ניחושים שגויים` : ""}. סך הכול בערב הזה: {total} נקודות.</Note>
       </div>

@@ -7,7 +7,10 @@ import { getRoomTransport } from "../../utils/whoRoomTransport";
 import { lsGet, lsSet } from "../../utils/soloHelpers";
 import { Lead, Note, Section, TextInput } from "./SoloUI";
 
-const COLOR = COLORS.purple;
+import { gameColor } from "../common/GameLook";
+// the game's identity colour, the same as on its card and title (light or dark version as the look)
+const COLOR = () => gameColor("whoami");
+
 
 /* Who am I, everyone on their own phone. Your character shows on everyone's phone except yours.
    Play does not wait for anyone to find out who they are: after each turn it moves on to the next player. */
@@ -115,7 +118,7 @@ export default function WhoRoom({ modeSection }) {
   return (
     <>
       <div className="flex items-baseline justify-between">
-        <Lead color={COLOR}>חדר {code}</Lead>
+        <Lead color={COLOR()}>חדר {code}</Lead>
         <span className="text-xs" style={{ color: COLORS.muted }}>{connected ? `${sorted.length} שחקנים` : "מתחבר..."}</span>
       </div>
       {R && R.error && (
@@ -126,7 +129,7 @@ export default function WhoRoom({ modeSection }) {
 
       <div
         className="mt-4 flex items-baseline gap-2.5 rounded-2xl border px-4 py-3"
-        style={{ borderColor: myTurn ? COLOR : COLORS.border, background: myTurn ? COLORS.purple : COLORS.surface }}
+        style={{ borderColor: myTurn ? COLOR() : COLORS.border, background: myTurn ? COLORS.purple : COLORS.surface }}
       >
         {cur ? (
           <>
@@ -180,7 +183,7 @@ export default function WhoRoom({ modeSection }) {
       <Section title="נושא לדמות שלי">
         <div className="flex flex-wrap gap-2">
           {["all", ...Object.keys(WHO)].map((k) => (
-            <Chip big key={k} label={k === "all" ? "הכל" : k} color={COLOR} active={cat === k} onClick={() => setCat(k)} />
+            <Chip big key={k} label={k === "all" ? "הכל" : k} color={COLOR()} active={cat === k} onClick={() => setCat(k)} />
           ))}
         </div>
       </Section>

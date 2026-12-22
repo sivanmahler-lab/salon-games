@@ -5,11 +5,13 @@ import { Btn } from "../common/UIComponents";
 import { loadLexicon } from "../../data/lexiconStore";
 import { lsGet, lsSet } from "../../utils/soloHelpers";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
-import { Feedback, CountUp } from "../common/GameLook";
+import { Feedback, CountUp, gameColor } from "../common/GameLook";
+
+// the game's identity colour, the same as on its card and title (light or dark version as the look)
+const COLOR = () => gameColor("lexicon");
 
 /* Lexicon quiz, to play alone: a foreign word and four definitions, pick the real one.
    The three wrong answers are definitions of other words from the same lexicon. */
-const COLOR = COLORS.sky;
 const ROUND = 10;
 const BEST_KEY = "salon-lexquiz-best";
 
@@ -125,7 +127,7 @@ export default function LexiconQuiz({ onBack }) {
     return (
       <SoloScreen title="חידון לקסיקון" onBack={onBack} center>
         <div className="text-lg font-bold" style={{ color: COLORS.text }}>תשובות נכונות</div>
-        <BigNumber color={COLOR}><bdi dir="ltr"><CountUp value={score} />/{qs.length}</bdi></BigNumber>
+        <BigNumber color={COLOR()}><bdi dir="ltr"><CountUp value={score} />/{qs.length}</bdi></BigNumber>
         <Note>{score >= best && score > 0 ? "שיא חדש!" : `השיא שלך ברמה הזו: ${best} מתוך ${ROUND}`}</Note>
         <LevelPick level={level} onPick={changeLevel} />
         <Btn variant="primary" onClick={() => start()}><RefreshCw size={18} /> סבב חדש</Btn>

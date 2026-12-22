@@ -16,7 +16,7 @@ import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { shareScores, cheer, buzz, useScrollTop } from "../../utils/extras";
 import { turnAlert, myTurn } from "../../utils/turnAlert";
 import { tabSeat, deviceSeat, saveSeat, forgetSeat } from "../../utils/seat";
-import { GameChip, CountUp, WaitRoster, Feedback } from "../common/GameLook";
+import { GameChip, CountUp, WaitRoster, Feedback, gameColor } from "../common/GameLook";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 
 /* ============================================================================
@@ -91,7 +91,7 @@ export function PlayerWhoAmI({ room, dispatch, myId }) {
 
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-6 landscape:gap-2 px-6">
-      <PartyCard big stampColor={COLORS.purple} stampLabel="מי אני?">{w.deck[w.cursor]}</PartyCard>
+      <PartyCard big stampColor={gameColor("whoami")} stampLabel="מי אני?">{w.deck[w.cursor]}</PartyCard>
     </div>
   );
 }
@@ -107,7 +107,7 @@ export function PlayerAlias({ room, dispatch, myId }) {
   if (a.phase === "ready") {
     return (
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center">
-        <Timer size={36} color={COLORS.amber} />
+        <Timer size={36} color={gameColor("alias")} />
         <div className="text-lg font-black" style={{ color: COLORS.text }}>
           {isDescriber ? "התור שלך להסביר מתחיל עוד רגע!" : `התור של ${turnPlayer.name} להסביר מתחיל עוד רגע`}
         </div>
@@ -152,7 +152,7 @@ export function PlayerAlias({ room, dispatch, myId }) {
           animate={{ x: 0, rotate: dragX / 20 }}
           style={{ x: dragX }}
         >
-          <PartyCard big stampColor={COLORS.amber} stampLabel="אליאס">{a.deck[a.cursor]}</PartyCard>
+          <PartyCard big stampColor={gameColor("alias")} stampLabel="אליאס">{a.deck[a.cursor]}</PartyCard>
         </motion.div>
         {solo ? (
           <div className="w-full">
@@ -179,7 +179,7 @@ export function PlayerAlias({ room, dispatch, myId }) {
 
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-5 landscape:gap-2 px-6 text-center">
-      <div className="text-3xl font-black" style={{ color: a.timeLeft <= 10 ? COLORS.coral : COLORS.amber }}><span className={a.timeLeft <= 10 && !room.paused ? "salon-urgent" : ""}>⏱ <bdi dir="ltr">{a.timeLeft}</bdi></span></div>
+      <div className="text-3xl font-black" style={{ color: a.timeLeft <= 10 ? COLORS.coral : gameColor("alias") }}><span className={a.timeLeft <= 10 && !room.paused ? "salon-urgent" : ""}>⏱ <bdi dir="ltr">{a.timeLeft}</bdi></span></div>
       <div className="text-lg font-black" style={{ color: COLORS.text }}>{turnPlayer.name} בתור להסביר. נחשו בקול מה המילה!</div>
       <div className="flex gap-6 text-sm font-bold">
         <span style={{ color: COLORS.emerald }}>✓ {a.correct} נכונות בתור הזה</span>
@@ -255,7 +255,7 @@ export function PlayerLexicon({ room, dispatch, myId }) {
           placeholder="הכתבו כאן את ההגדרה"
           aria-label="ההגדרה שלך"
           className="min-h-0 flex-1 resize-none rounded-2xl border-2 bg-transparent p-3 text-lg font-bold outline-none focus:border-[#F2A93B]"
-          style={{ borderColor: mine ? COLORS.emerald : COLORS.purple, color: COLORS.text }}
+          style={{ borderColor: mine ? COLORS.emerald : gameColor("lexicon"), color: COLORS.text }}
         />
         {mine && (
           <p className="shrink-0 text-center text-sm font-bold" style={{ color: text.trim() === mine ? COLORS.emerald : COLORS.amber }}>
@@ -361,15 +361,15 @@ export function PlayerShrink({ room, dispatch, myId }) {
           {hints.length > 0 && (
             <div className="w-full space-y-2 text-right">
               {hints.map((h, i) => (
-                <div key={i} className="rounded-2xl border px-3 py-2" style={{ borderColor: COLORS.amber, background: `${COLORS.amber}1a` }}>
-                  <div className="text-[11px] font-black" style={{ color: COLORS.amber }}>רמז {i + 1}</div>
+                <div key={i} className="rounded-2xl border px-3 py-2" style={{ borderColor: gameColor("shrink"), background: `${gameColor("shrink")}1a` }}>
+                  <div className="text-[11px] font-black" style={{ color: gameColor("shrink") }}>רמז {i + 1}</div>
                   <div className="text-base font-bold" style={{ color: COLORS.text }}>{h}</div>
                 </div>
               ))}
             </div>
           )}
           {!s.found && s.guess && (
-            <div className="w-full rounded-2xl border-2 px-4 py-3 text-sm font-bold" style={{ borderColor: COLORS.sky, color: COLORS.text }}>
+            <div className="w-full rounded-2xl border-2 px-4 py-3 text-sm font-bold" style={{ borderColor: gameColor("shrink"), color: COLORS.text }}>
               {s.guess.text ? <>הניחוש שלך: <span className="font-black">{s.guess.text}</span><br /></> : null}
               מחכים שהקבוצה תאשר אם צדקת...
             </div>
@@ -418,11 +418,11 @@ export function PlayerShrink({ room, dispatch, myId }) {
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-5 landscape:gap-2 px-6">
       <div className="text-center text-sm font-bold" style={{ color: COLORS.muted }}>הכלל הסודי של כולם. אל תגלו אותו, תנו לפסיכולוג לנחש</div>
-      <PartyCard stampColor={COLORS.emerald} stampLabel="הכלל הסודי">{s.rule || "מחכים שהמנחה יתחיל..."}</PartyCard>
+      <PartyCard stampColor={gameColor("shrink")} stampLabel="הכלל הסודי">{s.rule || "מחכים שהמנחה יתחיל..."}</PartyCard>
       {s.phase === "diagnose" && s.guess && !s.found && (
-        <div className="w-full rounded-2xl border-2 p-3 text-center" style={{ borderColor: COLORS.sky, background: `${COLORS.sky}1a` }}>
+        <div className="w-full rounded-2xl border-2 p-3 text-center" style={{ borderColor: gameColor("shrink"), background: `${gameColor("shrink")}1a` }}>
           <div className="text-base font-black" style={{ color: COLORS.text }}>{psych?.name} חושב/ת שגילה את הכלל{s.guess.text ? ":" : "!"}</div>
-          {s.guess.text && <div className="my-1 text-lg font-black" style={{ color: COLORS.sky }}>"{s.guess.text}"</div>}
+          {s.guess.text && <div className="my-1 text-lg font-black" style={{ color: gameColor("shrink") }}>"{s.guess.text}"</div>}
           <div className="mb-2 text-sm" style={{ color: COLORS.muted }}>{s.guess.text ? "צדק?" : "שמעתם את הניחוש בקול. צדק?"}</div>
           <div className="grid grid-cols-2 gap-2">
             <Btn variant="danger" onClick={() => dispatch({ type: "SHRINK_JUDGE", id: myId, ok: false })}>✗ לא צדק</Btn>

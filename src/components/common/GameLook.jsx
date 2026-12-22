@@ -27,6 +27,11 @@ const LOOK = {
 export function gameDef(id) {
   return GAME_DEFS.find((g) => g.id === gameId(id)) || null;
 }
+/* The one identity colour of a game, everywhere (lobby card, title, host and player screens).
+   It follows the light/dark look: the light version is a deeper shade of the same colour. */
+export function gameColor(id) {
+  return gameDef(id)?.color || COLORS.amber;
+}
 export function gameLook(id) {
   const g = gameDef(id);
   if (!g) return null;

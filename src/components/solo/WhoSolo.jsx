@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { COLORS } from "../../constants/theme";
 import { Btn, Chip, PartyCard, Confetti } from "../common/UIComponents";
-import { Feedback, reduceMotion } from "../common/GameLook";
+import { Feedback, reduceMotion, gameColor } from "../common/GameLook";
 import { notifySoloStartOnce } from "../../utils/notify";
 import { shuffle } from "../../data/datasets";
 import { WHO } from "../../data/salonContent";
@@ -11,7 +11,9 @@ import WhoRoom from "./WhoRoom";
 import CharacterPhoto from "../common/CharacterPhoto";
 import { Clock, Lead, Note, ScoreStrip, Section, SoloScreen, TextInput } from "./SoloUI";
 
-const COLOR = COLORS.purple;
+// the game's identity colour, the same as on its card and title (light or dark version as the look)
+const COLOR = () => gameColor("whoami");
+
 const CATS = Object.keys(WHO);
 // Politicians stay off by default (they can stir an argument in a mixed group); one tap turns them on.
 const DEFAULT_CATS = CATS.filter((k) => !k.includes("פוליטיקאים"));
@@ -21,8 +23,8 @@ function ModeSection({ mode, setMode }) {
   return (
     <Section title="איך משחקים">
       <div className="flex flex-wrap gap-2">
-        <Chip big label="טלפון אחד לכולם" color={COLOR} active={mode === "one"} onClick={() => setMode("one")} />
-        <Chip big label="כל אחד בטלפון שלו" color={COLOR} active={mode === "multi"} onClick={() => setMode("multi")} />
+        <Chip big label="טלפון אחד לכולם" color={COLOR()} active={mode === "one"} onClick={() => setMode("one")} />
+        <Chip big label="כל אחד בטלפון שלו" color={COLOR()} active={mode === "multi"} onClick={() => setMode("multi")} />
       </div>
     </Section>
   );
@@ -45,6 +47,11 @@ export default function WhoSolo({ onBack }) {
   const [cat, setCat] = useState("");
   const [log, setLog] = useState([]);
 
+  // The running score for the "ניקוד" button, at every stage of the game: per player, or, when no names were
+  // typed, how many characters the group guessed so far.
+  const scoreRows = players.length
+    ? players.map((p) => ({ name: p, score: totals[p] || 0 }))
+    : [{ name: "דמויות שנוחשו", score: history.filter((h) => h.ok).length }];
   const deck = useRef([]);
   const askedRef = useRef(0);
   askedRef.current = asked;
@@ -136,13 +143,13 @@ export default function WhoSolo({ onBack }) {
         <ModeSection mode={mode} setMode={changeMode} />
         <Section title="נושאים">
           <div className="flex flex-wrap gap-2">
-            {CATS.map((k) => <Chip big key={k} label={k} color={COLOR} active={cats.has(k)} onClick={() => setCats(toggleCategory(cats, k))} />)}
+            {CATS.map((k) => <Chip big key={k} label={k} color={COLOR()} active={cats.has(k)} onClick={() => setCats(toggleCategory(cats, k))} />)}
           </div>
           <div className="mt-2"><Note>פוליטיקאים כבויים מראש. אפשר להדליק אותם בלחיצה.</Note></div>
         </Section>
         <Section title="שעון לתור">
           <div className="flex flex-wrap gap-2">
-            {TURN_CLOCKS.map((v) => <Chip big key={v} label={v ? `${v} שניות` : "בלי שעון"} color={COLOR} active={clock === v} onClick={() => setClock(v)} />)}
+            {TURN_CLOCKS.map((v) => <Chip big key={v} label={v ? `${v} שניות` : "בלי שעון"} color={COLOR()} active={clock === v} onClick={() => setClock(v)} />)}
           </div>
         </Section>
         <Section title="שמות השחקנים, מופרדים בפסיק">
@@ -155,9 +162,9 @@ export default function WhoSolo({ onBack }) {
 
   if (stage === "ready") {
     return (
-      <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : players.map((p) => ({ name: p, score: totals[p] || 0 }))}>
+      <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : scoreRows}>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-          <Lead color={COLOR}>{players.length ? "התור של" : "מוכנים?"}</Lead>
+          <Lead color={COLOR()}>{players.length ? "התור של" : "מוכנים?"}</Lead>
           <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{name}</h2>
           <div className="max-w-[34ch]"><Note>מי שמנחש מחזיק את הטלפון מול הפנים, והמסך פונה אל כל השאר. כולם רואים את הדמות חוץ ממנו, ונותנים רמזים בלי להגיד את השם. אפשר לשאול שאלות שעונים עליהן כן או לא. כשמצליחים, מישהו אחר לוחץ "נכון".</Note></div>
         </div>
@@ -168,10 +175,10 @@ export default function WhoSolo({ onBack }) {
 
   if (stage === "count") {
     return (
-      <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : players.map((p) => ({ name: p, score: totals[p] || 0 }))}>
-        <Lead color={COLOR}>{name}</Lead>
+      <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : scoreRows}>
+        <Lead color={COLOR()}>{name}</Lead>
         <div className="flex flex-1 items-center justify-center">
-          <div className="text-[8rem] font-black leading-none" style={{ color: COLOR, fontFamily: "Fredoka, Rubik, sans-serif" }}>{timer.left || "קדימה"}</div>
+          <div className="text-[8rem] font-black leading-none" style={{ color: COLOR(), fontFamily: "Fredoka, Rubik, sans-serif" }}>{timer.left || "קדימה"}</div>
         </div>
       </SoloScreen>
     );
@@ -179,7 +186,7 @@ export default function WhoSolo({ onBack }) {
 
   if (stage === "play") {
     return (
-      <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : players.map((p) => ({ name: p, score: totals[p] || 0 }))}>
+      <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : scoreRows}>
         <div className="flex items-center justify-between">
           {clock ? <Clock seconds={timer.left} /> : <span />}
           <div className="flex items-center gap-2 text-sm font-bold" style={{ color: COLORS.muted }}>
@@ -188,7 +195,7 @@ export default function WhoSolo({ onBack }) {
           </div>
         </div>
         <div className="flex flex-1 items-center py-6">
-          <PartyCard key={word} big stampColor={COLOR} stampLabel={cat}>{word}</PartyCard>
+          <PartyCard key={word} big stampColor={COLOR()} stampLabel={cat}>{word}</PartyCard>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Btn variant="success" className="!py-5 !text-xl" onClick={() => mark(true)}>נכון</Btn>
@@ -205,9 +212,9 @@ export default function WhoSolo({ onBack }) {
   const ok = !!log[0]?.ok;
   const ranking = players.slice().sort((a, b) => (totals[b] || 0) - (totals[a] || 0));
   return (
-    <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : players.map((p) => ({ name: p, score: totals[p] || 0 }))}>
+    <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : scoreRows}>
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
-        <Lead color={COLOR}>{name}</Lead>
+        <Lead color={COLOR()}>{name}</Lead>
         <Feedback kind={ok ? "ok" : log[0]?.timeout ? "time" : "bad"}>{ok ? "ניחוש נכון! +1" : log[0]?.timeout ? "הזמן נגמר" : "לא הפעם"}</Feedback>
         <Note>{ok ? "נקודה אחת" : log[0]?.timeout ? "נגמר הזמן, בלי נקודה בתור הזה" : "בלי נקודה בתור הזה"}{asked ? ` · ${asked} שאלות` : ""}</Note>
         {log[0] && <CharacterPhoto name={log[0].w} size="min(50vw, 28vh)" />}
@@ -222,7 +229,7 @@ export default function WhoSolo({ onBack }) {
       </div>
       {players.length > 0 && (
         <Section title="טבלה">
-          <ScoreStrip items={ranking.map((p) => ({ value: totals[p] || 0, label: p }))} color={COLOR} />
+          <ScoreStrip items={ranking.map((p) => ({ value: totals[p] || 0, label: p }))} color={COLOR()} />
         </Section>
       )}
       <div className="mt-8 space-y-2.5">
@@ -240,13 +247,13 @@ function WhoResults({ players, totals, history, onAgain, onBack }) {
     <SoloScreen title="מי אני" onBack={onBack}>
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
         {players.length > 0 && (totals[ranking[0]] || 0) > 0 && <Confetti burstKey={reduceMotion() ? 0 : 1} />}
-        <Lead color={COLOR}>{players.length && (totals[ranking[0]] || 0) > 0 ? "🏆 ניצח/ה" : "סוף המשחק"}</Lead>
+        <Lead color={COLOR()}>{players.length && (totals[ranking[0]] || 0) > 0 ? "🏆 ניצח/ה" : "סוף המשחק"}</Lead>
         {players.length > 0 && (totals[ranking[0]] || 0) > 0 && <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{ranking[0]}</h2>}
         <Note>{history.length} תורות, {guessed} דמויות נוחשו</Note>
       </div>
       {players.length > 0 && (
         <Section title="טבלה">
-          <ScoreStrip items={ranking.map((p) => ({ value: totals[p] || 0, label: p }))} color={COLOR} />
+          <ScoreStrip items={ranking.map((p) => ({ value: totals[p] || 0, label: p }))} color={COLOR()} />
         </Section>
       )}
       {history.length > 0 && (
