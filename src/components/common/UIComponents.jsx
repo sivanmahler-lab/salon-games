@@ -204,8 +204,9 @@ export function TopBar({ title, onBack, backLabel, right, helpTitle, helpSteps, 
 export function Logo({ size = "text-xl" }) {
   return (
     <div className="flex flex-col items-center gap-1">
-      <div className={`${size} font-black tracking-tight`} style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>
-        SALON <span style={{ color: COLORS.amber }}>סלון</span>
+      {/* Hebrew first (on the right, read first), then the Latin name; each word isolated so the order never flips */}
+      <div dir="rtl" className={`${size} font-black tracking-tight`} style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>
+        <span data-logo="he" style={{ color: COLORS.amber, unicodeBidi: "isolate" }}>סלון</span> <span data-logo="en" dir="ltr" style={{ unicodeBidi: "isolate" }}>SALON</span>
       </div>
     </div>
   );
