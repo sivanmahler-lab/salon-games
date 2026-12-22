@@ -140,13 +140,14 @@ export default function LexiconQuiz({ onBack }) {
     if (opt === q.answer) setScore((s) => s + 1);
   };
   return (
-    <SoloScreen title="חידון לקסיקון" onBack={onBack} right={`${i + 1}/${qs.length}`}>
-      <LevelPick level={level} onPick={changeLevel} />
+    <SoloScreen title="חידון לקסיקון" onBack={onBack} right={<span dir="ltr">{i + 1}/{qs.length} · ✓{score}</span>}>
+      {/* compact during the round, so the answers and "הבאה" fit on one phone screen without scrolling */}
+      <LevelPick level={level} onPick={changeLevel} compact />
       <p className="mt-2 text-center text-sm font-bold" style={{ color: COLORS.muted }}>מה פירוש המילה?</p>
-      <div className="mt-2 rounded-[28px] px-5 py-6 text-center" style={{ background: COLORS.ink === "#FFFFFF" ? "#FFFBF3" : "#F6EEDF", border: `1px solid ${COLORS.border}` }}>
+      <div className="mt-1.5 rounded-[28px] px-5 py-4 text-center" style={{ background: COLORS.ink === "#FFFFFF" ? "#FFFBF3" : "#F6EEDF", border: `1px solid ${COLORS.border}` }}>
         <div className="font-semibold" style={{ color: "#1F1613", fontFamily: "Fredoka, Rubik, sans-serif", fontSize: "clamp(28px, 8vw, 44px)", lineHeight: 1.2 }}>{q.word}</div>
       </div>
-      <div className="mt-4 flex flex-col gap-2.5">
+      <div className="mt-3 flex flex-col gap-2">
         {q.options.map((opt) => {
           const right = chosen && opt === q.answer;
           const wrong = chosen === opt && opt !== q.answer;
@@ -154,7 +155,7 @@ export default function LexiconQuiz({ onBack }) {
             <button
               key={opt}
               onClick={() => pick(opt)}
-              className={`w-full rounded-2xl border-2 px-4 py-3 text-right text-base font-bold transition-all active:scale-[0.98] ${right && chosen === opt ? "salon-pop" : wrong ? "salon-shake" : ""}`}
+              className={`w-full rounded-2xl border-2 px-4 py-2.5 text-right text-base font-bold transition-all active:scale-[0.98] ${right && chosen === opt ? "salon-pop" : wrong ? "salon-shake" : ""}`}
               style={{
                 borderColor: right ? COLORS.emerald : wrong ? COLORS.coral : COLORS.border,
                 background: right ? `${COLORS.emerald}22` : wrong ? `${COLORS.coral}22` : COLORS.surface,
@@ -169,34 +170,30 @@ export default function LexiconQuiz({ onBack }) {
         })}
       </div>
       {chosen && (
-        <div className="mt-3 flex justify-center">
-          <Feedback kind={chosen === q.answer ? "ok" : "bad"}>{chosen === q.answer ? "נכון! +1" : "לא נכון. ההגדרה הנכונה מסומנת ב-✓"}</Feedback>
-        </div>
-      )}
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-sm font-bold" style={{ color: COLORS.muted }}>נכונות: <bdi dir="ltr">{score}</bdi></span>
-        {chosen && (
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <Feedback kind={chosen === q.answer ? "ok" : "bad"}>{chosen === q.answer ? "נכון! +1" : "לא נכון. הנכונה מסומנת ב-✓"}</Feedback>
           <Btn variant="primary" onClick={() => { setI(i + 1); setChosen(null); }}>
             {i + 1 < qs.length ? "הבאה" : "לתוצאה"} <ArrowLeft size={18} />
           </Btn>
-        )}
-      </div>
+        </div>
+      )}
       <p className="mt-4 text-center text-[11px]" style={{ color: COLORS.muted }}>חלק מההגדרות לקוחות מוויקימילון, ברישיון CC BY-SA 4.0</p>
     </SoloScreen>
   );
 }
 
-function LevelPick({ level, onPick }) {
+function LevelPick({ level, onPick, compact }) {
   return (
     <div className="mt-2 w-full">
-      <div className="flex justify-center gap-2" role="group" aria-label="רמת קושי">
+      <div className="flex items-center justify-center gap-2" role="group" aria-label="רמת קושי">
+        {compact && <span className="text-xs font-bold" style={{ color: COLORS.muted }}>רמה:</span>}
         {LEVELS.map((l) => (
-          <button key={l.id} onClick={() => onPick(l.id)} aria-pressed={level === l.id} className="rounded-full border-2 px-4 py-1.5 text-sm font-black" style={{ borderColor: level === l.id ? COLORS.sky : COLORS.border, background: level === l.id ? `${COLORS.sky}22` : "transparent", color: COLORS.text }}>
+          <button key={l.id} onClick={() => onPick(l.id)} aria-pressed={level === l.id} className="rounded-full border-2 px-4 py-1 text-sm font-black" style={{ minHeight: 44, borderColor: level === l.id ? COLORS.sky : COLORS.border, background: level === l.id ? `${COLORS.sky}22` : "transparent", color: COLORS.text }}>
             {l.label}
           </button>
         ))}
       </div>
-      <p className="mt-1 text-center text-xs" style={{ color: COLORS.muted }}>{LEVELS.find((l) => l.id === level)?.note}. החלפת רמה מתחילה סבב חדש.</p>
+      {!compact && <p className="mt-1 text-center text-xs" style={{ color: COLORS.muted }}>{LEVELS.find((l) => l.id === level)?.note}. החלפת רמה מתחילה סבב חדש.</p>}
     </div>
   );
 }

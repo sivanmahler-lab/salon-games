@@ -7,7 +7,7 @@ import { useBoggleDict, notInDict, maybePrefixed, commonWords, isOddForm } from 
 import { lsGet, lsSet, useTimer, useEndBeep, useWakeLock } from "../../utils/soloHelpers";
 import { BoardGrid, pathStep } from "../views/NewGameViews";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
-import { Feedback, CountUp } from "../common/GameLook";
+import { Feedback, CountUp, GameChip } from "../common/GameLook";
 
 /* Boggle practice, to play alone: 2 minutes on a 16-letter board. Words are checked against
    the Hebrew word list. A word that is not on it is shown and marked, and gives no points.
@@ -121,8 +121,9 @@ export default function BogglePractice({ onBack }) {
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col gap-3 overflow-hidden px-5 pb-6 pt-6">
       <div className="flex shrink-0 items-center justify-between">
         <button onClick={() => { timer.stop(); setStage("end"); }} className="rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>סיום</button>
-        <div className="text-sm font-bold" style={{ color: COLORS.muted }}><bdi dir="ltr">{points}</bdi> נקודות</div>
-        <div className="text-2xl font-black" dir="ltr" style={{ color: timer.left <= 10 ? COLORS.coral : COLORS.amber }}><span className={timer.left <= 10 && timer.left > 0 ? "salon-urgent" : ""}>{fmt(timer.left)}</span></div>
+        {/* the game's identity, with the points so far (the board below keeps its full size) */}
+        <GameChip id="boggle" small label={<>בוגל · <bdi dir="ltr">{points}</bdi> נק׳</>} style={{ minWidth: 0 }} />
+        <div className="text-2xl font-black" dir="ltr" style={{ color: timer.left <= 10 ? COLORS.coral : COLORS.lime }}><span className={timer.left <= 10 && timer.left > 0 ? "salon-urgent" : ""}>{fmt(timer.left)}</span></div>
       </div>
       <div className="flex h-[4.25rem] shrink-0 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border p-1.5" style={{ borderColor: COLORS.border }}>
         {mine.length ? mine.map((w) => {

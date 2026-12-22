@@ -43,7 +43,8 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
         <div className="w-[92px]" />
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto landscape:grid-cols-2 landscape:grid-rows-[minmax(0,1fr)] landscape:content-stretch landscape:overflow-hidden">
+      {/* on a phone the middle part scrolls; the room at its bottom lets the last card clear the start buttons below */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto pb-6 portrait:[scroll-padding-bottom:1.5rem] landscape:pb-0 landscape:grid-cols-2 landscape:grid-rows-[minmax(0,1fr)] landscape:content-stretch landscape:overflow-hidden">
         {/* Right side: how to join */}
         <GlassCard className="flex flex-col items-center justify-center gap-2 text-center landscape:min-h-0 landscape:overflow-hidden">
           <QRCode text={joinUrl} size={360} cssSize="clamp(120px, min(44vh, 34vw), 360px)" />
@@ -90,10 +91,10 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
               {GAME_DEFS.map((g) => {
                 const Icon = g.icon;
                 return (
-                  <div key={g.id} className="flex min-w-0 items-center gap-3 rounded-2xl border px-3 py-2 text-right" style={{ borderColor: COLORS.border, background: COLORS.surface }}>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}>
-                      <Icon size={18} color={COLORS.ink} strokeWidth={2.2} />
-                    </span>
+                  // the same identity as the big game cards: colour wash, pattern on the edge, tile with the corner sign
+                  <div key={g.id} className="relative flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border-2 py-2 pe-5 ps-3 text-right" style={{ borderColor: g.color, background: `linear-gradient(${g.color}1f, ${g.color}1f), ${COLORS.surface}` }}>
+                    <GameEdge id={g.id} side="left" width={8} />
+                    <GameTile id={g.id} size={38} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-bold leading-tight" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</span>
                       <span className="block text-xs leading-snug" style={{ color: COLORS.muted }}>{g.desc}</span>
