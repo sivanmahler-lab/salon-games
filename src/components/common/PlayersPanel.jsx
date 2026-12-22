@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Users, X, UserMinus, ArrowLeft, DoorOpen } from "lucide-react";
 import { COLORS } from "../../constants/theme";
+import { TEAM_NAMES, canTake } from "../../game/aliasTeams";
 import { Btn, Avatar, QRCode } from "./UIComponents";
 
 /* Players panel, available at any moment of the evening (host screen and host remote):
@@ -18,7 +19,10 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
     return () => window.removeEventListener("salon-open-players", h);
   }, [hideButton]);
   const [confirm, setConfirm] = useState(null);
-  const g = gameKey ? room[gameKey] : null;
+  const cur = gameKey ? room[gameKey] : null;
+  const g = cur?.phase === "teams" ? null : cur; // Alias before the teams are ready: nobody's turn yet
+  // Alias in teams: the turn can only move inside the team, so the teams keep alternating
+  const mayTake = (p) => g?.mode !== "teams" || canTake(room.players, g, p.id);
   const close = () => { setOpen(false); setConfirm(null); };
   const names = room.players.map((p) => p.name.trim());
   const dupes = new Set(names.filter((n, i) => names.indexOf(n) !== i));
@@ -56,11 +60,12 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
                     <Avatar index={i} name={p.name} player={p} />
                     <div className="min-w-0 flex-1 text-right">
                       <div className="truncate text-sm font-bold" style={{ color: COLORS.text }}>{p.name}</div>
+                      {cur?.team && <div className="text-[11px] font-bold" style={{ color: COLORS.muted }}>{TEAM_NAMES[cur.team[p.id]]}</div>}
                       {isTurn && <div className="text-[11px] font-bold" style={{ color: COLORS.amber }}>בתור עכשיו</div>}
                       {room.offline?.includes(p.id) && <div className="text-[11px] font-bold" style={{ color: COLORS.coral }}>לא מחובר כרגע (אפשר להוציא אם זה כפול)</div>}
                       {dupes.has(p.name.trim()) && <div className="text-[11px] font-bold" style={{ color: COLORS.coral }}>שם כפול</div>}
                     </div>
-                    {g && !isTurn && (
+                    {g && !isTurn && mayTake(p) && (
                       <button onClick={() => { dispatch({ type: "SET_TURN", game: gameKey, idx: i }); close(); }} className="flex min-h-[44px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold" style={{ background: `${COLORS.purple}33`, color: COLORS.purple }}>
                         <ArrowLeft size={13} /> העבר תור
                       </button>

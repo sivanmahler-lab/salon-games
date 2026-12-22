@@ -1,31 +1,17 @@
 /* Whose turn comes next. Pure rules, no screens.
    Every game that picks the player by itself keeps an `order`: the players' ids, shuffled once when the game starts
-   and fixed until it ends, so everyone gets a turn. The list of players in the room (their seats, and the two Alias
-   teams that come from the seats) never changes because of it. */
+   and fixed until it ends, so everyone gets a turn. The list of players in the room never changes because of it.
+   Alias in two teams has its own order, see aliasTeams.js. */
+
+import { upNext, skipTo } from "./aliasTeams";
 
 const shuffleIds = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 
-// Two teams take turns: a player of one team, then a player of the other. `first` is the team that opens.
-function alternate(ids, teamOf, first) {
-  const teams = [ids.filter((id) => teamOf(id) === 0), ids.filter((id) => teamOf(id) === 1)];
-  const out = [];
-  for (let t = first; teams[0].length || teams[1].length; t = 1 - t) if (teams[t].length) out.push(teams[t].shift());
-  return out;
-}
-const seatTeam = (players) => (id) => players.findIndex((p) => p.id === id) % 2;
-
 // A new random order. The player who opened this game last time does not open it again.
-export function newOrder(players, lastFirst = null, teams = false) {
+export function newOrder(players, lastFirst = null) {
   const ids = players.map((p) => p.id);
-  const draw = () => {
-    const s = shuffleIds(ids);
-    if (!teams) return s;
-    // with an odd number of players one team has one more player, and it opens, so the teams keep alternating
-    const first = ids.length % 2 ? 0 : seatTeam(players)(s[0]);
-    return alternate(s, seatTeam(players), first);
-  };
-  let order = draw();
-  for (let i = 0; i < 50 && ids.length > 1 && order[0] === lastFirst; i++) order = draw();
+  let order = shuffleIds(ids);
+  for (let i = 0; i < 50 && ids.length > 1 && order[0] === lastFirst; i++) order = shuffleIds(ids);
   return order;
 }
 
@@ -48,9 +34,13 @@ export function nextId(players, order, id) {
   return null;
 }
 export function nextTurnIdx(players, g) {
+  if (g.mode === "teams") return upNext(players, g);
   const id = nextId(players, g.order, players[g.turnIdx]?.id);
   return Math.max(0, players.findIndex((p) => p.id === id));
 }
+
+// Who plays instead of a player who is skipped.
+export const skipTurnIdx = (players, g) => (g.mode === "teams" ? skipTo(players, g) : nextTurnIdx(players, g));
 
 // The host hands the turn to someone else: the two change places, so the one who gave up the turn still gets one.
 export function swapTurns(players, order, a, b) {
