@@ -8,13 +8,38 @@
 
 export const NTFY_TOPIC = "salon-sivan-wposfg2s0v";
 
-// Never waits and never throws: a failed notification must not touch the game.
-function send(text) {
+/* A small record of the last attempts (time, what, result), kept on this device only, for the
+   "בדיקת התראות" box in the display settings. It never holds the topic, names or the message text. */
+const LOG_KEY = "salon-ntfy-log";
+export function ntfyLog() {
+  try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch (e) { return []; }
+}
+function record(kind, result) {
   try {
-    if (!NTFY_TOPIC || typeof fetch === "undefined") return;
+    const t = new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    localStorage.setItem(LOG_KEY, JSON.stringify([{ t, kind, result }, ...ntfyLog()].slice(0, 6)));
+    window.dispatchEvent(new Event("salon-ntfy-log"));
+  } catch (e) { /* no storage */ }
+}
+
+// Never waits and never throws: a failed notification must not touch the game.
+// The result (accepted by ntfy, refused with a status, or blocked by the browser or the network) is recorded.
+function send(text, kind) {
+  try {
+    if (!NTFY_TOPIC || typeof fetch === "undefined") { record(kind, "לא נשלח: הדפדפן לא תומך"); return Promise.resolve(false); }
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
     // Plain text body and no custom headers, so the browser sends it without a preflight request.
-    fetch(`https://ntfy.sh/${NTFY_TOPIC}`, { method: "POST", body: text }).catch(() => {});
-  } catch (e) { /* ignore */ }
+    return fetch(`https://ntfy.sh/${NTFY_TOPIC}`, { method: "POST", body: text, signal: ctrl?.signal })
+      .then((r) => { record(kind, r.ok ? `התקבל אצל ntfy (${r.status})` : `נדחה (${r.status})`); return r.ok; })
+      .catch((e) => { record(kind, `נכשל: ${e?.name === "AbortError" ? "אין תשובה תוך 10 שניות" : (e?.message || "חסימה של הדפדפן או של הרשת")}`); return false; })
+      .finally(() => { if (timer) clearTimeout(timer); });
+  } catch (e) { record(kind, "נכשל לפני השליחה"); return Promise.resolve(false); }
+}
+
+/* A test message from the settings box: shows right away whether this device can reach ntfy. */
+export function notifyTest() {
+  return send("🔔 בדיקת התראה מהסלון", "בדיקה");
 }
 
 const clock = () => {
@@ -27,21 +52,21 @@ export function notifyGameStart({ game, names = [], mode, namesLabel = "שחקנ
   const list = names.map((n) => String(n || "").trim()).filter(Boolean);
   const who = list.length ? `${list.length} ${namesLabel}: ${list.join(", ")}` : "בלי שמות שחקנים";
   const how = mode === "solo" ? "טלפון אחד לכולם" : "טלוויזיה עם טלפונים";
-  send(`🎲 מתקיים משחק בסלון: ${game}\n${who}\nמצב: ${how}\nשעה: ${clock()}`);
+  send(`🎲 מתקיים משחק בסלון: ${game}\n${who}\nמצב: ${how}\nשעה: ${clock()}`, `תחילת משחק (${game})`);
 }
 
-/* One phone: once per visit (a refresh of the page does not send it again). */
-const SOLO_KEY = "salon-solo-alerted";
+/* One phone: once each time the site is opened (kept in this page's memory only, so nothing left in the
+   browser from an earlier evening can block it; opening or reloading the site starts fresh). */
+let soloSent = false;
+try { sessionStorage.removeItem("salon-solo-alerted"); } catch (e) { /* the old flag, no longer used */ }
 export function notifySoloStartOnce(info) {
-  try {
-    if (sessionStorage.getItem(SOLO_KEY)) return;
-    sessionStorage.setItem(SOLO_KEY, "1");
-  } catch (e) { /* no storage: still send once for this page */ if (notifySoloStartOnce.sent) return; notifySoloStartOnce.sent = true; }
+  if (soloSent) { record(`תחילת משחק (${info.game})`, "לא נשלח: כבר נשלחה התראה מאז שהאתר נפתח"); return; }
+  soloSent = true;
   notifyGameStart({ ...info, mode: "solo" });
 }
 
-/* Feedback from the end of an evening, sent to the same phone notifications. It carries no player name. */
-export function notifyFeedback(roomCode, rating, note) {
+/* Feedback from the end of an evening, sent to the same phone notifications. No room code, no player name. */
+export function notifyFeedback(_roomCode, rating, note) {
   const extra = String(note || "").trim().slice(0, 300);
-  send(`משוב מחדר ${roomCode}: ${rating}${extra ? `\n${extra}` : ""}`);
+  send(`משוב מערב בסלון: ${rating}${extra ? `\n${extra}` : ""}`, "משוב");
 }
