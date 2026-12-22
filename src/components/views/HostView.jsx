@@ -14,7 +14,8 @@ import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import { useLastTicks } from "../../utils/turnAlert";
 import { LEXICON, loadLexicon } from "../../data/lexiconStore";
 import { HostImposter, HostBoggle, HostFive } from "./NewGameViews";
-import { TEAM_NAMES, teamTotals } from "../../game/aliasLogic";
+import { TEAM_NAMES, activeTeam } from "../../game/aliasTeams";
+import { TeamSetup, TeamScores, WhoPlays } from "../common/AliasTeams";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import FullscreenButton, { exitFullscreen } from "../common/FullscreenButton";
@@ -86,7 +87,7 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
           </section>
 
           {/* on a phone held sideways there is no room for both, and the players' names come first */}
-          <section className={`shrink-0 ${room.players.length ? "landscape:[@media(max-height:600px)]:hidden" : ""}`}>
+          <section className={`shrink-0 ${room.players.length ? "landscape:[@media(max-height:444px)]:hidden" : ""}`}>
             <div className="mb-2 text-sm font-bold" style={{ color: COLORS.muted }}>המשחקים שישוחקו הערב</div>
             {/* on a wide screen (TV) the games sit four in a row, so the players' names above always have room */}
             <div className="grid gap-2 landscape:grid-cols-4 landscape:gap-1.5">
@@ -289,7 +290,7 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
       </GlassCard>
       <EventButton room={room} dispatch={dispatch} />
       <div className="mb-2 shrink-0 text-sm font-bold" style={{ color: COLORS.muted }}>בחרו משחק</div>
-      <div className={`grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-auto landscape:content-stretch landscape:overflow-y-auto landscape:[grid-auto-rows:minmax(6rem,1fr)] ${games.length >= 7 ? "landscape:grid-cols-4" : games.length >= 4 ? "landscape:grid-cols-3" : "landscape:grid-cols-3"}`}>
+      <div className={`grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-auto [grid-auto-rows:max-content] landscape:content-stretch landscape:overflow-y-auto landscape:[grid-auto-rows:minmax(6rem,1fr)] ${games.length >= 7 ? "landscape:grid-cols-4" : games.length >= 4 ? "landscape:grid-cols-3" : "landscape:grid-cols-3"}`}>
         {games.map((g) => {
           const Icon = g.icon;
           const need3 = (g.id === "imposter" || g.id === "shrink") && room.players.length < 3;
@@ -364,28 +365,21 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
   useEndBeep(g.timeLeft);
   useLastTicks(g.timeLeft, g.phase === "playing" && gameKey !== "whoami");
   const teams = gameKey === "alias" && g.mode === "teams";
-  const totals = teams ? teamTotals(room.players) : [0, 0];
-  const teamName = (idx) => TEAM_NAMES[idx % 2];
 
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-4 pt-4 md:max-w-xl landscape:max-w-5xl">
       <TopBar game={gameKey} title={`${title} (מסך מנחה)`} onBack={onBack} right={g.phase === "playing" && gameKey !== "whoami" ? `⏱ ${g.timeLeft}` : ""} helpTitle={helpTitle} helpSteps={helpSteps} />
-      {teams && (
-        <div className="flex shrink-0 justify-center gap-4 pt-1 text-sm font-black">
-          {TEAM_NAMES.map((n, i) => (
-            <span key={n} className="rounded-xl border px-3 py-1" style={{ borderColor: i === g.turnIdx % 2 ? color : COLORS.border, color: i === g.turnIdx % 2 ? color : COLORS.muted }}>{n}: {totals[i]}</span>
-          ))}
-        </div>
-      )}
+      {teams && g.phase !== "teams" && <TeamScores tv room={room} />}
+      {teams && g.phase === "teams" && <TeamSetup tv room={room} dispatch={dispatch} />}
 
       {g.phase === "ready" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center [@media(max-height:600px)]:gap-2">
-          <Avatar index={g.turnIdx} name={turnPlayer.name} player={turnPlayer} />
+          <div className={teams ? "[@media(max-height:600px)]:hidden" : ""}><Avatar index={g.turnIdx} name={turnPlayer.name} player={turnPlayer} /></div>
           <div>
-            <div className="text-xl font-black" style={{ color: COLORS.text }}>התור של {turnPlayer.name}{teams ? ` (${teamName(g.turnIdx)})` : ""}!</div>
+            {teams ? <WhoPlays tv room={room} /> : <div className="text-xl font-black" style={{ color: COLORS.text }}>התור של {turnPlayer.name}!</div>}
             <p className="mt-2 text-sm [@media(max-height:600px)]:mt-0" style={{ color: COLORS.muted }}>{readyCopy(turnPlayer.name)}</p>
           </div>
-          <Btn variant="primary" onClick={() => dispatch({ type: "START_TURN", game: gameKey })}><Timer size={18} /> התחילו תור</Btn>
+          <Btn variant="primary" onClick={() => dispatch({ type: "START_TURN", game: gameKey })}><Timer size={18} /> {g.carry ? `ממשיכים את התור (נשארו ${g.carry} שניות)` : "התחילו תור"}</Btn>
           <SkipTurn room={room} dispatch={dispatch} gameKey={gameKey} />
         </div>
       )}
@@ -417,7 +411,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
             </div>
           ) : (
             <div style={{ background: `${color}22`, borderColor: color }} className="w-full rounded-2xl border-2 border-dashed p-4">
-              <div className="text-lg font-black" style={{ color: COLORS.text }}>{playingCopy(turnPlayer.name)}</div>
+              {teams ? <WhoPlays tv room={room} /> : <div className="text-lg font-black" style={{ color: COLORS.text }}>{playingCopy(turnPlayer.name)}</div>}
             </div>
           )}
           {gameKey === "whoami" && !room.paused && (
@@ -443,7 +437,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
               ? (g.last?.ok ? `ניחוש נכון, ${turnPlayer.name}! נקודה אחת` : `לא הפעם, ${turnPlayer.name}`)
               : gameKey === "alias" && g.mode === "solo"
                 ? `${turnPlayer.name}: ${g.correct} מילים נוחשו נכון`
-                : `${turnPlayer.name}: ${g.correct} נקודות בתור הזה!`}
+                : `${turnPlayer.name}: ${g.correct} נקודות${teams ? ` ל${TEAM_NAMES[activeTeam(room.players, g)]}` : " בתור הזה"}!`}
           </div>
           {gameKey === "whoami" && g.last && (
             <div className="flex flex-col items-center gap-3 rounded-[28px] px-8 py-5" style={{ background: creamCard(), border: `1px solid ${COLORS.border}`, boxShadow: "0 6px 0 rgba(0,0,0,0.15)" }}>
@@ -463,7 +457,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
               <div><div className="text-2xl font-black" style={{ color: COLORS.coral }}>{g.skips}</div><div className="text-xs" style={{ color: COLORS.muted }}>דילוגים</div></div>
             </div>
           )}
-          <Btn variant="primary" onClick={() => dispatch({ type: "NEXT_TURN", game: gameKey })}><ArrowLeft size={18} /> תור הבא: {nextPlayer.name}</Btn>
+          <Btn variant="primary" onClick={() => dispatch({ type: "NEXT_TURN", game: gameKey })}><ArrowLeft size={18} /> תור הבא: {teams ? `${TEAM_NAMES[g.team[nextPlayer.id]]}, ` : ""}{nextPlayer.name}</Btn>
           <button onClick={onBack} className="text-xs font-bold" style={{ color: COLORS.muted }}>סיום המשחק וחזרה למרכז</button>
         </div>
       )}
@@ -506,13 +500,14 @@ export function HostAlias({ room, dispatch, onBack }) {
       onBack={onBack}
       helpTitle="איך משחקים ב'אליאס' (מסך מנחה)"
       helpSteps={[
-        "בכל תור מסביר שחקן אחד, ועכשיו זה מי שמופיע למעלה.",
+        "לפני שמתחילים מחלקים את המשתתפים לשתי קבוצות: לחיצה על שם מעבירה אותו לקבוצה השנייה.",
+        "הקבוצות משחקות לסירוגין. בכל תור מסביר שחקן אחד מהקבוצה, וכולם בקבוצה מסבירים לפני שמישהו מסביר שוב.",
         "המילה מופיעה רק בטלפון של מי שמסביר. שאר השחקנים רואים כאן ובטלפונים שלהם רק את הזמן והניקוד.",
-        "עד 6 שחקנים: כשמישהו מנחש נכון, מי שמסביר לוחץ בטלפון על שמו, ושניהם מקבלים נקודה. מעל 6 שחקנים: משחקים בשתי קבוצות, והנקודה הולכת לקבוצה של מי שמסביר.",
+        "כל מילה שהקבוצה ניחשה היא נקודה לקבוצה. רק כשיש 2 או 3 שחקנים אין קבוצות: מי שמסביר לוחץ בטלפון על שם מי שניחש, ושניהם מקבלים נקודה.",
         "אם לא מצליחים, מי שמסביר לוחץ 'דלג'.",
       ]}
       readyCopy={(name) => room.alias.mode === "teams"
-        ? `המילה תופיע רק בטלפון של ${name}, וצריך להסביר אותה בעל פה בלי להגיד אותה. חברי הקבוצה מנחשים בקול, וכל מילה שנוחשה נכון שווה נקודה לקבוצה. יש 60 שניות.`
+        ? `המילה תופיע רק בטלפון של ${name}, וצריך להסביר אותה בעל פה בלי להגיד אותה. חברי הקבוצה מנחשים בקול, וכל מילה שנוחשה נכון שווה נקודה לקבוצה. יש ${room.alias.carry || 60} שניות.`
         : `המילה תופיע רק בטלפון של ${name}, וצריך להסביר אותה בעל פה בלי להגיד אותה. שאר השחקנים מנחשים בקול, ובטלפון מסמנים מי ניחש. מי שניחש נכון מקבל נקודה, וגם מי שהסביר מקבל נקודה על כל מילה. יש 60 שניות.`}
       playingCopy={(name) => `התור של ${name} להסביר, ושאר השחקנים מנחשים בקול`}
     />
@@ -982,14 +977,6 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }
   const backToHub = () => localDispatch({ type: "BACK_TO_HUB" });
   useScrollTop(`${setupDone}|${room.screen}`);
 
-  // The host screen is usually a TV, seen from across the room: scale all sizes with the screen height.
-  useEffect(() => {
-    const el = document.documentElement;
-    const before = el.style.fontSize;
-    el.style.fontSize = "clamp(16px, 2.3vh, 44px)";
-    return () => { el.style.fontSize = before; };
-  }, []);
-
   // Keep the evening on this device, so a refresh or a closed tab brings it back from the same place.
   useEffect(() => {
     if (setupDone && room.players.length > 0) saveHost(roomCode, room, kind);
@@ -1020,6 +1007,10 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }
 
   return (
     <HostBarContext.Provider value={true}>
+      {/* The host screen is usually a TV, seen from across the room: all sizes follow the screen height. Some TV browsers
+          report a small screen (960x540) for a big TV, so there the sizes keep the same proportion instead of stopping at 16px. */}
+      <style>{`html { font-size: clamp(16px, 2.3vh, 44px) !important; }
+        @media (min-width: 900px) and (min-height: 445px) and (max-height: 695px) { html { font-size: max(10px, 2.3vh) !important; } }`}</style>
       {/* in the lobby the list of players itself shows who came and who left, and nothing covers it */}
       {!["lobby", "hub"].includes(room.screen) && <JoinLeaveToasts players={room.players} />}
       {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five", "podium"].includes(room.screen) && (

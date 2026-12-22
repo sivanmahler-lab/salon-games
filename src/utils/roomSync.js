@@ -5,6 +5,7 @@ import { LEXICON } from "../data/lexiconStore";
 import { LEXICON_TOO_COMMON } from "../data/lexiconCommon";
 import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, newFiveRound, fiveSkipTarget, fiveFinish, FIVE_N, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
 import { newOrder, currentOrder, nextId, nextTurnIdx, swapTurns } from "../game/turnOrder";
+import { ALIAS_MIN_TEAMS, openTeams, beginTeams, canBegin, bankTeam, passTurn, replaceExplainer, skipTo, canTake, syncTeams } from "../game/aliasTeams";
 import { openGame, noteEvening, markEveningSent } from "../game/evening";
 import { freeLook } from "../constants/looks";
 import { EVENT_PACKS, packFor } from "../data/eventPacks";
@@ -119,7 +120,6 @@ export function createInitialRoom() {
 
 // Seconds per turn: "מי אני" gets a minute and a half, the explaining game keeps a minute.
 const TURN_SECONDS = { whoami: 90, alias: 60 };
-export const ALIAS_MAX_SOLO = 6;
 /* The group's own words (the "ערב מיוחד" screen) are mixed into a deck: every third card is one of them, while they last. */
 function withOwnWords(deck, own) {
   const mine = shuffle((own || []).filter(Boolean));
@@ -192,6 +192,7 @@ function bankTurn(room, key) {
 function handTurn(room, key, idx, order) {
   const g = room[key];
   const players = g.phase === "playing" ? bankTurn(room, key) : room.players;
+  if (g.mode === "teams") return { ...room, paused: false, players, [key]: g.phase === "turnEnd" ? passTurn(room.players, g, idx) : replaceExplainer(room.players, g, idx) };
   return { ...room, paused: false, players, [key]: { ...g, order, turnIdx: idx, phase: "ready", timeLeft: TURN_SECONDS[key] || 60, correct: 0, skips: 0, guessed: {}, won: null, cursor: (g.cursor + 1) % g.deck.length } };
 }
 
@@ -208,7 +209,7 @@ function removePlayer(room, id) {
   }
   for (const key of ["whoami", "alias"]) {
     const g = next[key];
-    if (!g || room.screen !== key) continue;
+    if (!g || room.screen !== key || g.mode === "teams") continue; // Alias in teams: see syncTeams
     if (idx < g.turnIdx) next = { ...next, [key]: { ...g, turnIdx: g.turnIdx - 1 } };
     else if (idx === g.turnIdx) next = { ...next, [key]: { ...g, turnIdx: Math.max(0, next.players.findIndex((p) => p.id === nextId(next.players, g.order, id))), phase: "ready", timeLeft: TURN_SECONDS[key], correct: 0, skips: 0, guessed: {}, won: null, cursor: (g.cursor + 1) % g.deck.length } };
   }
@@ -300,6 +301,7 @@ function baseReducer(room, action) {
       const key = action.game;
       const g = room[key];
       if (!g || room.screen !== key || !room.players[action.idx]) return room;
+      if (g.mode === "teams") return canTake(room.players, g, room.players[action.idx].id) ? handTurn(room, key, action.idx) : room;
       const now = room.players[g.turnIdx]?.id;
       const was = g.phase === "turnEnd" ? nextId(room.players, g.order, now) : now; // between turns: whoever was next in line
       const order = swapTurns(room.players, g.order, was, room.players[action.idx].id);
@@ -312,6 +314,7 @@ function baseReducer(room, action) {
       const g = room[key];
       if (!g || room.screen !== key || !["ready", "playing"].includes(g.phase) || room.players.length < 2) return room;
       if (action.from && room.players[g.turnIdx]?.id !== action.from) return room; // a second tap, or a tap from another screen
+      if (g.mode === "teams") return handTurn(room, key, skipTo(room.players, g)); // the next explainer of the same team
       return handTurn(room, key, nextTurnIdx(room.players, g), currentOrder(room.players, g.order));
     }
     case "SET_CONFIG":
@@ -345,16 +348,16 @@ function baseReducer(room, action) {
     case "START_GAME": {
       room = openGame({ ...room, paused: false });
       // The games that pick the player by themselves: a new random order each time the game starts.
-      const teams = action.game === "alias" && room.players.length > ALIAS_MAX_SOLO;
-      const order = newOrder(room.players, room.lastFirst?.[action.game], teams);
-      if (["whoami", "alias", "five"].includes(action.game)) room = { ...room, lastFirst: { ...room.lastFirst, [action.game]: order[0] } };
+      const teams = action.game === "alias" && room.players.length >= ALIAS_MIN_TEAMS;
+      const order = newOrder(room.players, room.lastFirst?.[action.game]);
+      if (["whoami", "alias", "five"].includes(action.game) && !teams) room = { ...room, lastFirst: { ...room.lastFirst, [action.game]: order[0] } };
       if (action.game === "whoami") {
         return { ...room, screen: "whoami", whoami: startTurnGameState(room.players, withOwnWords(buildCharacters(), [...(room.event?.words || []), ...(packFor(room)?.who || [])]), TURN_SECONDS.whoami, order) };
       }
       if (action.game === "alias") {
-        // Up to 6 players: points go to whoever guessed. More than that: two teams, points go to the explainer's team.
-        const mode = teams ? "teams" : "solo";
-        return { ...room, screen: "alias", alias: { ...startTurnGameState(room.players, withOwnWords(shuffle(buildAliasDeck(room.players)), [...(room.event?.words || []), ...(packFor(room)?.alias || [])]), TURN_SECONDS.alias, order), mode, guessed: {} } };
+        // Two teams that the host splits first. Only with 2 or 3 players everyone plays for themselves, and whoever guesses gets the points.
+        const g = { ...startTurnGameState(room.players, withOwnWords(shuffle(buildAliasDeck(room.players)), [...(room.event?.words || []), ...(packFor(room)?.alias || [])]), TURN_SECONDS.alias, order), mode: "solo", guessed: {} };
+        return { ...room, screen: "alias", alias: teams ? openTeams(room.players, g) : g };
       }
       if (action.game === "shrink") {
         if (room.players.length < 3) return room; // needs a psychologist and at least two others
@@ -578,16 +581,28 @@ function baseReducer(room, action) {
       return { ...room, lexicon: lexiconRound(L.deck, L.cursor + 1, null, L) };
     }
 
+    case "ALIAS_TEAM": { // before the game: the host moves a player to the other team
+      const g = room.alias;
+      if (!g || g.phase !== "teams" || g.team[action.pid] === undefined || ![0, 1].includes(action.to)) return room;
+      return { ...room, alias: { ...g, team: { ...g.team, [action.pid]: action.to } } };
+    }
+    case "ALIAS_BEGIN": {
+      const g = room.alias;
+      if (!g || g.phase !== "teams" || !canBegin(room.players, g)) return room;
+      const alias = beginTeams(room.players, g, room.lastFirst?.alias);
+      return { ...room, lastFirst: { ...room.lastFirst, alias: room.players[alias.turnIdx].id }, alias };
+    }
     case "START_TURN": {
       const key = action.game;
       const g = room[key];
-      if (!g) return room;
-      return { ...room, [key]: { ...g, phase: "playing", timeLeft: TURN_SECONDS[key] || 60, correct: 0, skips: 0, guessed: {}, won: null } };
+      if (!g || g.phase === "teams") return room;
+      return { ...room, [key]: { ...g, phase: "playing", timeLeft: g.carry || TURN_SECONDS[key] || 60, correct: 0, skips: 0, guessed: {}, won: null } };
     }
     case "NEXT_TURN": {
       const key = action.game;
       const g = room[key];
-      if (!g) return room;
+      if (!g || g.phase === "teams") return room;
+      if (g.mode === "teams") return g.phase === "turnEnd" ? { ...room, [key]: passTurn(room.players, g) } : room;
       // the next player starts on a fresh card, never the one the last player was left on
       return { ...room, [key]: { ...g, phase: "ready", order: currentOrder(room.players, g.order), turnIdx: nextTurnIdx(room.players, g), cursor: (g.cursor + 1) % g.deck.length } };
     }
@@ -599,7 +614,7 @@ function baseReducer(room, action) {
       const timeLeft = g.timeLeft - 1;
       if (timeLeft <= 0) {
         const players = bankTurn(room, key);
-        return { ...room, players, [key]: { ...g, timeLeft: 0, phase: "turnEnd" } };
+        return { ...room, players, [key]: { ...g, timeLeft: 0, phase: "turnEnd", ...(g.mode === "teams" ? { scores: bankTeam(room.players, g) } : {}) } };
       }
       return { ...room, [key]: { ...g, timeLeft } };
     }
@@ -727,6 +742,12 @@ function admitWaiting(room) {
 const NEW_ROUND = new Set(["START_GAME", "BACK_TO_HUB", "GO_PODIUM", "BACK_TO_LOBBY", "PLAY_AGAIN", "IMP_NEXT", "SHRINK_NEXT", "SHRINK_AGAIN", "SHRINK_SKIP", "LEX_NEXT", "LEX_SKIP", "FIVE_NEXT", "FIVE_SKIP"]);
 
 export function roomReducer(room, action) {
+  const next = stepRoom(room, action);
+  if (next.screen !== "alias" || next.alias?.mode !== "teams") return next;
+  const alias = syncTeams(next.players, next.alias, { players: room.players, g: room.alias?.team ? room.alias : next.alias });
+  return alias === next.alias ? next : { ...next, alias };
+}
+function stepRoom(room, action) {
   if (NEW_ROUND.has(action.type) && room.waiting?.length) {
     const admitted = admitWaiting(room);
     const tried = baseReducer(admitted, action);

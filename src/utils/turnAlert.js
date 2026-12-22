@@ -50,7 +50,7 @@ export function myTurn(room, myId) {
   const s = room.screen;
   if ((s === "whoami" || s === "alias") && room[s]) {
     const g = room[s];
-    if (room.players[g.turnIdx]?.id !== myId || (g.phase !== "ready" && g.phase !== "playing")) return null;
+    if (room.players[g.turnIdx]?.id !== myId || !["ready", "playing"].includes(g.phase)) return null;
     return { key: `${s}:${g.turnIdx}`, text: s === "whoami" ? "התור שלך לנחש!" : "התור שלך להסביר!" };
   }
   if (s === "shrink" && room.shrink) {

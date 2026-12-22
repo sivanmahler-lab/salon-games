@@ -14,6 +14,8 @@ import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import Roster from "../common/Roster";
 import { nextTurnIdx } from "../../game/turnOrder";
+import { TeamSplit, TeamScores, WhoPlays } from "../common/AliasTeams";
+import { TEAM_NAMES, activeTeam } from "../../game/aliasTeams";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { shareScores, cheer, buzz, useScrollTop } from "../../utils/extras";
 import { turnAlert, myTurn } from "../../utils/turnAlert";
@@ -108,18 +110,30 @@ export function PlayerAlias({ room, dispatch, myId }) {
   useEndBeep(a.timeLeft, isDescriber);
   const [dragX, setDragX] = useState(0);
   const solo = a.mode !== "teams";
+  const mine = solo ? null : a.team?.[myId]; // my team
+  const myTeamPlays = !solo && mine === activeTeam(room.players, a);
+
+  if (a.phase === "teams") {
+    return (
+      <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-4 text-center">
+        <div className="text-lg font-black" style={{ color: COLORS.text }}>אתם ב{TEAM_NAMES[mine ?? 0]}</div>
+        <TeamSplit room={room} myId={myId} />
+        <p className="text-sm" style={{ color: COLORS.muted }}>המנחה מחלק לקבוצות. רוצים לעבור? בקשו ממנו.</p>
+      </div>
+    );
+  }
 
   if (a.phase === "ready") {
     return (
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center">
-        <Timer size={36} color={gameColor("alias")} />
+        {solo ? <Timer size={36} color={gameColor("alias")} /> : <><TeamScores room={room} /><WhoPlays room={room} /></>}
         <div className="text-lg font-black" style={{ color: COLORS.text }}>
-          {isDescriber ? "התור שלך להסביר מתחיל עוד רגע!" : `התור של ${turnPlayer.name} להסביר מתחיל עוד רגע`}
+          {isDescriber ? "התור שלך להסביר מתחיל עוד רגע!" : !solo ? (myTeamPlays ? "הקבוצה שלכם משחקת. מתכוננים לנחש!" : `אתם ב${TEAM_NAMES[mine ?? 0]}. עכשיו תור הקבוצה השנייה`) : `התור של ${turnPlayer.name} להסביר מתחיל עוד רגע`}
         </div>
         <p className="max-w-xs text-sm leading-relaxed" style={{ color: COLORS.muted }}>
           {isDescriber
-            ? "תראו מילה על המסך. הסבירו אותה בעל פה בלי להגיד אותה, כדי שהאחרים ינחשו. ויש 60 שניות. " + (a.mode === "teams" ? "כשחברי הקבוצה ניחשו נכון לחצו \"נכון\" (הנקודה לקבוצה), ואם אין מושג \"דלג\"." : "כשמישהו ניחש נכון לחצו על השם שלו (נקודה לו ונקודה לך), ואם אין מושג \"דלג\".")
-            : "אתם מנחשים! מי שבתור מתאר מילה בלי להגיד אותה. צעקו תשובות בקול, וכשתנחשו זה יסומן."}
+            ? "תראו מילה על המסך. הסבירו אותה בעל פה בלי להגיד אותה, כדי שהאחרים ינחשו. ויש " + (a.carry || 60) + " שניות. " + (a.mode === "teams" ? "כשחברי הקבוצה ניחשו נכון לחצו \"נכון\" (הנקודה לקבוצה), ואם אין מושג \"דלג\"." : "כשמישהו ניחש נכון לחצו על השם שלו (נקודה לו ונקודה לך), ואם אין מושג \"דלג\".")
+            : !solo && !myTeamPlays ? "הקבוצה השנייה מנחשת עכשיו. מקשיבים ומחכים לתור שלכם." : "אתם מנחשים! מי שבתור מתאר מילה בלי להגיד אותה. צעקו תשובות בקול, וכשתנחשו זה יסומן."}
         </p>
       </div>
     );
@@ -131,7 +145,8 @@ export function PlayerAlias({ room, dispatch, myId }) {
         <Trophy size={36} color={COLORS.amber} />
         <Feedback kind="time">הזמן נגמר!</Feedback>
         <div className="text-lg font-black" style={{ color: COLORS.text }}>{turnPlayer?.name}: <CountUp value={a.correct} /> מילים נוחשו</div>
-        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא: {room.players[nextTurnIdx(room.players, a)]?.name}</p>
+        {!solo && <TeamScores room={room} />}
+        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא: {solo ? "" : `${TEAM_NAMES[a.team[room.players[nextTurnIdx(room.players, a)]?.id]]}, `}{room.players[nextTurnIdx(room.players, a)]?.name}</p>
       </div>
     );
   }
@@ -185,7 +200,8 @@ export function PlayerAlias({ room, dispatch, myId }) {
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-5 landscape:gap-2 px-6 text-center">
       <div className="text-3xl font-black" style={{ color: a.timeLeft <= 10 ? COLORS.coral : gameColor("alias") }}><span className={a.timeLeft <= 10 && !room.paused ? "salon-urgent" : ""}>⏱ <bdi dir="ltr">{a.timeLeft}</bdi></span></div>
-      <div className="text-lg font-black" style={{ color: COLORS.text }}>{turnPlayer.name} בתור להסביר. נחשו בקול מה המילה!</div>
+      {!solo && <><TeamScores room={room} /><WhoPlays room={room} /></>}
+      <div className="text-lg font-black" style={{ color: COLORS.text }}>{solo ? `${turnPlayer.name} בתור להסביר. נחשו בקול מה המילה!` : myTeamPlays ? "הקבוצה שלכם משחקת. נחשו בקול מה המילה!" : "עכשיו מנחשת הקבוצה השנייה. מקשיבים בלי לגלות."}</div>
       <div className="flex gap-6 text-sm font-bold">
         <span style={{ color: COLORS.emerald }}>✓ {a.correct} נכונות בתור הזה</span>
       </div>

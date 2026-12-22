@@ -7,6 +7,8 @@ import { RemoteNewGame } from "./NewGameViews";
 import Roster from "../common/Roster";
 import SkipTurn from "../common/SkipTurn";
 import { nextTurnIdx } from "../../game/turnOrder";
+import { TeamSetup, TeamScores, WhoPlays } from "../common/AliasTeams";
+import { TEAM_NAMES, activeTeam } from "../../game/aliasTeams";
 import CharacterPhoto from "../common/CharacterPhoto";
 import { GameTile, GameEdge, gameColor } from "../common/GameLook";
 
@@ -89,13 +91,23 @@ function RemoteInner({ room, dispatch, onClose }) {
     const turnPlayer = room.players[g.turnIdx];
     const nextPlayer = room.players[nextTurnIdx(room.players, g)];
     const title = screen === "whoami" ? "מי אני?" : "אליאס";
+    const teams = screen === "alias" && g.mode === "teams";
+    if (teams && g.phase === "teams") {
+      return (
+        <div className={wrap}>
+          {header}
+          <TeamSetup room={room} dispatch={dispatch} />
+          <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+        </div>
+      );
+    }
     return (
       <div className={wrap}>
         {header}
-        <Title>{title}: התור של {turnPlayer.name}</Title>
+        {teams ? <><TeamScores room={room} />{g.phase !== "turnEnd" && <WhoPlays room={room} />}</> : <Title>{title}: התור של {turnPlayer.name}</Title>}
         {g.phase === "ready" && (
           <div className="flex flex-1 flex-col items-center justify-center gap-4">
-            <Btn full variant="primary" onClick={() => dispatch({ type: "START_TURN", game: screen })}>התחילו תור</Btn>
+            <Btn full variant="primary" onClick={() => dispatch({ type: "START_TURN", game: screen })}>{g.carry ? `ממשיכים את התור (נשארו ${g.carry} שניות)` : "התחילו תור"}</Btn>
             <SkipTurn full room={room} dispatch={dispatch} gameKey={screen} />
           </div>
         )}
@@ -120,7 +132,7 @@ function RemoteInner({ room, dispatch, onClose }) {
                     <Btn variant="primary" className="!text-lg" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "correct", cursor: g.cursor })}><ThumbsUp size={20} /> ניחוש נכון!</Btn>
                   </div>
                 ) : (
-                  <p className="text-center text-xs" style={{ color: COLORS.muted }}>באליאס המסביר מסמן בטלפון שלו מי ניחש ("דלג" למילה אחרת).</p>
+                  <p className="text-center text-xs" style={{ color: COLORS.muted }}>{teams ? "המסביר מסמן בטלפון שלו כל מילה שנוחשה (\"דלג\" למילה אחרת)." : "באליאס המסביר מסמן בטלפון שלו מי ניחש (\"דלג\" למילה אחרת)."}</p>
                 )}
                 {screen === "whoami" && <Btn full variant="ghost" onClick={() => dispatch({ type: "WHO_SWAP", cursor: g.cursor })}>🔄 החלפת דמות (אף אחד לא מכיר)</Btn>}
                 <Btn full variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>
@@ -132,9 +144,9 @@ function RemoteInner({ room, dispatch, onClose }) {
         {g.phase === "turnEnd" && (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <Trophy size={36} color={COLORS.amber} />
-            <div className="font-black" style={{ color: COLORS.text }}>{screen === "whoami" && g.last ? `${g.last.ok ? "ניחוש נכון" : "לא הפעם"}, ${turnPlayer.name}. הדמות: ${g.last.word}` : `${turnPlayer.name}: ${g.correct} נקודות בתור הזה`}</div>
+            <div className="font-black" style={{ color: COLORS.text }}>{screen === "whoami" && g.last ? `${g.last.ok ? "ניחוש נכון" : "לא הפעם"}, ${turnPlayer.name}. הדמות: ${g.last.word}` : `${turnPlayer.name}: ${g.correct} נקודות ${teams ? `ל${TEAM_NAMES[activeTeam(room.players, g)]}` : "בתור הזה"}`}</div>
             {screen === "whoami" && g.last && <CharacterPhoto name={g.last.word} skip={(room.event?.words || []).includes(g.last.word)} size="min(50vw, 28vh)" />}
-            <Btn full variant="primary" onClick={() => dispatch({ type: "NEXT_TURN", game: screen })}><ArrowLeft size={18} /> תור הבא: {nextPlayer.name}</Btn>
+            <Btn full variant="primary" onClick={() => dispatch({ type: "NEXT_TURN", game: screen })}><ArrowLeft size={18} /> תור הבא: {teams ? `${TEAM_NAMES[g.team[nextPlayer.id]]}, ` : ""}{nextPlayer.name}</Btn>
           </div>
         )}
         <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>

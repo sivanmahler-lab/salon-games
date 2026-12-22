@@ -5,7 +5,7 @@
 // A game counts once it is really played, not when it is only opened and closed from the games list.
 const BEGAN = {
   whoami: (g) => g.phase !== "ready",
-  alias: (g) => g.phase !== "ready",
+  alias: (g) => !["teams", "ready"].includes(g.phase),
   boggle: (g) => g.phase !== "ready",
   shrink: (g) => g.phase !== "select",
   lexicon: (g) => !["level", "check"].includes(g.phase),
