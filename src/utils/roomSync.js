@@ -24,7 +24,7 @@ import { SHRINK_MAX_CLUES, shrinkPoints } from "../data/shrinkHints";
    allow, not admin access. Never put a secret/service_role key here.
 ---------------------------------------------------------------------------- */
 
-const SUPABASE_URL = "https://sshfawsafagentkefere.supabase.co";
+export const SUPABASE_URL = "https://sshfawsafagentkefere.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_alsSqoA6sGOTUzG7HRCwqA_9MVgNxpK";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);

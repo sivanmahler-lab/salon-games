@@ -1,0 +1,3 @@
+# Only what the "notify" relay needs. The site calls it without signing in, so JWT checking is off for it.
+[functions.notify]
+verify_jwt = false

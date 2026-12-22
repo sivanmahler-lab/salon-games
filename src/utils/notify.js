@@ -1,12 +1,15 @@
-/* Push notifications to the owner's phone (through ntfy.sh).
-   To receive them: install the ntfy app and subscribe to the topic below.
-   Anyone who knows the topic name could read these messages, so it is a long random name, and the messages
-   carry no room code, secret words, answers or scores.
+/* Push notifications to the owner's phone (ntfy), through the site's relay on Supabase.
+   ntfy.sh refuses requests that come straight from a web browser, so the site sends a short structured message
+   to the Supabase Edge Function "notify" (code in supabase/functions/notify), which sends it on to ntfy from the
+   server. The ntfy topic is kept there as a secret and is not in the site's code.
 
    One message per evening: when the first game actually starts (in a room, or in "one phone for everyone").
-   Nothing is sent when someone joins, opens a room or opens the site, and nothing for practice on your own. */
+   Nothing is sent when someone joins, opens a room or opens the site, and nothing for practice on your own.
+   No room code, secret words, answers or scores are sent. */
 
-export const NTFY_TOPIC = "salon-sivan-wposfg2s0v";
+import { SUPABASE_URL } from "./roomSync";
+
+const RELAY = `${SUPABASE_URL}/functions/v1/notify`;
 
 /* A small record of the last attempts (time, what, result), kept on this device only, for the
    "בדיקת התראות" box in the display settings. It never holds the topic, names or the message text. */
@@ -23,56 +26,45 @@ function record(kind, result) {
 }
 
 // Never waits and never throws: a failed notification must not touch the game.
-// The message is the body (Hebrew and emoji only there); no headers at all, so no preflight request.
-// Three ways, one after the other, only if the one before failed:
-//   1. a normal request, whose answer can be read (accepted / refused with a status);
-//   2. the same request in "no-cors" mode: sent even if the browser will not let the page read the answer
-//      (Safari reports "Load failed" when it does not accept the answer's permissions);
-//   3. navigator.sendBeacon, the browser's own "send this and forget" channel.
-// What happened is recorded for the settings box. If step 1 failed only on reading the answer, step 2 can
-// deliver the message a second time; that is rarer than losing it.
-const URL_ = () => `https://ntfy.sh/${NTFY_TOPIC}`;
+// What happened (sent by the relay to ntfy / refused and why / relay not reachable) is recorded for the settings box.
+const REASONS = {
+  sent: "נשלח: המתווך העביר ל־ntfy",
+  "rate-limit": "נדחה: יותר מדי הודעות בזמן קצר",
+  "not-allowed": "נדחה: סוג הודעה לא מוכר",
+  "no-topic": "המתווך מותקן אבל חסר לו שם הערוץ (הסוד NTFY_TOPIC)",
+  "ntfy-unreachable": "המתווך לא הצליח להגיע ל־ntfy",
+};
+function send(payload, kind) {
+  try {
+    if (typeof fetch === "undefined") { record(kind, "לא נשלח: הדפדפן לא תומך"); return Promise.resolve(false); }
+    return timed(fetch(RELAY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }), 10000)
+      .then(async (r) => {
+        let result = "";
+        try { result = (await r.json()).result || ""; } catch (e) { /* not the relay's answer */ }
+        if (r.status === 404) record(kind, "המתווך עוד לא הותקן ב־Supabase (404)");
+        else record(kind, REASONS[result] || (result.startsWith("ntfy-") ? `ntfy דחה (${result.slice(5)})` : `תשובה ${r.status}${result ? ` (${result})` : ""}`));
+        return r.ok;
+      })
+      .catch((e) => { record(kind, `נכשל: לא הגענו למתווך (${e?.message || "חסימה של הדפדפן או של הרשת"})`); return false; });
+  } catch (e) { record(kind, "נכשל לפני השליחה"); return Promise.resolve(false); }
+}
 function timed(promise, ms) {
   return new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(Object.assign(new Error("אין תשובה תוך 10 שניות"), { name: "Timeout" })), ms);
+    const t = setTimeout(() => reject(new Error("אין תשובה תוך 10 שניות")), ms);
     promise.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
   });
-}
-function send(text, kind) {
-  try {
-    if (!NTFY_TOPIC || typeof fetch === "undefined") { record(kind, "לא נשלח: הדפדפן לא תומך"); return Promise.resolve(false); }
-    const why = (e) => (e?.message || "חסימה של הדפדפן או של הרשת");
-    return timed(fetch(URL_(), { method: "POST", body: text }), 10000)
-      .then((r) => { record(kind, r.ok ? `התקבל אצל ntfy (${r.status})` : `נדחה (${r.status})`); return r.ok; })
-      .catch((e1) => timed(fetch(URL_(), { method: "POST", body: text, mode: "no-cors" }), 10000)
-        .then(() => { record(kind, `ניסיון 1 נכשל (${why(e1)}); נשלח בדרך חלופית (no-cors), בלי אפשרות לקרוא את התשובה`); return true; })
-        .catch((e2) => {
-          let queued = false;
-          try { queued = !!navigator.sendBeacon && navigator.sendBeacon(URL_(), new Blob([text], { type: "text/plain;charset=UTF-8" })); } catch (e3) { queued = false; }
-          record(kind, queued
-            ? `ניסיונות 1–2 נכשלו (${why(e2)}); נשלח דרך sendBeacon, הדפדפן קיבל אותו לשליחה`
-            : `נכשל בכל שלוש הדרכים (${why(e2)}): המכשיר או הרשת לא מגיעים ל־ntfy`);
-          return queued;
-        }));
-  } catch (e) { record(kind, "נכשל לפני השליחה"); return Promise.resolve(false); }
 }
 
 /* A test message from the settings box: shows right away whether this device can reach ntfy. */
 export function notifyTest() {
-  return send("🔔 בדיקת התראה מהסלון", "בדיקה");
+  return send({ type: "test" }, "בדיקה");
 }
 
-const clock = () => {
-  try { return new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
-};
-
-/* "A game is on": the game's name, who plays (names as typed), the mode, and the time.
+/* "A game is on": the game's name, who plays (names as typed), and the mode. The relay adds the time.
    mode: "room" (TV with phones) or "solo" (one phone for everyone). names may be empty (the Psychologist on one phone has none). */
 export function notifyGameStart({ game, names = [], mode, namesLabel = "שחקנים" }) {
-  const list = names.map((n) => String(n || "").trim()).filter(Boolean);
-  const who = list.length ? `${list.length} ${namesLabel}: ${list.join(", ")}` : "בלי שמות שחקנים";
-  const how = mode === "solo" ? "טלפון אחד לכולם" : "טלוויזיה עם טלפונים";
-  send(`🎲 מתקיים משחק בסלון: ${game}\n${who}\nמצב: ${how}\nשעה: ${clock()}`, `תחילת משחק (${game})`);
+  const list = names.map((n) => String(n || "").trim()).filter(Boolean).slice(0, 12);
+  send({ type: "game_start", game, names: list, mode, namesLabel }, `תחילת משחק (${game})`);
 }
 
 /* One phone: once each time the site is opened (kept in this page's memory only, so nothing left in the
@@ -87,6 +79,5 @@ export function notifySoloStartOnce(info) {
 
 /* Feedback from the end of an evening, sent to the same phone notifications. No room code, no player name. */
 export function notifyFeedback(_roomCode, rating, note) {
-  const extra = String(note || "").trim().slice(0, 300);
-  send(`משוב מערב בסלון: ${rating}${extra ? `\n${extra}` : ""}`, "משוב");
+  send({ type: "feedback", rating, note: String(note || "").trim().slice(0, 300) }, "משוב");
 }
