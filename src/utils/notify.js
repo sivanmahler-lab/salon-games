@@ -23,17 +23,37 @@ function record(kind, result) {
 }
 
 // Never waits and never throws: a failed notification must not touch the game.
-// The result (accepted by ntfy, refused with a status, or blocked by the browser or the network) is recorded.
+// The message is the body (Hebrew and emoji only there); no headers at all, so no preflight request.
+// Three ways, one after the other, only if the one before failed:
+//   1. a normal request, whose answer can be read (accepted / refused with a status);
+//   2. the same request in "no-cors" mode: sent even if the browser will not let the page read the answer
+//      (Safari reports "Load failed" when it does not accept the answer's permissions);
+//   3. navigator.sendBeacon, the browser's own "send this and forget" channel.
+// What happened is recorded for the settings box. If step 1 failed only on reading the answer, step 2 can
+// deliver the message a second time; that is rarer than losing it.
+const URL_ = () => `https://ntfy.sh/${NTFY_TOPIC}`;
+function timed(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(Object.assign(new Error("אין תשובה תוך 10 שניות"), { name: "Timeout" })), ms);
+    promise.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
 function send(text, kind) {
   try {
     if (!NTFY_TOPIC || typeof fetch === "undefined") { record(kind, "לא נשלח: הדפדפן לא תומך"); return Promise.resolve(false); }
-    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
-    // Plain text body and no custom headers, so the browser sends it without a preflight request.
-    return fetch(`https://ntfy.sh/${NTFY_TOPIC}`, { method: "POST", body: text, signal: ctrl?.signal })
+    const why = (e) => (e?.message || "חסימה של הדפדפן או של הרשת");
+    return timed(fetch(URL_(), { method: "POST", body: text }), 10000)
       .then((r) => { record(kind, r.ok ? `התקבל אצל ntfy (${r.status})` : `נדחה (${r.status})`); return r.ok; })
-      .catch((e) => { record(kind, `נכשל: ${e?.name === "AbortError" ? "אין תשובה תוך 10 שניות" : (e?.message || "חסימה של הדפדפן או של הרשת")}`); return false; })
-      .finally(() => { if (timer) clearTimeout(timer); });
+      .catch((e1) => timed(fetch(URL_(), { method: "POST", body: text, mode: "no-cors" }), 10000)
+        .then(() => { record(kind, `ניסיון 1 נכשל (${why(e1)}); נשלח בדרך חלופית (no-cors), בלי אפשרות לקרוא את התשובה`); return true; })
+        .catch((e2) => {
+          let queued = false;
+          try { queued = !!navigator.sendBeacon && navigator.sendBeacon(URL_(), new Blob([text], { type: "text/plain;charset=UTF-8" })); } catch (e3) { queued = false; }
+          record(kind, queued
+            ? `ניסיונות 1–2 נכשלו (${why(e2)}); נשלח דרך sendBeacon, הדפדפן קיבל אותו לשליחה`
+            : `נכשל בכל שלוש הדרכים (${why(e2)}): המכשיר או הרשת לא מגיעים ל־ntfy`);
+          return queued;
+        }));
   } catch (e) { record(kind, "נכשל לפני השליחה"); return Promise.resolve(false); }
 }
 
