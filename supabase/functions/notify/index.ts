@@ -6,7 +6,7 @@
 //
 // The ntfy topic lives only here, as the secret NTFY_TOPIC (Edge Functions > Secrets). It is not in the site's code.
 //
-// Abuse protection: only the three kinds of message the site sends are accepted, built here from checked
+// Abuse protection: only the few kinds of message the site sends are accepted, built here from checked
 // fields (no free text except player names and the short feedback note), with length limits and a
 // per-visitor and overall rate limit.
 
@@ -36,6 +36,14 @@ function allowed(ip: string): boolean {
 const clean = (s: unknown, max: number) => String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const israelTime = () => new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
 
+function duration(total: number): string {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  const hours = h === 0 ? "" : h === 1 ? "שעה" : h === 2 ? "שעתיים" : `${h} שעות`;
+  const mins = m === 0 ? "" : m === 1 ? "דקה" : `${m} דקות`;
+  return hours && mins ? `${hours} ו־${mins}` : hours || mins;
+}
+
 function build(body: Record<string, unknown>): string | null {
   if (body.type === "test") return "🔔 בדיקת התראה מהסלון";
   if (body.type === "game_start") {
@@ -47,6 +55,26 @@ function build(body: Record<string, unknown>): string | null {
     const names = (Array.isArray(body.names) ? body.names : []).slice(0, 12).map((n) => clean(n, 16)).filter(Boolean);
     const who = names.length ? `${names.length} ${label}: ${names.join(", ")}` : "בלי שמות שחקנים";
     return `🎲 מתקיים משחק בסלון: ${game}\n${who}\nמצב: ${mode}\nשעה: ${israelTime()}`;
+  }
+  if (body.type === "evening_summary") {
+    const times = new Map<string, number>();
+    for (const g of (Array.isArray(body.games) ? body.games : []).slice(0, 7)) {
+      const game = clean(g?.game, 20);
+      const n = Number(g?.times);
+      if (!GAMES.has(game) || !Number.isInteger(n) || n < 1 || n > 99) return null;
+      times.set(game, n);
+    }
+    if (!times.size) return null;
+    const mode = body.mode === "solo" ? "טלפון אחד לכולם" : body.mode === "room" ? "טלוויזיה עם טלפונים" : null;
+    if (!mode) return null;
+    const label = body.namesLabel === "קבוצות" ? "קבוצות" : "שחקנים";
+    const names = (Array.isArray(body.names) ? body.names : []).slice(0, 30).map((n) => clean(n, 16)).filter(Boolean);
+    const who = names.length ? `${names.length} ${label}: ${names.join(", ")}` : "בלי שמות שחקנים";
+    const list = [...times].map(([game, n]) => `• ${game}: ${n === 1 ? "פעם אחת" : n === 2 ? "פעמיים" : `${n} פעמים`}`).join("\n");
+    const minutes = Number(body.minutes);
+    const length = Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440 ? `\nמשך הערב: ${duration(minutes)}` : "";
+    const end = body.late === true ? "\nהחדר נעזב בלי סגירה, ולכן הסיכום נשלח באיחור" : `\nשעה: ${israelTime()}`;
+    return `🌙 סיכום ערב בסלון\n${list}\n${who}\nמצב: ${mode}${length}${end}`;
   }
   if (body.type === "feedback") {
     const rating = clean(body.rating, 20);

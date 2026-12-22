@@ -5,6 +5,7 @@ import { LEXICON } from "../data/lexiconStore";
 import { LEXICON_TOO_COMMON } from "../data/lexiconCommon";
 import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, newFiveRound, fiveSkipTarget, fiveFinish, FIVE_N, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
 import { newOrder, currentOrder, nextId, nextTurnIdx, swapTurns } from "../game/turnOrder";
+import { openGame, noteEvening, markEveningSent } from "../game/evening";
 import { freeLook } from "../constants/looks";
 import { EVENT_PACKS, packFor } from "../data/eventPacks";
 import { SHRINK_MAX_CLUES, shrinkPoints } from "../data/shrinkHints";
@@ -275,6 +276,10 @@ function baseReducer(room, action) {
     }
     case "MARK_ALERTED": // the "a game is on" notification was sent for this room (it is sent once per room)
       return room.alerted ? room : { ...room, alerted: true };
+    case "EVENING_NOTE": // what was played and by whom, for the summary at the end of the evening
+      return noteEvening(room, action.at);
+    case "EVENING_SENT": // the summary was sent for this room (it is sent once per room)
+      return markEveningSent(room);
     case "SET_OFFLINE": { // the host's list of phones that stopped answering (shown in the players panel)
       const ids = (action.ids || []).filter((id) => room.players.some((p) => p.id === id));
       const same = ids.length === (room.offline || []).length && ids.every((id) => room.offline.includes(id));
@@ -338,7 +343,7 @@ function baseReducer(room, action) {
     }
 
     case "START_GAME": {
-      room = { ...room, paused: false };
+      room = openGame({ ...room, paused: false });
       // The games that pick the player by themselves: a new random order each time the game starts.
       const teams = action.game === "alias" && room.players.length > ALIAS_MAX_SOLO;
       const order = newOrder(room.players, room.lastFirst?.[action.game], teams);

@@ -3,50 +3,26 @@
    to the Supabase Edge Function "notify" (code in supabase/functions/notify), which sends it on to ntfy from the
    server. The ntfy topic is kept there as a secret and is not in the site's code.
 
-   One message per evening: when the first game actually starts (in a room, or in "one phone for everyone").
+   Two messages per evening: when the first game actually starts (in a room, or in "one phone for everyone"),
+   and one summary at its end (the games, how many times each, who played and how long it lasted).
    Nothing is sent when someone joins, opens a room or opens the site, and nothing for practice on your own.
    No room code, secret words, answers or scores are sent. */
 
 import { SUPABASE_URL } from "./roomSync";
+import { GAME_DEFS } from "../constants/theme";
 
 const RELAY = `${SUPABASE_URL}/functions/v1/notify`;
 
-/* A small record of the last attempts (time, what, result), kept on this device only, for the
-   "בדיקת התראות" box in the display settings. It never holds the topic, names or the message text. */
-const LOG_KEY = "salon-ntfy-log";
-export function ntfyLog() {
-  try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch (e) { return []; }
-}
-function record(kind, result) {
-  try {
-    const t = new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    localStorage.setItem(LOG_KEY, JSON.stringify([{ t, kind, result }, ...ntfyLog()].slice(0, 6)));
-    window.dispatchEvent(new Event("salon-ntfy-log"));
-  } catch (e) { /* no storage */ }
-}
+try { localStorage.removeItem("salon-ntfy-log"); } catch (e) { /* left by the notifications test box, which was removed */ }
 
-// Never waits and never throws: a failed notification must not touch the game.
-// What happened (sent by the relay to ntfy / refused and why / relay not reachable) is recorded for the settings box.
-const REASONS = {
-  sent: "נשלח: המתווך העביר ל־ntfy",
-  "rate-limit": "נדחה: יותר מדי הודעות בזמן קצר",
-  "not-allowed": "נדחה: סוג הודעה לא מוכר",
-  "no-topic": "המתווך מותקן אבל חסר לו שם הערוץ (הסוד NTFY_TOPIC)",
-  "ntfy-unreachable": "המתווך לא הצליח להגיע ל־ntfy",
-};
-function send(payload, kind) {
+// Never waits and never throws: a failed notification must not touch the game. Resolves to the relay's status (0 = not reached).
+function send(payload, options = {}) {
   try {
-    if (typeof fetch === "undefined") { record(kind, "לא נשלח: הדפדפן לא תומך"); return Promise.resolve(false); }
-    return timed(fetch(RELAY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }), 10000)
-      .then(async (r) => {
-        let result = "";
-        try { result = (await r.json()).result || ""; } catch (e) { /* not the relay's answer */ }
-        if (r.status === 404) record(kind, "המתווך עוד לא הותקן ב־Supabase (404)");
-        else record(kind, REASONS[result] || (result.startsWith("ntfy-") ? `ntfy דחה (${result.slice(5)})` : `תשובה ${r.status}${result ? ` (${result})` : ""}`));
-        return r.ok;
-      })
-      .catch((e) => { record(kind, `נכשל: לא הגענו למתווך (${e?.message || "חסימה של הדפדפן או של הרשת"})`); return false; });
-  } catch (e) { record(kind, "נכשל לפני השליחה"); return Promise.resolve(false); }
+    if (typeof fetch === "undefined") return Promise.resolve(0);
+    return timed(fetch(RELAY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), ...options }), 10000)
+      .then((r) => r.status)
+      .catch(() => 0);
+  } catch (e) { return Promise.resolve(0); }
 }
 function timed(promise, ms) {
   return new Promise((resolve, reject) => {
@@ -55,16 +31,11 @@ function timed(promise, ms) {
   });
 }
 
-/* A test message from the settings box: shows right away whether this device can reach ntfy. */
-export function notifyTest() {
-  return send({ type: "test" }, "בדיקה");
-}
-
 /* "A game is on": the game's name, who plays (names as typed), and the mode. The relay adds the time.
    mode: "room" (TV with phones) or "solo" (one phone for everyone). names may be empty (the Psychologist on one phone has none). */
 export function notifyGameStart({ game, names = [], mode, namesLabel = "שחקנים" }) {
   const list = names.map((n) => String(n || "").trim()).filter(Boolean).slice(0, 12);
-  send({ type: "game_start", game, names: list, mode, namesLabel }, `תחילת משחק (${game})`);
+  send({ type: "game_start", game, names: list, mode, namesLabel });
 }
 
 /* One phone: once each time the site is opened (kept in this page's memory only, so nothing left in the
@@ -72,12 +43,65 @@ export function notifyGameStart({ game, names = [], mode, namesLabel = "שחקנ
 let soloSent = false;
 try { sessionStorage.removeItem("salon-solo-alerted"); } catch (e) { /* the old flag, no longer used */ }
 export function notifySoloStartOnce(info) {
-  if (soloSent) { record(`תחילת משחק (${info.game})`, "לא נשלח: כבר נשלחה התראה מאז שהאתר נפתח"); return; }
+  noteSolo(info);
+  if (soloSent) return;
   soloSent = true;
   notifyGameStart({ ...info, mode: "solo" });
 }
 
+/* The summary at the end of an evening. games: [{ game, times }]. late: the room was left without being closed, and the
+   summary is sent the next time the site is opened on that device.
+   Sent so that it goes out even if the page closes right after (keepalive, and a plain-text request that needs no
+   permission round-trip first). If the relay is busy (many phones sending feedback at once), it is tried again. */
+export function notifyEvening({ games, names = [], mode, minutes, late = false, namesLabel = "שחקנים" }, tries = 3) {
+  if (!games.length) return;
+  const list = names.map((n) => String(n || "").trim()).filter(Boolean).slice(0, 30);
+  const payload = { type: "evening_summary", games, names: list, mode, namesLabel, late, minutes: Math.max(1, Math.round(minutes || 0)) };
+  send(payload, { headers: { "Content-Type": "text/plain" }, keepalive: true }).then((status) => {
+    if (status === 429 && tries > 1) setTimeout(() => notifyEvening({ games, names, mode, minutes, late, namesLabel }, tries - 1), 65000);
+  });
+}
+export function notifyRoomEvening(evening, endAt, late = false) {
+  const games = GAME_DEFS.filter((g) => evening.games?.[g.id]).map((g) => ({ game: g.title, times: evening.games[g.id] }));
+  notifyEvening({ games, names: evening.names, mode: "room", minutes: (endAt - evening.start) / 60000, late });
+}
+
+/* One phone: there is no "close the room" button, so the evening ends when the group goes back to the site's first page
+   and does not start another game for two minutes, or when the site is closed. Once each time the site is opened. */
+let solo = { games: {}, players: [], teams: [], start: 0, end: 0, counted: false, sent: false, timer: null };
+export const SUMMARY_WAIT = 2 * 60 * 1000;
+export function soloGameOpened() { clearTimeout(solo.timer); solo.counted = false; solo.end = 0; }
+function noteSolo({ game, names = [], namesLabel }) {
+  if (!solo.start) {
+    solo.start = Date.now();
+    window.addEventListener("pagehide", sendSolo);
+  }
+  if (!solo.counted) solo.games[game] = (solo.games[game] || 0) + 1;
+  solo.counted = true;
+  const list = namesLabel === "קבוצות" ? solo.teams : solo.players;
+  names.forEach((n) => { if (n && !list.includes(n)) list.push(n); });
+}
+function sendSolo() {
+  clearTimeout(solo.timer);
+  if (!solo.start || solo.sent) return;
+  solo.sent = true;
+  const teams = !solo.players.length && solo.teams.length > 0;
+  notifyEvening({
+    games: Object.entries(solo.games).map(([game, times]) => ({ game, times })),
+    names: teams ? solo.teams : solo.players,
+    namesLabel: teams ? "קבוצות" : "שחקנים",
+    mode: "solo",
+    minutes: ((solo.end || Date.now()) - solo.start) / 60000,
+  });
+}
+export function soloLeft() {
+  if (!solo.start || solo.sent) return;
+  solo.end = Date.now();
+  clearTimeout(solo.timer);
+  solo.timer = setTimeout(sendSolo, SUMMARY_WAIT);
+}
+
 /* Feedback from the end of an evening, sent to the same phone notifications. No room code, no player name. */
 export function notifyFeedback(_roomCode, rating, note) {
-  send({ type: "feedback", rating, note: String(note || "").trim().slice(0, 300) }, "משוב");
+  send({ type: "feedback", rating, note: String(note || "").trim().slice(0, 300) });
 }

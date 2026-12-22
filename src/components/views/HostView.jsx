@@ -8,7 +8,8 @@ import { createRoomChannel, generateRoomCode, normalizeRoomCode, roomReducer, cr
 import { Btn, GlassCard, Avatar, Logo, QRCode, TopBar, HostBarContext, openPlayers } from "../common/UIComponents";
 import { Podium } from "./Podium";
 import PlayersPanel from "../common/PlayersPanel";
-import { notifyGameStart } from "../../utils/notify";
+import { notifyGameStart, notifyRoomEvening, SUMMARY_WAIT } from "../../utils/notify";
+import { gameBegan, eveningPending, markEveningSent } from "../../game/evening";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import { useLastTicks } from "../../utils/turnAlert";
 import { LEXICON, loadLexicon } from "../../data/lexiconStore";
@@ -868,7 +869,7 @@ function HostSetup({ kind, onContinue, onBack }) {
   );
 }
 
-export default function HostApp({ onExit, kind = "tv", resume = null }) {
+export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }) {
   const [setupDone, setSetupDone] = useState(!!resume || kind === "tv"); // a phone taking over, and the TV browser (its tips are in the lobby), skip the setup steps
   const [roomCode] = useState(() => resume?.roomCode || generateRoomCode());
   const [room, rawDispatch] = useReducer(roomReducer, null, () => (resume?.room ? { ...resume.room, paused: false } : createInitialRoom()));
@@ -917,6 +918,36 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
     if (!def || was === room.screen || GAME_DEFS.some((g) => g.id === was) || room.alerted) return;
     rawDispatch({ type: "MARK_ALERTED" });
     notifyGameStart({ game: def.title, names: room.players.map((p) => p.name), mode: "room" });
+  }, [room.screen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // For the summary: which game is really being played, and who is in it.
+  const began = gameBegan(room);
+  useEffect(() => {
+    rawDispatch({ type: "EVENING_NOTE", at: Date.now() });
+  }, [room.screen, began, room.players.map((p) => p.name).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // One summary per room, when the evening ends: the room is closed, or the scoreboard of the end of the evening stays
+  // on for two minutes (so going back for one more game does not send it too early), or the page is closed from there.
+  const sentRef = useRef(false);
+  const endRef = useRef(0);
+  const sendSummary = () => {
+    if (sentRef.current || !eveningPending(roomRef.current)) return;
+    sentRef.current = true;
+    notifyRoomEvening(roomRef.current.evening, endRef.current || Date.now());
+    rawDispatch({ type: "EVENING_SENT" });
+  };
+  const onExit = () => { sendSummary(); exitRoom(); };
+  useEffect(() => {
+    if (room.screen !== "podium") return undefined;
+    endRef.current = Date.now();
+    const t = setTimeout(sendSummary, SUMMARY_WAIT);
+    const leaving = () => {
+      if (!eveningPending(roomRef.current)) return;
+      sendSummary();
+      saveHost(roomCode, markEveningSent(roomRef.current), kind); // the page is closing: remember right now that it was sent
+    };
+    window.addEventListener("pagehide", leaving);
+    return () => { endRef.current = 0; clearTimeout(t); window.removeEventListener("pagehide", leaving); };
   }, [room.screen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Which phones stopped answering (locked screen, closed tab, a duplicate left behind): the players panel marks them,

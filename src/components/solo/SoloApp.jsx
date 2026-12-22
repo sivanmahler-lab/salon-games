@@ -5,6 +5,7 @@ import { COLORS } from "../../constants/theme";
 import { Logo } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
 import { trackStart } from "../../utils/stats";
+import { soloGameOpened, soloLeft } from "../../utils/notify";
 import { useScrollTop } from "../../utils/extras";
 import { GameTile, GameEdge, gameLook } from "../common/GameLook";
 import AliasSolo from "./AliasSolo";
@@ -42,7 +43,7 @@ export default function SoloApp({ onExit, practice }) {
   return (
     <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col px-5 pb-12 pt-6 md:max-w-xl">
       <div className="mb-4 flex items-center justify-between">
-        <button onClick={onExit} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>
+        <button onClick={() => { soloLeft(); onExit(); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>
           <Home size={16} /> חזרה
         </button>
         <Logo />
@@ -60,7 +61,7 @@ export default function SoloApp({ onExit, practice }) {
           return (
             <button
               key={g.id}
-              onClick={() => { trackStart(g.id, "solo", null); setGame(g.id); }}
+              onClick={() => { trackStart(g.id, "solo", null); soloGameOpened(); setGame(g.id); }}
               className="relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border-2 p-4 pe-6 text-right transition-all active:scale-[0.98]"
               style={{ borderColor: gameLook(g.id)?.color || COLORS.border, background: COLORS.surface }}
             >

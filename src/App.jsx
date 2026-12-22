@@ -7,7 +7,9 @@ import PlayerApp from "./components/views/PlayerView";
 import SoloApp from "./components/solo/SoloApp";
 import StatsScreen from "./components/views/StatsScreen";
 import { SettingsButton } from "./components/common/ScoreButton";
-import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost, useScrollTop } from "./utils/extras";
+import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost, takeAbandonedHost, markSavedHost, useScrollTop } from "./utils/extras";
+import { notifyRoomEvening } from "./utils/notify";
+import { eveningPending, markEveningSent } from "./game/evening";
 import { lsGet, lsSet } from "./utils/soloHelpers";
 import { tabSeat, deviceSeat, forgetTabSeat } from "./utils/seat";
 import { normalizeRoomCode } from "./utils/roomSync";
@@ -22,7 +24,11 @@ function resumeSeat() {
   return { roomCode: seat.code, name: seat.name, traits: [] };
 }
 
+// The summary of an evening that was left without closing the room: sent late, from the device that hosted it.
+const sendLateSummary = (d) => { if (d && eveningPending(d.room)) notifyRoomEvening(d.room.evening, d.at, true); };
+
 export default function App() {
+  useEffect(() => sendLateSummary(takeAbandonedHost()), []);
   const [joinInfo, setJoinInfo] = useState(resumeSeat);
   const [mode, setMode] = useState(() => (joinInfo ? "player" : "entry")); // entry | host | player | solo
   const [hostKind, setHostKind] = useState("tv"); // tv | mirror
@@ -111,8 +117,8 @@ export default function App() {
           prefillName={(() => { const d = deviceSeat(); return d && prefillCode && normalizeRoomCode(prefillCode) === d.code ? d.name : ""; })()}
           saved={saved}
           onResume={() => { setResume({ roomCode: saved.roomCode, room: saved.room }); setHostKind(saved.kind || "tv"); setMode("host"); }}
-          onForget={() => { clearHost(); setSaved(null); }}
-          onHost={(kind) => { setHostKind(kind || "tv"); setMode("host"); }}
+          onForget={() => { sendLateSummary(saved); clearHost(); setSaved(null); }}
+          onHost={(kind) => { if (saved && eveningPending(saved.room)) { const room = markEveningSent(saved.room); sendLateSummary(saved); markSavedHost(room); setSaved({ ...saved, room }); } setHostKind(kind || "tv"); setMode("host"); }}
           onSolo={() => setMode("solo")}
           onPractice={() => setMode("practice")}
           onJoin={(info) => {
