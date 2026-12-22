@@ -7,6 +7,7 @@ import { useBoggleDict, notInDict, maybePrefixed, commonWords, isOddForm } from 
 import { lsGet, lsSet, useTimer, useEndBeep, useWakeLock } from "../../utils/soloHelpers";
 import { BoardGrid, pathStep } from "../views/NewGameViews";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
+import { Feedback, CountUp } from "../common/GameLook";
 
 /* Boggle practice, to play alone: 2 minutes on a 16-letter board. Words are checked against
    the Hebrew word list. A word that is not on it is shown and marked, and gives no points.
@@ -85,7 +86,8 @@ export default function BogglePractice({ onBack }) {
     return (
       <SoloScreen title="אימון בוגל" onBack={onBack}>
         <div className="mt-2 flex flex-col items-center gap-1 text-center">
-          <BigNumber color={COLORS.lime}>{points}</BigNumber>
+          {timer.left === 0 ? <Feedback kind="time">הזמן נגמר!</Feedback> : <Feedback kind="ok">הסבב נגמר</Feedback>}
+          <BigNumber color={COLORS.lime}><CountUp value={points} /></BigNumber>
           <div className="text-sm font-bold" style={{ color: COLORS.muted }}>נקודות, <bdi dir="ltr">{valid.length}</bdi> מילים תקינות{mine.length > valid.length ? ` (ועוד ${mine.length - valid.length} שלא במילון ולא נספרו)` : ""}</div>
           <Note>{points >= best && points > 0 ? "שיא חדש!" : `השיא שלך: ${best} נקודות`}</Note>
           <Note>{BOGGLE_POINTS_TEXT}</Note>
@@ -120,7 +122,7 @@ export default function BogglePractice({ onBack }) {
       <div className="flex shrink-0 items-center justify-between">
         <button onClick={() => { timer.stop(); setStage("end"); }} className="rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>סיום</button>
         <div className="text-sm font-bold" style={{ color: COLORS.muted }}><bdi dir="ltr">{points}</bdi> נקודות</div>
-        <div className="text-2xl font-black" style={{ color: timer.left <= 15 ? COLORS.coral : COLORS.amber }}>{fmt(timer.left)}</div>
+        <div className="text-2xl font-black" dir="ltr" style={{ color: timer.left <= 10 ? COLORS.coral : COLORS.amber }}><span className={timer.left <= 10 && timer.left > 0 ? "salon-urgent" : ""}>{fmt(timer.left)}</span></div>
       </div>
       <div className="flex h-[4.25rem] shrink-0 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border p-1.5" style={{ borderColor: COLORS.border }}>
         {mine.length ? mine.map((w) => {
@@ -129,7 +131,7 @@ export default function BogglePractice({ onBack }) {
         }) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שנמצאו יופיעו כאן</span>}
       </div>
       <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={board} size="min(78vw, 100cqh)" onTap={tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
-      <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span className="text-sm font-bold" style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
+      <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span key={msg} className={`text-sm font-bold ${msg.startsWith("✓") ? "salon-pop" : msg ? "salon-shake" : ""}`} style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
       <div className="flex shrink-0 gap-2">
         <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
         <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוסף</Btn>

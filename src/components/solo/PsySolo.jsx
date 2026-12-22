@@ -3,6 +3,7 @@ import { COLORS } from "../../constants/theme";
 import { Btn, PartyCard } from "../common/UIComponents";
 import { drawRule, sampleQuestions } from "../../game/psyLogic";
 import { Lead, Note, Section, SoloScreen, Stepper } from "./SoloUI";
+import { Feedback, CountUp } from "../common/GameLook";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 
 const COLOR = COLORS.emerald;
@@ -113,7 +114,7 @@ export default function PsySolo({ onBack }) {
           ))}
           <Btn full variant="ghost" disabled={clues >= SHRINK_MAX_CLUES} onClick={() => setClues(clues + 1)}>{clues >= SHRINK_MAX_CLUES ? "אין עוד רמזים" : "💡 רמז (מוריד נקודה)"}</Btn>
         </Section>
-        {misses > 0 && <div className="mt-4"><Note>✗ הניחוש לא היה נכון ({misses}). ממשיכים לשאול.</Note></div>}
+        {misses > 0 && <div className="mt-4 flex justify-center"><Feedback key={misses} kind="bad">הניחוש לא היה נכון. ממשיכים לשאול.</Feedback></div>}
         <div className="mt-4"><Note>{SHRINK_SCORE_TEXT}</Note></div>
         <div className="mt-6 space-y-2.5">
           <Btn full variant="success" onClick={() => setStage("judge")}>הפסיכולוג מנחש</Btn>
@@ -141,9 +142,9 @@ export default function PsySolo({ onBack }) {
   return (
     <SoloScreen title="הפסיכולוג" onBack={onBack}>
       <div className="flex flex-1 flex-col items-center justify-center gap-5 py-6">
-        <div className="text-center text-2xl font-black" style={{ color: found ? COLORS.emerald : COLORS.coral }}>{found ? "✓ הפסיכולוג גילה את החוק!" : "החוק לא התגלה הפעם"}</div>
+        <Feedback kind={found ? "ok" : "bad"}>{found ? "הפסיכולוג גילה את החוק!" : "החוק לא התגלה הפעם"}</Feedback>
         <PartyCard key={rule} big stampColor={COLOR} stampLabel="החוק היה">{rule}</PartyCard>
-        <div className="text-center text-lg font-black" style={{ color: COLORS.amber }}><bdi dir="ltr">{pts}</bdi> נקודות לפסיכולוג</div>
+        <div className={`text-center text-lg font-black ${pts ? "salon-pop" : ""}`} style={{ color: COLORS.amber }}><CountUp value={pts} /> נקודות לפסיכולוג</div>
         <Note>{asked > 0 ? `${asked} שאלות, ` : ""}{clues} רמזים{misses ? `, ${misses} ניחושים שגויים` : ""}. סך הכול בערב הזה: {total} נקודות.</Note>
       </div>
       <div className="space-y-2.5">

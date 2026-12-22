@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { HelpCircle, Home, LogOut, Trophy, QrCode } from "lucide-react";
 import { COLORS, AVATAR_COLORS } from "../../constants/theme";
 import { LOOKS, lookColor } from "../../constants/looks";
+import { GameChip } from "./GameLook";
 
 export function GlowBG() {
   return (
@@ -163,7 +164,7 @@ export const openScores = () => window.dispatchEvent(new Event("salon-open-score
 export const openPlayers = () => window.dispatchEvent(new Event("salon-open-players"));
 const barBtn = "flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold";
 
-export function TopBar({ title, onBack, backLabel, right, helpTitle, helpSteps }) {
+export function TopBar({ title, onBack, backLabel, right, helpTitle, helpSteps, game }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const hostBar = useContext(HostBarContext);
   return (
@@ -183,9 +184,9 @@ export function TopBar({ title, onBack, backLabel, right, helpTitle, helpSteps }
         <div className="w-[92px]" />
       )}
       <div className="flex items-center gap-2">
-        <div className="text-sm font-bold" style={{ color: COLORS.text }}>{title}</div>
+        {game ? <GameChip id={game} small label={title} /> : <div className="text-sm font-bold" style={{ color: COLORS.text }}>{title}</div>}
         {helpSteps && (
-          <button onClick={() => setHelpOpen(true)} className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: COLORS.surfaceAlt, color: COLORS.purple }}>
+          <button onClick={() => setHelpOpen(true)} aria-label="איך משחקים" className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: COLORS.surfaceAlt, color: COLORS.purple }}>
             <HelpCircle size={14} />
           </button>
         )}

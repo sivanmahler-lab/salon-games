@@ -20,6 +20,7 @@ import ScoreButton from "../common/ScoreButton";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { trackStart } from "../../utils/stats";
 import { EVENT_PACKS } from "../../data/eventPacks";
+import { GameTile, GameEdge, CountUp, WaitRoster, Feedback } from "../common/GameLook";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost , useScrollTop } from "../../utils/extras";
 
@@ -291,12 +292,11 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
               key={g.id}
               disabled={need3}
               onClick={() => (g.id === "imposter" ? setImpAsk(true) : dispatch({ type: "START_GAME", game: g.id }))}
-              className={`flex w-full ${need3 ? "opacity-40" : ""} items-center gap-4 rounded-2xl border p-4 text-right transition-all active:scale-[0.98] landscape:flex-col landscape:justify-center landscape:text-center`}
-              style={{ borderColor: COLORS.border, background: COLORS.surface }}
+              className={`relative flex w-full overflow-hidden ${need3 ? "opacity-40" : ""} items-center gap-4 rounded-2xl border-2 p-4 pe-6 text-right transition-all active:scale-[0.98] landscape:flex-col landscape:justify-center landscape:text-center`}
+              style={{ borderColor: g.color, background: COLORS.surface }}
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}>
-                <Icon size={22} color={COLORS.ink} strokeWidth={2.2} />
-              </div>
+              <GameEdge id={g.id} side="left" />
+              <GameTile id={g.id} size={48} />
               <div className="flex-1">
                 <div className="text-lg font-bold" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</div>
                 <div className="text-xs" style={{ color: COLORS.muted }}>{need3 ? "דרושים 3 שחקנים לפחות" : g.desc}</div>
@@ -364,7 +364,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
 
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-4 pt-4 md:max-w-xl landscape:max-w-5xl">
-      <TopBar title={`${title} (מסך מנחה)`} onBack={onBack} right={g.phase === "playing" && gameKey !== "whoami" ? `⏱ ${g.timeLeft}` : ""} helpTitle={helpTitle} helpSteps={helpSteps} />
+      <TopBar game={gameKey} title={`${title} (מסך מנחה)`} onBack={onBack} right={g.phase === "playing" && gameKey !== "whoami" ? `⏱ ${g.timeLeft}` : ""} helpTitle={helpTitle} helpSteps={helpSteps} />
       {teams && (
         <div className="flex shrink-0 justify-center gap-4 pt-1 text-sm font-black">
           {TEAM_NAMES.map((n, i) => (
@@ -529,6 +529,24 @@ export function HostLexicon({ room, dispatch, onBack }) {
   return <HostLexiconPlay room={room} dispatch={dispatch} onBack={onBack} />;
 }
 
+/* Host screens: one main action, big and alone; the other actions smaller, in one row under it, with a short divider,
+   so it is always clear what to press now. Status (who answered) sits above, never between the buttons. */
+const PRIMARY = "!px-8 !py-4 !text-lg";
+function HostActions({ primary, secondary, note }) {
+  return (
+    <div className="flex w-full flex-col items-center gap-2">
+      {primary}
+      {note && <p className="text-xs" style={{ color: COLORS.muted }}>{note}</p>}
+      {secondary && (
+        <div className="flex flex-wrap items-center justify-center gap-2 border-t pt-2" style={{ borderColor: COLORS.border }}>
+          <span className="text-xs font-bold" style={{ color: COLORS.muted }}>עוד אפשרויות:</span>
+          {secondary}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function HostLexiconPlay({ room, dispatch, onBack }) {
   const L = room.lexicon;
   const entry = LEXICON[L.wordIdx] || { w: "", d: "" };
@@ -544,6 +562,7 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-3 pt-3 md:max-w-xl landscape:max-w-5xl">
       <TopBar
+        game="lexicon"
         title="לקסיקון (מסך מנחה)"
         onBack={onBack}
         right=""
@@ -567,29 +586,25 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
         {L.phase === "check" && (
           <>
             <p className="text-sm" style={{ color: COLORS.muted }}>מי שהמילה מוכרת לו לוחץ בטלפון על "מוכרת לי", ואז מחליפים מילה. כשכולם לוחצים "לא מוכרת לי", מתחילים.</p>
-            <div className="text-lg font-black" style={{ color: COLORS.amber }}>{Object.keys(L.seen || {}).length} מתוך {room.players.length} ענו "לא מוכרת לי"</div>
-            <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_START_WRITE" })}>מתחילים בלי לחכות לכולם</Btn>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>
-              {L.prev && <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_BACK_WORD" })}>↩ חזרה למילה הקודמת ({LEXICON[L.prev.wordIdx].w})</Btn>}
-            </div>
+            <div className="w-full max-w-xl"><WaitRoster players={room.players} isDone={(id) => !!L.seen?.[id]} /></div>
+            <HostActions
+              primary={<Btn variant="primary" className={PRIMARY} onClick={() => dispatch({ type: "LEX_START_WRITE" })}><ArrowLeft size={20} /> מתחילים בלי לחכות לכולם</Btn>}
+              secondary={<>
+                <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>
+                {L.prev && <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_BACK_WORD" })}>↩ חזרה למילה הקודמת ({LEXICON[L.prev.wordIdx].w})</Btn>}
+              </>}
+            />
           </>
         )}
         {L.phase === "write" && (
           <>
-            <p className="text-sm" style={{ color: COLORS.muted }}>כל אחד כותב בטלפון הגדרה בדויה שנשמעת אמיתית</p>
-            <div className="text-lg font-black" style={{ color: COLORS.amber }}>{submitted.length} מתוך {room.players.length} שלחו</div>
-            <div className="flex flex-wrap justify-center gap-2">
-              {room.players.map((p, i) => (
-                <div key={p.id} className="flex items-center gap-2 rounded-xl border px-2.5 py-1 text-xs font-bold" style={{ borderColor: L.defs[p.id] ? COLORS.emerald : COLORS.border, color: L.defs[p.id] ? COLORS.emerald : COLORS.muted }}>
-                  <Avatar index={i} name={p.name} player={p} /> {p.name} {L.defs[p.id] ? "✓" : ""}
-                </div>
-              ))}
-            </div>
-            <p className="text-xs" style={{ color: COLORS.muted }}>אפשר לתקן הגדרה שנשלחה, עד שחושפים את ההגדרות</p>
-            <Btn variant="primary" disabled={submitted.length < 1} onClick={() => dispatch({ type: "LEX_TO_VOTE" })}><Eye size={18} /> {allSent ? "כולם שלחו ✓ חושפים את ההגדרות" : "לא מחכים לכולם? חושפים את ההגדרות"}</Btn>
-            {submitted.length < 1 && <p className="text-xs" style={{ color: COLORS.muted }}>החשיפה נפתחת אחרי שלפחות שחקן אחד שלח הגדרה. אפשר גם להחליף מילה.</p>}
-            <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>
+            <p className="text-sm" style={{ color: COLORS.muted }}>כל אחד כותב בטלפון הגדרה בדויה שנשמעת אמיתית. אפשר לתקן הגדרה שנשלחה עד שחושפים.</p>
+            <div className="w-full max-w-xl"><WaitRoster players={room.players} isDone={(id) => !!L.defs[id]} /></div>
+            <HostActions
+              primary={<Btn variant="primary" className={PRIMARY} disabled={submitted.length < 1} onClick={() => dispatch({ type: "LEX_TO_VOTE" })}><Eye size={20} /> {allSent ? "כולם שלחו ✓ חושפים את ההגדרות" : "לא מחכים לכולם? חושפים את ההגדרות"}</Btn>}
+              note={submitted.length < 1 ? "החשיפה נפתחת אחרי שלפחות שחקן אחד שלח הגדרה. אפשר גם להחליף מילה." : null}
+              secondary={<Btn variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>}
+            />
           </>
         )}
 
@@ -611,11 +626,13 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
                 </div>
               ))}
             </div>
-            <Btn variant="primary" onClick={() => dispatch({ type: "LEX_REVEAL" })}><Eye size={18} /> חשפו את התשובה</Btn>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_BACK_WRITE" })}>↩ חזרה לכתיבת ההגדרות</Btn>
-              <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>
-            </div>
+            <HostActions
+              primary={<Btn variant="primary" className={PRIMARY} onClick={() => dispatch({ type: "LEX_REVEAL" })}><Eye size={20} /> חשפו את התשובה</Btn>}
+              secondary={<>
+                <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_BACK_WRITE" })}>↩ חזרה לכתיבת ההגדרות</Btn>
+                <Btn variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>
+              </>}
+            />
           </>
         )}
 
@@ -635,10 +652,10 @@ function HostLexiconPlay({ room, dispatch, onBack }) {
                 );
               })}
             </div>
-            <div className="flex flex-wrap justify-center gap-3 text-xs font-bold" style={{ color: COLORS.amber }}>
-              {room.players.filter((p) => L.gains[p.id]).map((p) => <span key={p.id}>{p.name} +{L.gains[p.id]}</span>)}
+            <div className="flex flex-wrap justify-center gap-2 text-sm font-black" style={{ color: COLORS.amber }}>
+              {room.players.filter((p) => L.gains[p.id]).map((p) => <span key={p.id} className="salon-pop rounded-full border px-2.5 py-0.5" style={{ borderColor: COLORS.amber }}>{p.name} +<CountUp value={L.gains[p.id]} /></span>)}
             </div>
-            <Btn variant="primary" onClick={() => dispatch({ type: "LEX_NEXT" })}><RefreshCw size={18} /> סיבוב נוסף</Btn>
+            <HostActions primary={<Btn variant="primary" className={PRIMARY} onClick={() => dispatch({ type: "LEX_NEXT" })}><RefreshCw size={20} /> סיבוב נוסף</Btn>} />
           </>
         )}
       </div>
@@ -655,6 +672,7 @@ export function HostShrink({ room, dispatch, onBack }) {
   return (
     <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-4 pt-4 md:max-w-xl landscape:max-w-5xl">
       <TopBar
+        game="shrink"
         title="הפסיכולוג (מסך מנחה)"
         onBack={onBack}
         right=""
@@ -722,9 +740,11 @@ export function HostShrink({ room, dispatch, onBack }) {
           )}
           {!s.found && !s.guess && (
             <>
-              <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={18} /> הכלל התגלה</Btn>
-              <Btn variant="subtle" onClick={() => dispatch({ type: "SHRINK_REROLL" })}><RefreshCw size={16} /> לא בא לנו על הכלל הזה, החליפו כלל</Btn>
               <p className="max-w-md text-xs" style={{ color: COLORS.muted }}>{SHRINK_SCORE_TEXT}</p>
+              <HostActions
+                primary={<Btn variant="primary" className={PRIMARY} onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={20} /> הכלל התגלה</Btn>}
+                secondary={<Btn variant="ghost" onClick={() => dispatch({ type: "SHRINK_REROLL" })}><RefreshCw size={16} /> לא בא לנו על הכלל הזה, החליפו כלל</Btn>}
+              />
             </>
           )}
           {s.found && s.rule && (
@@ -732,9 +752,9 @@ export function HostShrink({ room, dispatch, onBack }) {
               <div className="rounded-2xl border-2 px-6 py-4" style={{ borderColor: COLORS.emerald, background: `${COLORS.emerald}22` }}>
                 <div className="text-sm font-bold" style={{ color: COLORS.emerald }}>🎉 כל הכבוד, {psych?.name}! הכלל היה</div>
                 <div className="text-2xl font-black" style={{ color: COLORS.text }}>{s.rule}</div>
-                <div className="mt-1 text-sm font-black" style={{ color: COLORS.amber }}><bdi dir="ltr">{shrinkPoints(s)}</bdi> נקודות</div>
+                <div className="salon-pop mt-1 text-sm font-black" style={{ color: COLORS.amber }}>+<CountUp value={shrinkPoints(s)} /> נקודות</div>
               </div>
-              <Btn variant="primary" onClick={() => dispatch({ type: "SHRINK_AGAIN" })}><RefreshCw size={18} /> סיבוב נוסף</Btn>
+              <HostActions primary={<Btn variant="primary" className={PRIMARY} onClick={() => dispatch({ type: "SHRINK_AGAIN" })}><RefreshCw size={20} /> סיבוב נוסף</Btn>} />
             </>
           )}
         </div>
@@ -950,6 +970,7 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
         <PlayersPanel room={room} dispatch={localDispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={room.screen === "hub" ? null : backToHub} onExit={onExit} hideButton={room.screen !== "podium"} />
       )}
       {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen) && <ScoreButton hideButton title="לוח התוצאות" rows={room.players.map((p) => ({ name: p.name, score: p.score || 0 }))} />}
+      <div key={room.screen} className="salon-in">
       {room.screen === "lobby" && <HostLobby room={room} dispatch={localDispatch} roomCode={roomCode} onExit={onExit} kind={kind} />}
       {room.screen === "hub" && <HostHub room={room} dispatch={localDispatch} onPodium={() => localDispatch({ type: "GO_PODIUM" })} onLobby={() => localDispatch({ type: "BACK_TO_LOBBY" })} />}
       {room.screen === "whoami" && <HostWhoAmI room={room} dispatch={localDispatch} onBack={backToHub} />}
@@ -960,6 +981,7 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
       {room.screen === "shrink" && <HostShrink room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "alias" && <HostAlias room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "podium" && <HostPodium room={room} dispatch={localDispatch} onExit={onExit} />}
+      </div>
     </HostBarContext.Provider>
   );
 }

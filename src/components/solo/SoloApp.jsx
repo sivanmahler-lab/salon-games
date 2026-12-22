@@ -6,6 +6,7 @@ import { Logo } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
 import { trackStart } from "../../utils/stats";
 import { useScrollTop } from "../../utils/extras";
+import { GameTile, GameEdge, gameLook } from "../common/GameLook";
 import AliasSolo from "./AliasSolo";
 import WhoSolo from "./WhoSolo";
 import PsySolo from "./PsySolo";
@@ -31,11 +32,12 @@ export default function SoloApp({ onExit, practice }) {
   const backToHub = () => setGame(null);
   useScrollTop(game);
 
-  if (game === "alias") return <AliasSolo onBack={backToHub} />;
-  if (game === "who") return <WhoSolo onBack={backToHub} />;
-  if (game === "psy") return <PsySolo onBack={backToHub} />;
-  if (game === "lexquiz") return <LexiconQuiz onBack={backToHub} />;
-  if (game === "boggle1") return <BogglePractice onBack={backToHub} />;
+  const fade = (el) => <div key={game} className="salon-in">{el}</div>; // a soft fade into the game
+  if (game === "alias") return fade(<AliasSolo onBack={backToHub} />);
+  if (game === "who") return fade(<WhoSolo onBack={backToHub} />);
+  if (game === "psy") return fade(<PsySolo onBack={backToHub} />);
+  if (game === "lexquiz") return fade(<LexiconQuiz onBack={backToHub} />);
+  if (game === "boggle1") return fade(<BogglePractice onBack={backToHub} />);
 
   return (
     <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col px-5 pb-12 pt-6 md:max-w-xl">
@@ -59,12 +61,15 @@ export default function SoloApp({ onExit, practice }) {
             <button
               key={g.id}
               onClick={() => { trackStart(g.id, "solo", null); setGame(g.id); }}
-              className="flex w-full items-center gap-4 rounded-2xl border p-4 text-right transition-all active:scale-[0.98]"
-              style={{ borderColor: COLORS.border, background: COLORS.surface }}
+              className="relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border-2 p-4 pe-6 text-right transition-all active:scale-[0.98]"
+              style={{ borderColor: gameLook(g.id)?.color || COLORS.border, background: COLORS.surface }}
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}>
-                <Icon size={22} color={COLORS.ink} strokeWidth={2.2} />
-              </div>
+              <GameEdge id={g.id} side="left" />
+              {gameLook(g.id) ? <GameTile id={g.id} size={48} /> : (
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}>
+                  <Icon size={22} color={COLORS.ink} strokeWidth={2.2} />
+                </div>
+              )}
               <div className="flex-1">
                 <div className="text-lg font-bold" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</div>
                 <div className="text-xs leading-relaxed" style={{ color: COLORS.muted }}>{g.desc}</div>
