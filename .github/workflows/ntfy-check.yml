@@ -8,13 +8,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Send one test message from the server side
+      - name: Compare a browser-like request with a plain one
         run: |
           TOPIC=$(grep -oP 'NTFY_TOPIC = "\K[^"]+' src/utils/notify.js)
-          echo "topic length: ${#TOPIC}"
-          CODE=$(curl -s -o /tmp/r.json -w '%{http_code}' -d "🔔 בדיקת ערוץ מצד שרת (GitHub)" "https://ntfy.sh/$TOPIC")
-          echo "HTTP status: $CODE"
-          python3 -c "import json;d=json.load(open('/tmp/r.json'));print('accepted, event:',d.get('event'),'time:',d.get('time'))" || cat /tmp/r.json
-          echo "--- CORS check (what a browser gets) ---"
-          curl -s -o /dev/null -D - -X OPTIONS -H "Origin: https://sivanmahler-lab.github.io" -H "Access-Control-Request-Method: POST" "https://ntfy.sh/$TOPIC" | grep -i "^HTTP\|access-control" || true
-          curl -s -o /dev/null -D - -H "Origin: https://sivanmahler-lab.github.io" "https://ntfy.sh/$TOPIC/json?poll=1&since=1m" | grep -i "^HTTP\|access-control" || true
+          U="https://ntfy.sh/$TOPIC"
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+          echo "== 1. like the site's request from a browser (Origin, text/plain;charset=UTF-8, Safari user agent) =="
+          curl -s -o /tmp/b.txt -D /tmp/bh.txt -A "$UA" -H "Origin: https://sivanmahler-lab.github.io" -H "Referer: https://sivanmahler-lab.github.io/" -H "Content-Type: text/plain;charset=UTF-8" -H "Sec-Fetch-Mode: cors" -H "Sec-Fetch-Site: cross-site" --data-binary "🔔 בדיקה 2: בקשה כמו מהדפדפן" "$U"
+          grep -i "^HTTP\|access-control-allow-origin\|retry-after\|x-ratelimit" /tmp/bh.txt; head -c 300 /tmp/b.txt; echo
+          echo "== 2. same, Chrome user agent, no-cors style (no Sec-Fetch-Mode cors) =="
+          curl -s -o /tmp/c.txt -D /tmp/ch.txt -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36" -H "Origin: https://sivanmahler-lab.github.io" -H "Content-Type: text/plain;charset=UTF-8" --data-binary "🔔 בדיקה 3: כמו כרום" "$U"
+          grep -i "^HTTP\|access-control-allow-origin\|retry-after" /tmp/ch.txt; head -c 300 /tmp/c.txt; echo
+          echo "== 3. which messages reached the channel in the last 24 hours (times only, no text) =="
+          curl -s "$U/json?poll=1&since=24h" | python3 -c "
+          import sys,json,datetime
+          for l in sys.stdin:
+              l=l.strip()
+              if not l: continue
+              d=json.loads(l)
+              if d.get('event')!='message': continue
+              t=datetime.datetime.utcfromtimestamp(d['time'])+datetime.timedelta(hours=2)
+              print(t.strftime('%d/%m %H:%M:%S'), 'Israel time,', len(d.get('message','')), 'chars')
+          "
