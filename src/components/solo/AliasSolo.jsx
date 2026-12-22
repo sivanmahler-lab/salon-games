@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { COLORS } from "../../constants/theme";
 import { Btn, Chip, PartyCard, Confetti } from "../common/UIComponents";
 import { CountUp, Feedback, reduceMotion } from "../common/GameLook";
+import { notifySoloStartOnce } from "../../utils/notify";
 import { shuffle } from "../../data/datasets";
 import { ALIAS_WORDS } from "../../data/salonContent";
 import { ALIAS_TARGETS, ALIAS_TIMES, aliasDelta, finishAliasTurn, flipAliasWord, newAliasTeams } from "../../game/aliasLogic";
@@ -42,6 +43,7 @@ export default function AliasSolo({ onBack }) {
   const renameTeam = (i, name) => setTeams(teams.map((t, idx) => (idx === i ? { ...t, name } : t)));
 
   const startGame = () => {
+    notifySoloStartOnce({ game: "אליאס", names: teams.map((t, i) => (t.name || "").trim() || `קבוצה ${i + 1}`), namesLabel: "קבוצות" });
     setTeams(teams.map((t, i) => ({ name: (t.name || "").trim() || `קבוצה ${i + 1}`, score: 0 })));
     deck.current = shuffle(ALIAS_WORDS);
     setTurn(0);

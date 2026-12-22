@@ -4,6 +4,7 @@ import { Btn, PartyCard } from "../common/UIComponents";
 import { drawRule, sampleQuestions } from "../../game/psyLogic";
 import { Lead, Note, Section, SoloScreen, Stepper } from "./SoloUI";
 import { Feedback, CountUp } from "../common/GameLook";
+import { notifySoloStartOnce } from "../../utils/notify";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 
 const COLOR = COLORS.emerald;
@@ -49,7 +50,7 @@ export default function PsySolo({ onBack }) {
             ))}
           </ol>
         </Section>
-        <div className="mt-8"><Btn full variant="success" onClick={() => setStage("ask")}>מוכנים, מישהו יוצא</Btn></div>
+        <div className="mt-8"><Btn full variant="success" onClick={() => { notifySoloStartOnce({ game: "הפסיכולוג" }); setStage("ask"); }}>מוכנים, מישהו יוצא</Btn></div>
       </SoloScreen>
     );
   }

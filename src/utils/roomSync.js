@@ -265,6 +265,8 @@ function baseReducer(room, action) {
       if (secretRound(room)) return { ...room, clash, waiting: [...(room.waiting || []), player] };
       return { ...room, clash, players: [...room.players, player] };
     }
+    case "MARK_ALERTED": // the "a game is on" notification was sent for this room (it is sent once per room)
+      return room.alerted ? room : { ...room, alerted: true };
     case "SET_OFFLINE": { // the host's list of phones that stopped answering (shown in the players panel)
       const ids = (action.ids || []).filter((id) => room.players.some((p) => p.id === id));
       const same = ids.length === (room.offline || []).length && ids.every((id) => room.offline.includes(id));
