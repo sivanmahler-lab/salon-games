@@ -9,7 +9,7 @@ import { createRoomChannel, generateRoomCode, normalizeRoomCode, roomReducer, cr
 import { Btn, GlassCard, Avatar, Logo, QRCode, TopBar, HostBarContext, openPlayers } from "../common/UIComponents";
 import { Podium } from "./Podium";
 import PlayersPanel from "../common/PlayersPanel";
-import { notifyJoin } from "../../utils/notify";
+import { notifyGameStart } from "../../utils/notify";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import { useLastTicks } from "../../utils/turnAlert";
 import { LEXICON, loadLexicon } from "../../data/lexiconStore";
@@ -884,11 +884,8 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
       if (msg.action.type === "SYNC") ch.send({ type: "STATE", room: roomRef.current }); // a phone came back and wants to catch up
       else localDispatch(msg.action);
       if (msg.action.type === "JOIN") {
-        const before = roomRef.current.players.length;
-        const isNew = !roomRef.current.players.some((p) => p.id === msg.action.id || p.name.trim() === String(msg.action.name || "").trim());
         setTimeout(() => {
           ch.send({ type: "STATE", room: roomRef.current });
-          if (isNew) notifyJoin(msg.action.name, roomCode, before + 1);
         }, 300);
       }
     });
@@ -898,6 +895,19 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
   useEffect(() => {
     channelRef.current?.send({ type: "STATE", room });
   }, [room]);
+
+  // One notification per room, when the first game actually starts (the screen moves into a game).
+  // The room remembers it was sent (it is saved with the room), so a refresh, a phone taking over,
+  // late joiners and the next games of the evening send nothing more.
+  const lastScreen = useRef(room.screen);
+  useEffect(() => {
+    const was = lastScreen.current;
+    lastScreen.current = room.screen;
+    const def = GAME_DEFS.find((g) => g.id === room.screen);
+    if (!def || was === room.screen || GAME_DEFS.some((g) => g.id === was) || room.alerted) return;
+    rawDispatch({ type: "MARK_ALERTED" });
+    notifyGameStart({ game: def.title, names: room.players.map((p) => p.name), mode: "room" });
+  }, [room.screen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Which phones stopped answering (locked screen, closed tab, a duplicate left behind): the players panel marks them,
   // so the host can remove a seat nobody uses.

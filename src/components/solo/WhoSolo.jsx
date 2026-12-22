@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { COLORS } from "../../constants/theme";
 import { Btn, Chip, PartyCard, Confetti } from "../common/UIComponents";
 import { Feedback, reduceMotion } from "../common/GameLook";
+import { notifySoloStartOnce } from "../../utils/notify";
 import { shuffle } from "../../data/datasets";
 import { WHO } from "../../data/salonContent";
 import { parsePlayers, toggleCategory, whoPool, whoTurnName } from "../../game/whoLogic";
@@ -60,6 +61,7 @@ export default function WhoSolo({ onBack }) {
 
   const startGame = () => {
     const list = parsePlayers(names);
+    notifySoloStartOnce({ game: "מי אני?", names: list });
     setPlayers(list);
     setTotals({});
     setTurn(0);
