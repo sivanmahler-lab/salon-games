@@ -74,20 +74,6 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
               ? "משקפים: את הכפתורים של המנחה לוחצים כאן, במכשיר שמשקף."
               : "דפדפן בטלוויזיה: כדי לא להשתמש בשלט, הצטרפו מהטלפון ולחצו שם על \"שלט מנחה\"."}
           </p>
-          {/* Opens the join screen (code already filled in) in a NEW tab, so this host tab, which holds the room, stays open.
-              Going "back" in this same tab would close the room, because the room only lives in this tab.
-              Not shown in the TV browser: nobody plays from the TV itself. */}
-          {kind === "mirror" && (
-          <a
-            href={joinUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
-            style={{ color: COLORS.text, background: COLORS.surfaceAlt, border: `1px solid ${COLORS.border}` }}
-          >
-            <ExternalLink size={14} /> הצטרפות כשחקן מהמכשיר הזה (נפתח בלשונית חדשה)
-          </a>
-          )}
         </GlassCard>
 
         {/* Left side: the players (always whole) and the games */}
@@ -123,7 +109,24 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
       </div>
 
       <div className="mt-3 shrink-0">
-        <EventButton room={room} dispatch={dispatch} />
+        {/* The join link is part of this fixed bar, so the list of players or a small screen never hides it.
+            It opens the join screen (code already filled in) in a NEW tab, so this host tab, which holds the room, stays open.
+            Going "back" in this same tab would close the room, because the room only lives in this tab.
+            Not shown in the TV browser: nobody plays from the TV itself. */}
+        <div className={kind === "mirror" ? "landscape:grid landscape:grid-cols-[auto_1fr] landscape:gap-3" : ""}>
+          {kind === "mirror" && (
+            <a
+              href={joinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-3 flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2 text-center text-xs font-bold"
+              style={{ minHeight: 44, color: COLORS.text, background: COLORS.surfaceAlt, border: `1px solid ${COLORS.border}` }}
+            >
+              <ExternalLink size={14} className="shrink-0" /> <span>הצטרפות כשחקן מהמכשיר הזה<span className="landscape:[@media(max-height:600px)]:hidden"> (נפתח בלשונית חדשה)</span></span>
+            </a>
+          )}
+          <EventButton room={room} dispatch={dispatch} />
+        </div>
         <Btn full variant="primary" disabled={!canStart} onClick={() => dispatch({ type: "START_HUB" })}>
           <Sparkles size={18} /> התחילו את הערב
         </Btn>

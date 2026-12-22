@@ -459,6 +459,29 @@ export function HostBoggle({ room, dispatch, onBack }) {
 
 export const adjacent = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 && Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1;
 
+/* My words during the round (in the room game and in practice). Pressing a word asks, and a second press deletes it;
+   the question goes away by itself after a few seconds, or when a new word is started on the board (`busy`).
+   `unknown` marks a word that is not in the word list (practice checks this during the round). */
+export function MyWords({ words, onDelete, busy = false, unknown = () => false }) {
+  const [del, setDel] = useState(null);
+  useEffect(() => { if (busy) setDel(null); }, [busy]);
+  useEffect(() => {
+    if (!del) return undefined;
+    const t = setTimeout(() => setDel(null), 4000);
+    return () => clearTimeout(t);
+  }, [del]);
+  if (!words.length) return <span className="m-auto text-center text-xs font-bold" style={{ color: COLORS.muted }}>המילים שתוסיפו יופיעו כאן. לחיצה על מילה מוחקת אותה</span>;
+  return words.map((w) => {
+    const asks = del === w;
+    const odd = unknown(w);
+    return (
+      <button key={w} type="button" data-mine={w} onClick={() => { if (asks) { setDel(null); onDelete(w); } else setDel(w); }} aria-label={asks ? `למחוק את ${showHeb(w)}? לחיצה נוספת מוחקת` : `${showHeb(w)}, לחיצה למחיקה`} className="rounded-lg border px-2 text-sm font-bold" style={{ minHeight: 34, borderColor: asks ? COLORS.coral : odd ? COLORS.amber : COLORS.border, borderStyle: odd && !asks ? "dashed" : "solid", background: asks ? COLORS.coral : "transparent", color: asks ? COLORS.ink : odd ? COLORS.muted : COLORS.text }}>
+        {asks ? <>למחוק את {showHeb(w)}?</> : <>{showHeb(w)} <span aria-hidden="true" style={{ color: COLORS.muted }}>×</span></>}
+      </button>
+    );
+  });
+}
+
 /* The phone's Boggle screens carry the "שלט מנחה" and "ניקוד" buttons (`bar`) as their own last row, under the game's
    buttons, instead of floating over the page. So nothing can cover "הוסף", on a narrow phone or with large text. */
 const bogWrap = "relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col gap-2 px-4 landscape:max-w-3xl";
@@ -470,22 +493,14 @@ export function PlayerBoggle({ room, dispatch, myId, bar = null }) {
   const [path, setPath] = useState([]);
   const [mine, setMine] = useState(() => B.words[myId] || []);
   const [msg, setMsg] = useState("");
-  const [del, setDel] = useState(null); // the word of mine that was pressed once and waits for a second press to be deleted
-  useEffect(() => { setPath([]); setMine(B.words[myId] || []); setMsg(""); setDel(null); }, [B.round]);
-  useEffect(() => {
-    if (!del) return undefined;
-    const t = setTimeout(() => setDel(null), 4000);
-    return () => clearTimeout(t);
-  }, [del]);
+  useEffect(() => { setPath([]); setMine(B.words[myId] || []); setMsg(""); }, [B.round]);
   const pathRef = useRef(path);
   pathRef.current = path;
   const word = path.map((i) => B.board[i]).join("");
 
-  const tap = (i) => { setMsg(""); setDel(null); setPath((p) => pathStep(p, i, false)); };
-  const pressWord = (w) => {
-    if (del !== w) { setDel(w); return; }
+  const tap = (i) => { setMsg(""); setPath((p) => pathStep(p, i, false)); };
+  const remove = (w) => {
     const next = mine.filter((x) => x !== w);
-    setDel(null);
     setMine(next);
     setMsg(`"${showHeb(w)}" נמחקה`);
     dispatch({ type: "BOG_WORDS", id: myId, words: next });
@@ -525,11 +540,7 @@ export function PlayerBoggle({ room, dispatch, myId, bar = null }) {
           </div>
           <div className="relative min-w-0 flex-1 rounded-xl border" style={{ borderColor: COLORS.border }}>
             <div className="absolute inset-0 flex flex-wrap content-start gap-1.5 overflow-y-auto p-1.5" aria-label="המילים שלי">
-              {mine.length ? mine.map((w) => (
-                <button key={w} type="button" data-mine={w} onClick={() => pressWord(w)} aria-label={del === w ? `למחוק את ${showHeb(w)}? לחיצה נוספת מוחקת` : `${showHeb(w)}, לחיצה למחיקה`} className="rounded-lg border px-2 text-sm font-bold" style={{ minHeight: 34, borderColor: del === w ? COLORS.coral : COLORS.border, background: del === w ? COLORS.coral : "transparent", color: del === w ? COLORS.ink : COLORS.text }}>
-                  {del === w ? <>למחוק את {showHeb(w)}?</> : <>{showHeb(w)} <span aria-hidden="true" style={{ color: COLORS.muted }}>×</span></>}
-                </button>
-              )) : <span className="m-auto text-center text-xs font-bold" style={{ color: COLORS.muted }}>המילים שתוסיפו יופיעו כאן. לחיצה על מילה מוחקת אותה</span>}
+              <MyWords words={mine} onDelete={remove} busy={path.length > 0} />
             </div>
           </div>
         </div>

@@ -5,7 +5,7 @@ import { Btn } from "../common/UIComponents";
 import { buildBoggleBoard, wordOnBoard, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT, showHeb } from "../../game/newGames";
 import { useBoggleDict, notInDict, maybePrefixed, commonWords, isOddForm } from "../../data/boggleDict";
 import { lsGet, lsSet, useTimer, useEndBeep, useWakeLock } from "../../utils/soloHelpers";
-import { BoardGrid, pathStep } from "../views/NewGameViews";
+import { BoardGrid, MyWords, pathStep } from "../views/NewGameViews";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
 import { Feedback, CountUp, GameChip } from "../common/GameLook";
 
@@ -50,6 +50,8 @@ export default function BogglePractice({ onBack }) {
     setMine([w, ...mine]);
     setMsg(notInDict(dict, w) ? `✗ "${showHeb(w)}" לא במילון, היא לא נספרת` : `✓ ${showHeb(w)} +${wordPoints(w)}`);
   };
+
+  const remove = (w) => { setMine(mine.filter((x) => x !== w)); setMsg(`"${showHeb(w)}" נמחקה`); };
 
   useEffect(() => {
     if (stage === "end" && points > best) { setBest(points); lsSet(BEST_KEY, String(points)); }
@@ -126,13 +128,10 @@ export default function BogglePractice({ onBack }) {
         <div className="text-2xl font-black" dir="ltr" style={{ color: timer.left <= 10 ? COLORS.coral : COLORS.lime }}><span className={timer.left <= 10 && timer.left > 0 ? "salon-urgent" : ""}>{fmt(timer.left)}</span></div>
       </div>
       <div className="flex h-[4.25rem] shrink-0 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border p-1.5" style={{ borderColor: COLORS.border }}>
-        {mine.length ? mine.map((w) => {
-          const unknown = notInDict(dict, w);
-          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown ? COLORS.amber : COLORS.border, borderStyle: unknown ? "dashed" : "solid", color: unknown ? COLORS.muted : COLORS.text }}>{showHeb(w)}</span>;
-        }) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שנמצאו יופיעו כאן</span>}
+        <MyWords words={mine} onDelete={remove} busy={path.length > 0} unknown={(w) => notInDict(dict, w)} />
       </div>
       <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={board} size="min(78vw, 100cqh)" onTap={tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
-      <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span key={msg} className={`text-sm font-bold ${msg.startsWith("✓") ? "salon-pop" : msg ? "salon-shake" : ""}`} style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
+      <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span key={msg} className={`text-sm font-bold ${msg.startsWith("✓") ? "salon-pop" : msg && !msg.endsWith("נמחקה") ? "salon-shake" : ""}`} style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg && !msg.endsWith("נמחקה") ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
       <div className="flex shrink-0 gap-2">
         <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
         <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוסף</Btn>
