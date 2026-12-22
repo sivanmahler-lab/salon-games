@@ -1,0 +1,20 @@
+# Temporary: checks from a server (not a browser) that the notification channel accepts a message.
+name: ntfy channel check (temporary)
+on:
+  push:
+    branches: [ntfy-channel-check]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send one test message from the server side
+        run: |
+          TOPIC=$(grep -oP 'NTFY_TOPIC = "\K[^"]+' src/utils/notify.js)
+          echo "topic length: ${#TOPIC}"
+          CODE=$(curl -s -o /tmp/r.json -w '%{http_code}' -d "🔔 בדיקת ערוץ מצד שרת (GitHub)" "https://ntfy.sh/$TOPIC")
+          echo "HTTP status: $CODE"
+          python3 -c "import json;d=json.load(open('/tmp/r.json'));print('accepted, event:',d.get('event'),'time:',d.get('time'))" || cat /tmp/r.json
+          echo "--- CORS check (what a browser gets) ---"
+          curl -s -o /dev/null -D - -X OPTIONS -H "Origin: https://sivanmahler-lab.github.io" -H "Access-Control-Request-Method: POST" "https://ntfy.sh/$TOPIC" | grep -i "^HTTP\|access-control" || true
+          curl -s -o /dev/null -D - -H "Origin: https://sivanmahler-lab.github.io" "https://ntfy.sh/$TOPIC/json?poll=1&since=1m" | grep -i "^HTTP\|access-control" || true
