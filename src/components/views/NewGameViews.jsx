@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Home, ArrowLeft, Trophy, Eye, EyeOff, RefreshCw, Play, Check } from "lucide-react";
+import { Home, ArrowLeft, Trophy, Eye, EyeOff, RefreshCw, Play, Check, SkipForward } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn, Avatar, TopBar } from "../common/UIComponents";
 import { CountUp, WaitRoster, Feedback, gameColor } from "../common/GameLook";
 import { useBeepWhen } from "../../utils/soloHelpers";
 import { useLastTicks } from "../../utils/turnAlert";
-import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT, FIVE_N, showHeb } from "../../game/newGames";
+import { imposterTally, boggleIndex, boggleScores, wordPoints, BOGGLE_SECONDS, BOGGLE_POINTS_TEXT, FIVE_N, showHeb, fiveNextTarget, fiveSkipTarget } from "../../game/newGames";
 import { fiveText } from "../../data/fiveQuestions";
 import { useBoggleDict, notInDict, maybePrefixed, DICT_CREDIT } from "../../data/boggleDict";
 
@@ -66,9 +66,10 @@ export function HostImposter({ room, dispatch, onBack }) {
             <p className="text-sm" style={{ color: COLORS.muted }}>כל אחד בתורו אומר מילה או משפט קצר שקשורים למילה הסודית. אחר כך דיון חופשי.</p>
             <ol className="flex flex-wrap justify-center gap-2">
               {I.order.map((id, i) => (
-                <li key={id} className="rounded-xl border px-3 py-1.5 text-base font-black" style={{ borderColor: COLORS.border, color: COLORS.text }}>{i + 1}. {nameOf(room, id)}</li>
+                <li key={id}><button onClick={() => dispatch({ type: "IMP_LATER", pid: id })} className="rounded-xl border px-3 py-1.5 text-base font-black" style={{ borderColor: COLORS.border, color: COLORS.text }}>{i + 1}. {nameOf(room, id)}</button></li>
               ))}
             </ol>
+            <p className="text-xs" style={{ color: COLORS.muted }}>מישהו לא כאן כשתורו? לחיצה על השם מעבירה אותו לסוף הסדר.</p>
             <Btn variant="primary" onClick={() => dispatch({ type: "IMP_TO_VOTE" })}><ArrowLeft size={18} /> עוברים להצבעה</Btn>
           </>
         )}
@@ -299,6 +300,49 @@ export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, onSlide, onS
   );
 }
 
+/* A player's words after the round, in two groups: the words that gave points (✓ and the points) and the ones that
+   did not (✗, faded, with the reason). A sign and a heading, not only a colour. `onToggle` lets the host delete or
+   restore a word by pressing it. */
+export function BoggleWords({ words, B, dict, onToggle, big }) {
+  const idx = boggleIndex(B);
+  const sorted = [...words].sort((a, b) => [...b].length - [...a].length || a.localeCompare(b, "he"));
+  const shared = (w) => (idx[w] || []).length > 1;
+  const dead = (w) => shared(w) || B.removed.includes(w);
+  const counted = sorted.filter((w) => !dead(w));
+  const not = sorted.filter(dead);
+  const total = counted.reduce((sum, w) => sum + wordPoints(w), 0);
+  const cls = `inline-flex items-center gap-1.5 rounded-lg border-2 font-bold ${big ? "px-3 py-1 text-lg" : "px-2 py-0.5 text-sm"}`;
+  const chip = (w) => {
+    const off = dead(w);
+    const flag = off ? null : notInDict(dict, w) ? "לא במילון" : maybePrefixed(dict, w) ? "אולי תחילית" : null;
+    const body = (
+      <>
+        <span aria-hidden="true" className="font-black" style={{ color: off ? COLORS.coral : COLORS.emerald }}>{off ? "✗" : "✓"}</span>
+        <span style={{ textDecoration: off ? "line-through" : "none" }}>{showHeb(w)}</span>
+        {off ? <span className="text-xs">{shared(w) ? "כפולה" : "נמחקה"}</span> : <bdi dir="ltr" className="font-black" style={{ color: COLORS.emerald }}>+{wordPoints(w)}</bdi>}
+        {flag && <span className="text-xs" style={{ color: COLORS.amber }}>{flag}</span>}
+      </>
+    );
+    const style = { borderColor: off ? COLORS.border : flag ? COLORS.amber : COLORS.emerald, borderStyle: flag ? "dashed" : "solid", background: off ? "transparent" : `${COLORS.emerald}1a`, color: off ? COLORS.muted : COLORS.text, opacity: off ? 0.7 : 1 };
+    return onToggle
+      ? <button key={w} data-word={w} data-counted={!off} disabled={shared(w)} onClick={() => onToggle(w)} className={cls} style={style}>{body}</button>
+      : <span key={w} data-word={w} data-counted={!off} className={cls} style={style}>{body}</span>;
+  };
+  if (!sorted.length) return <span className="m-auto text-sm" style={{ color: COLORS.muted }}>אין מילים</span>;
+  return (
+    <div className="flex w-full shrink-0 flex-col gap-2 text-center">
+      <div className={`font-black ${big ? "text-base" : "text-sm"}`} style={{ color: COLORS.emerald }}>✓ נספרו: {counted.length === 1 ? "מילה אחת" : `${counted.length} מילים`}, {total} נק'</div>
+      {counted.length > 0 && <div className="flex flex-wrap justify-center gap-1.5">{counted.map(chip)}</div>}
+      {not.length > 0 && (
+        <>
+          <div className={`border-t pt-2 font-black ${big ? "text-base" : "text-sm"}`} style={{ color: COLORS.coral, borderColor: COLORS.border }}>✗ לא נספרו: {not.length}</div>
+          <div className="flex flex-wrap justify-center gap-1.5">{not.map(chip)}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function TimerRing({ left, total }) {
   const r = 44;
   const c = 2 * Math.PI * r;
@@ -323,8 +367,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
   const B = room.boggle;
   useLastTicks(B.timeLeft, B.phase === "play");
   const dict = useBoggleDict();
-  const idx = boggleIndex(B);
-    const gains = boggleScores(B);
+  const gains = boggleScores(B);
   const shown = room.players.find((p) => p.id === B.show);
   return (
     <div className={hostWrap}>
@@ -336,7 +379,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
         helpTitle="איך משחקים בבוגל"
         helpSteps={[
           "בלוח 16 אותיות. בטלפון מקישים על אותיות סמוכות (גם באלכסון), בלי להשתמש באותה משבצת פעמיים, כדי ליצור מילה של 3 אותיות לפחות.",
-          "יש 2 דקות. מילה שמצאו שני שחקנים או יותר נמחקת לכולם.",
+          "יש 90 שניות. מילה שמצאו שני שחקנים או יותר נמחקת לכולם.",
           "בסוף המנחה עובר על המילים ויכול למחוק מילה מפוקפקת בלחיצה עליה.",
           "ניקוד: 3-4 אותיות נקודה, 5 שתיים, 6 שלוש, 7 חמש, 8 ומעלה 11.",
           "מילה שלא נמצאה ברשימת המילים מסומנת 'לא במילון'. היא לא נמחקת לבד, והקבוצה מחליטה אם להשאיר אותה.",
@@ -347,7 +390,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
         {B.phase === "ready" && (
           <>
-            <div className="text-2xl font-black" style={{ color: COLORS.text }}>מוכנים? 2 דקות</div>
+            <div className="text-2xl font-black" style={{ color: COLORS.text }}>מוכנים? 90 שניות</div>
             <p className="text-sm" style={{ color: COLORS.muted }}>הלוח יופיע בטלפונים ובמסך הזה בלחיצה. מילים של 3 אותיות לפחות.</p>
             <Btn variant="primary" onClick={() => dispatch({ type: "BOG_BEGIN" })}><Play size={18} /> התחלה</Btn>
           </>
@@ -389,21 +432,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
               {shown && (
                 <>
                   <div className="shrink-0 text-xs" style={{ color: COLORS.muted }}>המילים של {shown.name}. מילה כפולה נמחקת אוטומטית. מילה לא תקינה? לחצו עליה כדי למחוק אותה (ושוב כדי להחזיר).{dict ? " מילה שמסומנת 'לא במילון' לא נמצאה ברשימת המילים, ואתם מחליטים אם להשאיר אותה." : ""}</div>
-                  <div className="flex flex-wrap content-start justify-center gap-2">
-                    {[...(B.words[shown.id] || [])].sort((a, b) => [...b].length - [...a].length || a.localeCompare(b, "he")).map((w) => {
-                      const shared = idx[w].length > 1;
-                      const removed = B.removed.includes(w);
-                      const dead = shared || removed;
-                      const unknown = !dead && notInDict(dict, w);
-                      const prefixed = !dead && !unknown && maybePrefixed(dict, w);
-                      return (
-                        <button key={w} disabled={shared} onClick={() => dispatch({ type: "BOG_TOGGLE", word: w })} className="rounded-lg border px-3 py-1 text-lg font-bold" style={{ borderColor: removed ? COLORS.coral : unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.text, textDecoration: dead ? "line-through" : "none" }}>
-                          {showHeb(w)} {shared && <span className="text-[10px]">כפול</span>}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}>לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}>אולי תחילית</span>}
-                        </button>
-                      );
-                    })}
-                    {(B.words[shown.id] || []).length === 0 && <span className="text-sm" style={{ color: COLORS.muted }}>אין מילים</span>}
-                  </div>
+                  <BoggleWords big words={B.words[shown.id] || []} B={B} dict={dict} onToggle={(w) => dispatch({ type: "BOG_TOGGLE", word: w })} />
                 </>
               )}
             </div>
@@ -430,18 +459,37 @@ export function HostBoggle({ room, dispatch, onBack }) {
 
 export const adjacent = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 && Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1;
 
-export function PlayerBoggle({ room, dispatch, myId }) {
+/* The phone's Boggle screens carry the "שלט מנחה" and "ניקוד" buttons (`bar`) as their own last row, under the game's
+   buttons, instead of floating over the page. So nothing can cover "הוסף", on a narrow phone or with large text. */
+const bogWrap = "relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col gap-2 px-4 landscape:max-w-3xl";
+const bogPad = { paddingTop: "calc(env(safe-area-inset-top, 0px) + 60px)", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 8px)" };
+
+export function PlayerBoggle({ room, dispatch, myId, bar = null }) {
   const B = room.boggle;
   const dict = useBoggleDict();
   const [path, setPath] = useState([]);
   const [mine, setMine] = useState(() => B.words[myId] || []);
   const [msg, setMsg] = useState("");
-  useEffect(() => { setPath([]); setMine(B.words[myId] || []); setMsg(""); }, [B.round]);
+  const [del, setDel] = useState(null); // the word of mine that was pressed once and waits for a second press to be deleted
+  useEffect(() => { setPath([]); setMine(B.words[myId] || []); setMsg(""); setDel(null); }, [B.round]);
+  useEffect(() => {
+    if (!del) return undefined;
+    const t = setTimeout(() => setDel(null), 4000);
+    return () => clearTimeout(t);
+  }, [del]);
   const pathRef = useRef(path);
   pathRef.current = path;
   const word = path.map((i) => B.board[i]).join("");
 
-  const tap = (i) => { setMsg(""); setPath((p) => pathStep(p, i, false)); };
+  const tap = (i) => { setMsg(""); setDel(null); setPath((p) => pathStep(p, i, false)); };
+  const pressWord = (w) => {
+    if (del !== w) { setDel(w); return; }
+    const next = mine.filter((x) => x !== w);
+    setDel(null);
+    setMine(next);
+    setMsg(`"${showHeb(w)}" נמחקה`);
+    dispatch({ type: "BOG_WORDS", id: myId, words: next });
+  };
   const slide = (i) => setPath((p) => { const n = pathStep(p, i, true); pathRef.current = n; return n; });
   const add = (p = pathRef.current) => {
     const w = p.map((i) => B.board[i]).join("");
@@ -456,53 +504,55 @@ export function PlayerBoggle({ room, dispatch, myId }) {
 
   if (B.phase === "ready") {
     return (
-      <div className={phoneWrap}>
+      <div className={bogWrap} style={bogPad}>
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
           <div className="text-xl font-black" style={{ color: COLORS.text }}>בוגל</div>
           <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל. מחליקים אצבע (או מקישים) על אותיות סמוכות כדי ליצור מילים. לחיצה חוזרת על האות האחרונה מבטלת אותה.</p>
           <p className="text-xs font-bold" style={{ color: COLORS.muted }}>{BOGGLE_POINTS_TEXT}</p>
         </div>
+        {bar}
       </div>
     );
   }
   if (B.phase === "play") {
     return (
-      <div className={phoneWrap}>
-        <div className="flex shrink-0 items-center justify-between">
-          <div className="text-2xl font-black" dir="ltr" style={{ color: B.timeLeft <= 10 ? COLORS.coral : gameColor("boggle") }}><span className={B.timeLeft <= 10 && !room.paused ? "salon-urgent" : ""}>{fmt(B.timeLeft)}</span></div>
-          <div className="text-sm font-bold" style={{ color: COLORS.muted }}>{mine.length} מילים</div>
+      <div className={bogWrap} style={bogPad}>
+        {/* the clock and my words (newest first) share one row above the board; the words take whatever height is left */}
+        <div className="flex min-h-[4rem] flex-1 gap-2">
+          <div className="flex shrink-0 flex-col items-center justify-center" style={{ minWidth: "3.6rem" }}>
+            <div className="text-2xl font-black leading-tight" dir="ltr" style={{ color: B.timeLeft <= 10 ? COLORS.coral : gameColor("boggle") }}><span className={B.timeLeft <= 10 && !room.paused ? "salon-urgent" : ""}>{fmt(B.timeLeft)}</span></div>
+            <div className="text-xs font-bold" style={{ color: COLORS.muted }}>{mine.length} מילים</div>
+          </div>
+          <div className="relative min-w-0 flex-1 rounded-xl border" style={{ borderColor: COLORS.border }}>
+            <div className="absolute inset-0 flex flex-wrap content-start gap-1.5 overflow-y-auto p-1.5" aria-label="המילים שלי">
+              {mine.length ? mine.map((w) => (
+                <button key={w} type="button" data-mine={w} onClick={() => pressWord(w)} aria-label={del === w ? `למחוק את ${showHeb(w)}? לחיצה נוספת מוחקת` : `${showHeb(w)}, לחיצה למחיקה`} className="rounded-lg border px-2 text-sm font-bold" style={{ minHeight: 34, borderColor: del === w ? COLORS.coral : COLORS.border, background: del === w ? COLORS.coral : "transparent", color: del === w ? COLORS.ink : COLORS.text }}>
+                  {del === w ? <>למחוק את {showHeb(w)}?</> : <>{showHeb(w)} <span aria-hidden="true" style={{ color: COLORS.muted }}>×</span></>}
+                </button>
+              )) : <span className="m-auto text-center text-xs font-bold" style={{ color: COLORS.muted }}>המילים שתוסיפו יופיעו כאן. לחיצה על מילה מוחקת אותה</span>}
+            </div>
+          </div>
         </div>
-        {/* my words sit above the board, so they are always in sight (newest first) */}
-        <div className="flex h-[4.25rem] shrink-0 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border p-1.5" style={{ borderColor: COLORS.border }} aria-label="המילים שלי">
-          {mine.length ? mine.map((w) => <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: COLORS.border, color: COLORS.text }}>{showHeb(w)}</span>) : <span className="m-auto text-xs font-bold" style={{ color: COLORS.muted }}>המילים שתוסיפו יופיעו כאן</span>}
-        </div>
-        {/* the board takes only the room that is left between the word list and the buttons, so it never covers them */}
         <div className="flex w-full shrink-0 items-center justify-center"><BoardGrid board={B.board} size="min(78vw, 42dvh)" onTap={tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
-        <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span key={msg} className={`text-sm font-bold ${msg.startsWith("✓") ? "salon-pop" : msg ? "salon-shake" : ""}`} style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
+        <div className="flex h-10 shrink-0 items-center justify-center text-center text-3xl font-black leading-tight" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span key={msg} className={`text-sm font-bold leading-tight ${msg.startsWith("✓") ? "salon-pop" : msg && !msg.endsWith("נמחקה") ? "salon-shake" : ""}`} style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg && !msg.endsWith("נמחקה") ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
         <div className="flex shrink-0 gap-2">
-          <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
-          <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוסף</Btn>
+          <Btn full variant="ghost" className="!py-2.5" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
+          <Btn full variant="primary" className="!py-2.5" disabled={!word} onClick={() => add(path)}>הוסף</Btn>
         </div>
+        {bar}
       </div>
     );
   }
-  const idx = boggleIndex(B);
   const list = B.words[myId] || mine;
   const gain = B.phase === "result" ? B.gains[myId] || 0 : boggleScores(B)[myId] || 0;
   return (
-    <div className={phoneWrap}>
+    <div className={bogWrap} style={bogPad}>
       <div className="flex shrink-0 justify-center"><Feedback kind={B.phase === "result" ? "ok" : "time"}>{B.phase === "result" ? "הסבב נגמר" : "הזמן נגמר! המנחה עובר על המילים"}</Feedback></div>
       {B.phase === "review" && <div className="flex shrink-0 justify-center"><BoardGrid board={B.board} size="min(62vw, 30vh)" /></div>}
-      <div className="flex min-h-0 flex-1 flex-wrap content-start justify-center gap-1.5 overflow-y-auto">
-        {list.map((w) => {
-          const dead = (idx[w] || []).length > 1 || B.removed.includes(w);
-          const unknown = !dead && notInDict(dict, w);
-          const prefixed = !dead && !unknown && maybePrefixed(dict, w);
-          return <span key={w} className="rounded-lg border px-2 py-0.5 text-sm font-bold" style={{ borderColor: unknown || prefixed ? COLORS.amber : COLORS.border, borderStyle: unknown || prefixed ? "dashed" : "solid", color: dead ? COLORS.muted : COLORS.emerald, textDecoration: dead ? "line-through" : "none" }}>{showHeb(w)} {dead ? "" : `+${wordPoints(w)}`}{unknown && <span className="text-[10px]" style={{ color: COLORS.amber }}> לא במילון</span>}{prefixed && <span className="text-[10px]" style={{ color: COLORS.amber }}> אולי תחילית</span>}</span>;
-        })}
-      </div>
+      <div className="flex flex-1 flex-col"><BoggleWords words={list} B={B} dict={dict} /></div>
       <div key={B.phase} className="salon-pop shrink-0 text-center text-2xl font-black" style={{ color: COLORS.emerald }}><CountUp value={gain} /> נקודות</div>
       {B.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_NEXT" })}>סבב חדש</Btn>}
+      {bar}
     </div>
   );
 }
@@ -517,7 +567,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
         <Title>המתחזה</Title>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           {I.phase === "reveal" && (<><p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(I.seen).length} מתוך {room.players.length} ראו את התפקיד</p><Btn full variant="primary" onClick={() => dispatch({ type: "IMP_TO_TALK" })}>מתחילים בלי לחכות</Btn></>)}
-          {I.phase === "talk" && <Btn full variant="primary" onClick={() => dispatch({ type: "IMP_TO_VOTE" })}>עוברים להצבעה</Btn>}
+          {I.phase === "talk" && (<><p className="text-sm" style={{ color: COLORS.muted }}>סדר הרמזים. מישהו לא כאן כשתורו? לחיצה על השם מעבירה אותו לסוף.</p><div className="flex flex-wrap justify-center gap-2">{I.order.map((id, i) => <Btn key={id} variant="ghost" className="!px-3 !py-2" onClick={() => dispatch({ type: "IMP_LATER", pid: id })}>{i + 1}. {nameOf(room, id)}</Btn>)}</div><Btn full variant="primary" onClick={() => dispatch({ type: "IMP_TO_VOTE" })}>עוברים להצבעה</Btn></>)}
           {I.phase === "vote" && (<><p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(I.votes).length} מתוך {room.players.length} הצביעו</p><Btn full variant="primary" onClick={() => dispatch({ type: "IMP_REVEAL" })}>חשפו את התוצאה</Btn></>)}
           {I.phase === "guess" && <Btn full variant="primary" onClick={() => dispatch({ type: "IMP_SKIP_GUESS" })}>בלי ניחוש</Btn>}
           {I.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "IMP_NEXT" })}>סבב הבא</Btn>}
@@ -528,13 +578,14 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
   }
   if (screen === "five") {
     const F = room.five;
-    const next = room.players[(F.turn + 1) % room.players.length];
+    const next = room.players.find((p) => p.id === fiveNextTarget(room));
+    const skipTo = nameOf(room, fiveSkipTarget(room));
     return (
       <div className={wrap}>
         {header}
         <Title>החמישייה של {nameOf(room, F.targetId)}</Title>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          {F.phase === "write" && (<><p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(F.lists).length} מתוך {room.players.length} שלחו</p><Btn full variant="ghost" onClick={() => dispatch({ type: "FIVE_SWAP" })}>שאלה אחרת</Btn><FiveToMatch room={room} F={F} dispatch={dispatch} full /></>)}
+          {F.phase === "write" && (<><p className="text-sm" style={{ color: COLORS.muted }}>{Object.keys(F.lists).length} מתוך {room.players.length} שלחו</p><Btn full variant="ghost" onClick={() => dispatch({ type: "FIVE_SWAP" })}>שאלה אחרת</Btn><FiveToMatch room={room} F={F} dispatch={dispatch} full /><Btn full variant="ghost" onClick={() => dispatch({ type: "FIVE_SKIP", from: F.targetId })}><SkipForward size={16} /> דילוג: התור עובר ל{skipTo}</Btn></>)}
           {F.phase === "match" && <Btn full variant="primary" onClick={() => dispatch({ type: "FIVE_REVEAL", host: true })}>סיום הסימון</Btn>}
           {F.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "FIVE_NEXT" })}>סבב הבא: {next?.name}</Btn>}
         </div>
@@ -618,15 +669,14 @@ function FiveToMatch({ room, F, dispatch, full }) {
   const ready = !!F.lists[F.targetId];
   useEffect(() => { if (ready) setStuck(false); }, [ready]);
   const tName = nameOf(room, F.targetId);
-  const i = room.players.findIndex((p) => p.id === F.targetId);
-  const nextName = room.players[(i + 1) % Math.max(1, room.players.length)]?.name;
+  const nextName = nameOf(room, fiveSkipTarget(room));
   if (stuck && !ready) {
     return (
       <div className="w-full max-w-md rounded-2xl border-2 p-3 text-center" style={{ borderColor: COLORS.amber, background: `${COLORS.amber}14` }}>
         <p className="mb-2 text-sm font-bold" style={{ color: COLORS.text }}>{tName} עוד לא שלח/ה את 5 התשובות, ובלעדיהן אין מול מה לסמן. אפשר לחכות, להחליף שאלה, או לדלג.</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Btn variant="ghost" onClick={() => { setStuck(false); dispatch({ type: "FIVE_SWAP" }); }}><RefreshCw size={16} /> שאלה אחרת ל{tName}</Btn>
-          <Btn variant="primary" onClick={() => { setStuck(false); dispatch({ type: "FIVE_SKIP" }); }}><ArrowLeft size={16} /> דילוג: התור עובר ל{nextName}</Btn>
+          <Btn variant="primary" onClick={() => { setStuck(false); dispatch({ type: "FIVE_SKIP", from: F.targetId }); }}><ArrowLeft size={16} /> דילוג: התור עובר ל{nextName}</Btn>
           <Btn variant="subtle" onClick={() => setStuck(false)}>נחכה</Btn>
         </div>
       </div>
@@ -641,7 +691,7 @@ export function HostFive({ room, dispatch, onBack }) {
   const doneN = room.players.filter((p) => F.lists[p.id]).length;
   useBeepWhen(F.phase === "write" && room.players.length > 0 && doneN === room.players.length);
   const answers = F.lists[F.targetId] || [];
-  const next = room.players[(F.turn + 1) % room.players.length];
+  const next = room.players.find((p) => p.id === fiveNextTarget(room));
   return (
     <div className={hostWrap}>
       <TopBar game="five" title={`החמישייה של ${tName}`} onBack={onBack} right="" helpTitle="איך משחקים ב'החמישייה'" helpSteps={FIVE_HELP} />
@@ -656,13 +706,14 @@ export function HostFive({ room, dispatch, onBack }) {
               <Btn variant="ghost" onClick={() => dispatch({ type: "FIVE_SWAP" })}><RefreshCw size={18} /> שאלה אחרת</Btn>
               <FiveToMatch room={room} F={F} dispatch={dispatch} />
             </div>
+            <Btn variant="ghost" onClick={() => dispatch({ type: "FIVE_SKIP", from: F.targetId })}><SkipForward size={16} /> {tName} לא כאן? התור עובר ל{nameOf(room, fiveSkipTarget(room))}, עם שאלה חדשה</Btn>
           </>
         )}
         {F.phase === "match" && (
           <>
             <div className="text-sm font-bold" style={{ color: COLORS.muted }}>התשובות של {tName}:</div>
             <FiveAnswers items={answers} big />
-            <p className="text-sm" style={{ color: COLORS.muted }}>בודקים את הניחושים מול התשובות של {tName}</p>
+            <p className="text-sm" style={{ color: COLORS.muted }}>בודקים את הניחושים מול התשובות של {tName}. {tName} לא כאן? התשובות כבר נחשפו, אז לא מדלגים: המנחה מסמן כאן במקומו/ה.</p>
             <FiveGuessRows room={room} F={F} onHit={(pid, i) => dispatch({ type: "FIVE_HIT", host: true, pid, i })} />
             <Btn variant="ghost" onClick={() => dispatch({ type: "FIVE_REVEAL", host: true })}>סיום הסימון</Btn>
           </>

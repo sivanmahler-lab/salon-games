@@ -22,7 +22,7 @@ const GAMES = [
 /* games to play alone, to practise or pass the time */
 const ALONE = [
   { id: "lexquiz", title: "חידון לקסיקון", desc: "מילה לועזית וארבע הגדרות. בוחרים את האמיתית, 10 שאלות בסבב.", meta: "לבד · שיא אישי", icon: BookOpen, get color() { return COLORS.sky; } },
-  { id: "boggle1", title: "אימון בוגל", desc: "2 דקות על לוח של 16 אותיות. כל מילה נבדקת מול רשימת מילים בעברית.", meta: "לבד · שיא אישי", icon: Grid3x3, get color() { return COLORS.lime; } },
+  { id: "boggle1", title: "אימון בוגל", desc: "90 שניות על לוח של 16 אותיות. כל מילה נבדקת מול רשימת מילים בעברית.", meta: "לבד · שיא אישי", icon: Grid3x3, get color() { return COLORS.lime; } },
 ];
 
 /* The one-phone games: one phone in the middle of the room, and everyone around it. */

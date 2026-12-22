@@ -1,5 +1,6 @@
 import { pickImposterWord, IMPOSTER_CATEGORIES, CUSTOM_CAT } from "../data/imposterWords";
 import { FIVE_QUESTIONS, EVENT_FIVE_IDX } from "../data/fiveQuestions";
+import { newOrder, currentOrder, nextId } from "./turnOrder";
 import { packFor } from "../data/eventPacks";
 
 /* ---------------------------------------------------------------------------
@@ -66,7 +67,7 @@ export function imposterFinish(room, guess = null) {
 }
 
 /* ---- Boggle ---- */
-export const BOGGLE_SECONDS = 120;
+export const BOGGLE_SECONDS = 90;
 // Weighted by how often each letter appears in Hebrew words (final forms are shown as regular letters).
 const LETTER_WEIGHTS = { "ו": 10, "י": 11, "ה": 9, "א": 8, "ל": 8, "ר": 7, "ת": 7, "מ": 7, "ב": 6, "ש": 6, "נ": 5, "ע": 5, "ד": 4, "כ": 4, "ח": 3, "ק": 3, "פ": 3, "צ": 2, "ס": 2, "ג": 2, "ז": 2, "ט": 2 };
 const SOFIT = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
@@ -135,20 +136,28 @@ export function boggleScores(B) {
 
 /* ---- "החמישייה": one player writes 5 answers in secret, everyone else tries to hit them ---- */
 export const FIVE_N = 5;
-export function newFiveRound(room, prev = null) {
-  const n = room.players.length;
+// On a birthday, the person celebrating is in the spotlight every round (while they are in the room).
+const fiveHonoree = (room) => (room.event?.type === "birthday" && room.players.find((p) => p.id === room.event.honoreeId)?.id) || null;
+// Who is in the spotlight in the next round.
+export const fiveNextTarget = (room) => fiveHonoree(room) || nextId(room.players, room.five.order, room.five.targetId);
+// Who takes over when the player in the spotlight is skipped: the next in the order, and on a birthday not back to
+// the person celebrating if there is anyone else.
+export function fiveSkipTarget(room) {
+  const F = room.five;
+  const id = nextId(room.players, F.order, F.targetId);
+  return id === fiveHonoree(room) && room.players.length > 2 ? nextId(room.players, F.order, id) : id;
+}
+export function newFiveRound(room, prev = null, firstOrder = null) {
   let deck, cursor;
   if (prev && prev.cursor + 1 < prev.deck.length) { deck = prev.deck; cursor = prev.cursor + 1; }
   else {
     const ev = EVENT_FIVE_IDX[room.event?.type] || []; // a special evening: its own questions come first
     deck = [...shuffleArr(ev), ...shuffleArr(FIVE_QUESTIONS.map((_, i) => i))]; cursor = 0;
   }
-  const turn = prev ? prev.turn + 1 : 0;
-  // On a birthday, the person celebrating is in the spotlight every round (while they are in the room).
-  const honoree = room.event?.type === "birthday" && room.players.find((p) => p.id === room.event.honoreeId);
+  const order = prev ? currentOrder(room.players, prev.order) : firstOrder || newOrder(room.players);
   return {
     phase: "write", // write (everyone fills 5 lines) -> match (the player in the spotlight marks the hits) -> result
-    deck, cursor, qIdx: deck[cursor], turn, targetId: honoree ? honoree.id : room.players[((turn % n) + n) % n].id,
+    deck, cursor, qIdx: deck[cursor], order, targetId: prev ? fiveNextTarget({ ...room, five: prev }) : fiveHonoree(room) || order[0],
     lists: {}, hits: {}, gains: {}, round: (prev?.round || 0) + 1,
   };
 }

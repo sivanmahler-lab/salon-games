@@ -45,7 +45,8 @@ export function roomPlayers(peers, code) {
 }
 
 // Whose turn it is: among the players who have a character and have not found it yet, the one who has
-// played the fewest turns; ties go in a fixed order. Play does not wait for anyone to find their
+// played the fewest turns; ties go in a random order
+// that is fixed for the round: the part of `done` after the point is a random number drawn with the character. Play does not wait for anyone to find their
 // character: after each turn it simply moves on to the next player.
 export function currentTurn(players) {
   const eligible = players.filter((p) => p.presence.card && !p.presence.guessed);
@@ -72,7 +73,7 @@ export function drawPatch(players, pick) {
   const mine = players.find((p) => p.isMe && p.sameTab);
   if (!(mine && mine.presence.card)) {
     const others = players.filter((p) => !(p.isMe && p.sameTab) && p.presence.card && !p.presence.guessed);
-    patch.done = others.length ? Math.min(...others.map((p) => p.presence.done || 0)) : 0;
+    patch.done = (others.length ? Math.floor(Math.min(...others.map((p) => p.presence.done || 0))) : 0) + Math.random();
   }
   return patch;
 }

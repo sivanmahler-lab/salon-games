@@ -4,7 +4,6 @@ import {
   ChevronLeft, Check, Copy, Stethoscope, DoorOpen, Eye, ExternalLink, Pause, Play, SkipForward, ThumbsUp, QrCode,
 } from "lucide-react";
 import { COLORS, CATEGORIES, GAME_DEFS, playersNote } from "../../constants/theme";
-import { lookColor } from "../../constants/looks";
 import { createRoomChannel, generateRoomCode, normalizeRoomCode, roomReducer, createInitialRoom } from "../../utils/roomSync";
 import { Btn, GlassCard, Avatar, Logo, QRCode, TopBar, HostBarContext, openPlayers } from "../common/UIComponents";
 import { Podium } from "./Podium";
@@ -17,6 +16,9 @@ import { HostImposter, HostBoggle, HostFive } from "./NewGameViews";
 import { TEAM_NAMES, teamTotals } from "../../game/aliasLogic";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
+import Roster from "../common/Roster";
+import SkipTurn from "../common/SkipTurn";
+import { nextTurnIdx } from "../../game/turnOrder";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { trackStart } from "../../utils/stats";
 import { EVENT_PACKS } from "../../data/eventPacks";
@@ -43,8 +45,14 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
         <div className="w-[92px]" />
       </div>
 
+      {/* everyone who joined, always in sight: held upright, the list sits above the QR; on a wide screen (TV) it is in the left column */}
+      <section className="mb-3 shrink-0 landscape:hidden">
+        <RosterTitle n={room.players.length} />
+        {room.players.length ? <Roster players={room.players} offline={room.offline} /> : <p className="text-xs" style={{ color: COLORS.muted }}>ממתינים שיצטרפו שחקנים מהטלפונים שלהם...</p>}
+      </section>
+
       {/* on a phone the middle part scrolls; the room at its bottom lets the last card clear the start buttons below */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto pb-6 portrait:[scroll-padding-bottom:1.5rem] landscape:pb-0 landscape:grid-cols-2 landscape:grid-rows-[minmax(0,1fr)] landscape:content-stretch landscape:overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto pb-6 portrait:[scroll-padding-bottom:1.5rem] landscape:pb-0 landscape:grid-cols-[36fr_64fr] landscape:grid-rows-[minmax(0,1fr)] landscape:content-stretch landscape:overflow-hidden">
         {/* Right side: how to join */}
         <GlassCard className="flex flex-col items-center justify-center gap-2 text-center landscape:min-h-0 landscape:overflow-hidden">
           <QRCode text={joinUrl} size={360} cssSize="clamp(120px, min(44vh, 34vw), 360px)" />
@@ -60,7 +68,7 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
               {copied ? <Check size={18} color={COLORS.emerald} /> : <Copy size={18} />}
             </button>
           </div>
-          <p className="text-sm" style={{ color: COLORS.muted }}>סרקו את הקוד או הזינו אותו ידנית בטלפון כדי להצטרף</p>
+          <p className="text-sm landscape:[@media(max-height:600px)]:hidden" style={{ color: COLORS.muted }}>סרקו את הקוד או הזינו אותו ידנית בטלפון כדי להצטרף</p>
           <p className="max-w-md text-xs leading-relaxed" style={{ color: COLORS.amber }}>
             {kind === "mirror"
               ? "משקפים: את הכפתורים של המנחה לוחצים כאן, במכשיר שמשקף."
@@ -82,19 +90,25 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
           )}
         </GlassCard>
 
-        {/* Left side: the games and the players */}
+        {/* Left side: the players (always whole) and the games */}
         <div className="flex flex-col gap-3 landscape:min-h-0 landscape:overflow-hidden">
-          <section className="shrink-0">
+          <section className="hidden shrink-0 landscape:block">
+            <RosterTitle n={room.players.length} />
+            {room.players.length ? <Roster tv players={room.players} offline={room.offline} /> : <p className="text-xs" style={{ color: COLORS.muted }}>ממתינים שיצטרפו שחקנים מהטלפונים שלהם...</p>}
+          </section>
+
+          {/* on a phone held sideways there is no room for both, and the players' names come first */}
+          <section className={`shrink-0 ${room.players.length ? "landscape:[@media(max-height:600px)]:hidden" : ""}`}>
             <div className="mb-2 text-sm font-bold" style={{ color: COLORS.muted }}>המשחקים שישוחקו הערב</div>
-            {/* on a wide screen (TV) the games sit two in a row, so the players' names below always have room */}
-            <div className="grid gap-2 landscape:grid-cols-2 landscape:gap-1.5">
+            {/* on a wide screen (TV) the games sit four in a row, so the players' names above always have room */}
+            <div className="grid gap-2 landscape:grid-cols-4 landscape:gap-1.5">
               {GAME_DEFS.map((g) => {
                 const Icon = g.icon;
                 return (
                   // the same identity as the big game cards: colour wash, pattern on the edge, tile with the corner sign
-                  <div key={g.id} className="relative flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border-2 py-2 pe-5 ps-3 text-right" style={{ borderColor: g.color, background: `linear-gradient(${g.color}1f, ${g.color}1f), ${COLORS.surface}` }}>
+                  <div key={g.id} className="relative flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border-2 py-2 pe-5 ps-3 text-right landscape:gap-2 landscape:py-1 landscape:pe-3 landscape:ps-2" style={{ borderColor: g.color, background: `linear-gradient(${g.color}1f, ${g.color}1f), ${COLORS.surface}` }}>
                     <GameEdge id={g.id} side="left" width={8} />
-                    <GameTile id={g.id} size={38} />
+                    <GameTile id={g.id} size={32} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-bold leading-tight" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</span>
                       <span className="block text-xs leading-snug" style={{ color: COLORS.muted }}>{g.desc}</span>
@@ -104,25 +118,6 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
                 );
               })}
             </div>
-          </section>
-
-          <section className="flex flex-1 flex-col landscape:min-h-0 landscape:overflow-hidden">
-            <div className="mb-2 flex shrink-0 items-center gap-2 text-sm font-bold" style={{ color: COLORS.muted }}>
-              <Users size={16} /> מי הצטרף עד עכשיו ({room.players.length})
-            </div>
-            {room.players.length === 0 ? (
-              <p className="text-xs" style={{ color: COLORS.muted }}>ממתינים שיצטרפו שחקנים מהטלפונים שלהם...</p>
-            ) : (
-              <div className="grid flex-1 grid-cols-2 content-start gap-2 landscape:min-h-0 landscape:grid-cols-3 landscape:overflow-y-auto">
-                {room.players.map((p, i) => (
-                  <div key={p.id} className="salon-pop flex items-center gap-2 rounded-2xl border p-2" style={{ borderColor: Number.isInteger(p.look) ? `${lookColor(p.look)}88` : COLORS.border, background: COLORS.surface }}>
-                    <Avatar index={i} name={p.name} player={p} />
-                    <div className="min-w-0 flex-1 truncate text-lg font-bold" style={{ color: COLORS.text }}>{p.name}</div>
-                  </div>
-                ))}
-                <style>{"@keyframes salonPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}.salon-pop{animation:salonPop .45s ease-out}"}</style>
-              </div>
-            )}
           </section>
         </div>
       </div>
@@ -136,6 +131,10 @@ export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
       </div>
     </div>
   );
+}
+
+function RosterTitle({ n }) {
+  return <div className="mb-2 flex items-center gap-2 text-sm font-bold" style={{ color: COLORS.muted }}><Users size={16} /> מי הצטרף עד עכשיו ({n})</div>;
 }
 
 function ImposterWordsButton({ room, dispatch }) {
@@ -279,8 +278,9 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
         <Logo />
         <div className="w-[92px]" />
       </div>
-      <GlassCard className="mb-3 shrink-0 text-center text-xs font-bold [@media(max-height:600px)]:hidden" style={{ color: COLORS.muted }}>
+      <GlassCard className="mb-3 shrink-0 !px-3 !py-2 text-center text-xs font-bold [@media(max-height:600px)]:hidden" style={{ color: COLORS.muted }}>
         {room.players.length} שחקנים מחוברים — המסך הזה הוא מסך המנחה, בלי סודות עליו 🙈
+        <Roster className="mt-1.5" players={room.players} offline={room.offline} />
       </GlassCard>
       <EventButton room={room} dispatch={dispatch} />
       <div className="mb-2 shrink-0 text-sm font-bold" style={{ color: COLORS.muted }}>בחרו משחק</div>
@@ -319,10 +319,9 @@ export function HostHub({ room, dispatch, onPodium, onLobby }) {
           </div>
         </div>
       )}
-      <div className="mt-3 shrink-0">
+      {/* side by side on a wide screen, so the names above do not take height from the games */}
+      <div className="mt-3 grid shrink-0 gap-2 landscape:grid-cols-2">
         <Btn full variant="gold" disabled={!anyScore} onClick={onPodium}><Trophy size={18} /> לוח התוצאות</Btn>
-      </div>
-      <div className="mt-2 shrink-0">
         <Btn full variant="ghost" onClick={onLobby}>חזרה להגדרות הערב (להוסיף או להסיר משחקים)</Btn>
       </div>
     </div>
@@ -356,7 +355,7 @@ function ScoreSide({ players, turnId }) {
 export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel, onBack, helpTitle, helpSteps, readyCopy, playingCopy }) {
   const g = room[gameKey];
   const turnPlayer = room.players[g.turnIdx];
-  const nextPlayer = room.players[(g.turnIdx + 1) % room.players.length];
+  const nextPlayer = room.players[nextTurnIdx(room.players, g)];
   useEndBeep(g.timeLeft);
   useLastTicks(g.timeLeft, g.phase === "playing" && gameKey !== "whoami");
   const teams = gameKey === "alias" && g.mode === "teams";
@@ -375,13 +374,14 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
       )}
 
       {g.phase === "ready" && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center [@media(max-height:600px)]:gap-2">
           <Avatar index={g.turnIdx} name={turnPlayer.name} player={turnPlayer} />
           <div>
             <div className="text-xl font-black" style={{ color: COLORS.text }}>התור של {turnPlayer.name}{teams ? ` (${teamName(g.turnIdx)})` : ""}!</div>
-            <p className="mt-2 text-sm" style={{ color: COLORS.muted }}>{readyCopy(turnPlayer.name)}</p>
+            <p className="mt-2 text-sm [@media(max-height:600px)]:mt-0" style={{ color: COLORS.muted }}>{readyCopy(turnPlayer.name)}</p>
           </div>
           <Btn variant="primary" onClick={() => dispatch({ type: "START_TURN", game: gameKey })}><Timer size={18} /> התחילו תור</Btn>
+          <SkipTurn room={room} dispatch={dispatch} gameKey={gameKey} />
         </div>
       )}
 
@@ -395,7 +395,7 @@ export function HostTurnGame({ room, dispatch, gameKey, title, color, stampLabel
               <Btn variant="gold" onClick={() => dispatch({ type: "SET_PAUSED", value: false })}><Play size={18} /> המשך</Btn>
             </div>
           ) : (
-            <Btn variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>
+            <SkipTurn room={room} dispatch={dispatch} gameKey={gameKey} before={<Btn variant="subtle" className="!py-2.5" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>} />
           )}
           {gameKey !== "whoami" && (
             <div className="flex w-full items-center justify-center gap-6 text-sm font-bold">
@@ -744,7 +744,10 @@ export function HostShrink({ room, dispatch, onBack }) {
               <p className="max-w-md text-xs" style={{ color: COLORS.muted }}>{SHRINK_SCORE_TEXT}</p>
               <HostActions
                 primary={<Btn variant="primary" className={PRIMARY} onClick={() => dispatch({ type: "SHRINK_DIAGNOSE" })}><Check size={20} /> הכלל התגלה</Btn>}
-                secondary={<Btn variant="ghost" onClick={() => dispatch({ type: "SHRINK_REROLL" })}><RefreshCw size={16} /> לא בא לנו על הכלל הזה, החליפו כלל</Btn>}
+                secondary={<>
+                  <Btn variant="ghost" onClick={() => dispatch({ type: "SHRINK_REROLL" })}><RefreshCw size={16} /> לא בא לנו על הכלל הזה, החליפו כלל</Btn>
+                  <Btn variant="ghost" onClick={() => dispatch({ type: "SHRINK_SKIP", from: s.psychId })}><SkipForward size={16} /> {psych?.name} לא כאן? פסיכולוג אחר, עם כלל חדש</Btn>
+                </>}
               />
             </>
           )}
@@ -976,7 +979,8 @@ export default function HostApp({ onExit, kind = "tv", resume = null }) {
 
   return (
     <HostBarContext.Provider value={true}>
-      <JoinLeaveToasts players={room.players} />
+      {/* in the lobby the list of players itself shows who came and who left, and nothing covers it */}
+      {!["lobby", "hub"].includes(room.screen) && <JoinLeaveToasts players={room.players} />}
       {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five", "podium"].includes(room.screen) && (
         <PlayersPanel room={room} dispatch={localDispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={room.screen === "hub" ? null : backToHub} onExit={onExit} hideButton={room.screen !== "podium"} />
       )}

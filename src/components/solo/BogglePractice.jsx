@@ -9,7 +9,7 @@ import { BoardGrid, pathStep } from "../views/NewGameViews";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
 import { Feedback, CountUp, GameChip } from "../common/GameLook";
 
-/* Boggle practice, to play alone: 2 minutes on a 16-letter board. Words are checked against
+/* Boggle practice, to play alone: 90 seconds on a 16-letter board. Words are checked against
    the Hebrew word list. A word that is not on it is shown and marked, and gives no points.
    At the end it shows some of the longest words that were on the board. */
 const BEST_KEY = "salon-boggle-best";
@@ -37,7 +37,7 @@ export default function BogglePractice({ onBack }) {
     setBoard(buildBoggleBoard()); // the word list is loaded by now, so the board is checked to have enough words
     setPath([]); setMine([]); setMsg("");
     setStage("play");
-    // the clock starts at a full 2:00, after the new board is on screen
+    // the clock starts at a full 1:30, after the new board is on screen
     requestAnimationFrame(() => timer.start(BOGGLE_SECONDS, () => setStage("end")));
   };
   const tap = (i) => { setMsg(""); setPath((p) => pathStep(p, i, false)); };
@@ -73,7 +73,7 @@ export default function BogglePractice({ onBack }) {
   if (stage === "ready") {
     return (
       <SoloScreen title="אימון בוגל" onBack={onBack} center>
-        <div className="text-xl font-black" style={{ color: COLORS.text }}>2 דקות: כמה מילים אפשר למצוא?</div>
+        <div className="text-xl font-black" style={{ color: COLORS.text }}>90 שניות: כמה מילים אפשר למצוא?</div>
         <Note>מחליקים אצבע (או מקישים) על אותיות סמוכות, גם באלכסון, ויוצרים מילים של 3 אותיות לפחות. כל מילה נבדקת מול רשימת מילים בעברית.</Note>
         <Note>{BOGGLE_POINTS_TEXT}</Note>
         {best > 0 && <Note>השיא שלך: <bdi dir="ltr">{best}</bdi> נקודות</Note>}

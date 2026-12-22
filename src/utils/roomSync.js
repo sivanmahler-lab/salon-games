@@ -3,7 +3,8 @@ import { GAME_DEFS } from "../constants/theme";
 import { shuffle, buildCharacters, buildShrinkRule, buildAliasDeck } from "../data/datasets";
 import { LEXICON } from "../data/lexiconStore";
 import { LEXICON_TOO_COMMON } from "../data/lexiconCommon";
-import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, newFiveRound, fiveFinish, FIVE_N, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
+import { newImposterRound, imposterToGuessOrResult, imposterFinish, newBoggleRound, newFiveRound, fiveSkipTarget, fiveFinish, FIVE_N, wordOnBoard, normHeb, boggleScores, BOGGLE_SECONDS } from "../game/newGames";
+import { newOrder, currentOrder, nextId, nextTurnIdx, swapTurns } from "../game/turnOrder";
 import { freeLook } from "../constants/looks";
 import { EVENT_PACKS, packFor } from "../data/eventPacks";
 import { SHRINK_MAX_CLUES, shrinkPoints } from "../data/shrinkHints";
@@ -131,8 +132,8 @@ function withOwnWords(deck, own) {
   }
   return out;
 }
-function startTurnGameState(players, deck, seconds = 60) {
-  return { deck, turnIdx: 0, cursor: 0, phase: "ready", timeLeft: seconds, correct: 0, skips: 0 };
+function startTurnGameState(players, deck, seconds = 60, order = players.map((p) => p.id)) {
+  return { deck, order, turnIdx: Math.max(0, players.findIndex((p) => p.id === order[0])), cursor: 0, phase: "ready", timeLeft: seconds, correct: 0, skips: 0 };
 }
 
 /* ---- Lexicon (foreign word -> Hebrew meaning): each player invents a definition, everyone votes for the real one ---- */
@@ -186,6 +187,13 @@ function bankTurn(room, key) {
   });
 }
 
+// The turn goes to another player, who starts on a fresh card (everyone may have seen the last one).
+function handTurn(room, key, idx, order) {
+  const g = room[key];
+  const players = g.phase === "playing" ? bankTurn(room, key) : room.players;
+  return { ...room, paused: false, players, [key]: { ...g, order, turnIdx: idx, phase: "ready", timeLeft: TURN_SECONDS[key] || 60, correct: 0, skips: 0, guessed: {}, won: null, cursor: (g.cursor + 1) % g.deck.length } };
+}
+
 // Takes a player out of the evening at any moment and keeps whatever game is running consistent.
 function removePlayer(room, id) {
   const idx = room.players.findIndex((p) => p.id === id);
@@ -201,7 +209,7 @@ function removePlayer(room, id) {
     const g = next[key];
     if (!g || room.screen !== key) continue;
     if (idx < g.turnIdx) next = { ...next, [key]: { ...g, turnIdx: g.turnIdx - 1 } };
-    else if (idx === g.turnIdx) next = { ...next, [key]: { ...g, turnIdx: g.turnIdx % n, phase: "ready", timeLeft: TURN_SECONDS[key], correct: 0, skips: 0, guessed: {}, won: null, cursor: (g.cursor + 1) % g.deck.length } };
+    else if (idx === g.turnIdx) next = { ...next, [key]: { ...g, turnIdx: Math.max(0, next.players.findIndex((p) => p.id === nextId(next.players, g.order, id))), phase: "ready", timeLeft: TURN_SECONDS[key], correct: 0, skips: 0, guessed: {}, won: null, cursor: (g.cursor + 1) % g.deck.length } };
   }
   const L = next.lexicon;
   if (L && room.screen === "lexicon" && L.phase !== "level" && L.phase !== "result") {
@@ -230,7 +238,7 @@ function removePlayer(room, id) {
   const F = next.five;
   if (F && room.screen === "five" && F.phase !== "result") {
     if (id === F.targetId) {
-      next = { ...next, five: { ...newFiveRound(next, { ...F, turn: F.turn - 1 }), round: F.round } }; // the player in the spotlight left: the next one gets a fresh question
+      next = { ...next, five: { ...newFiveRound(next, F), round: F.round } }; // the player in the spotlight left: the next one gets a fresh question
     } else {
       const drop = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => k !== id));
       next = { ...next, five: { ...F, lists: drop(F.lists), hits: drop(F.hits) } };
@@ -239,7 +247,7 @@ function removePlayer(room, id) {
     }
   }
   const S = next.shrink;
-  if (S && room.screen === "shrink" && S.psychId === id) next = { ...next, shrink: { phase: "select", psychId: next.players[0]?.id || null, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
+  if (S && room.screen === "shrink" && S.psychId === id) next = { ...next, shrink: { phase: "select", order: S.order, avoid: S.rule, psychId: nextId(next.players, S.order, id), rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
   return next;
 }
 
@@ -282,12 +290,24 @@ function baseReducer(room, action) {
       if ((room.waiting || []).some((p) => p.id === action.id)) return { ...room, waiting: room.waiting.filter((p) => p.id !== action.id), left: [...(room.left || []), action.id] };
       return removePlayer(room, action.id);
     case "SET_TURN": {
-      // the host hands the turn to a specific player, at any moment (the points of the interrupted turn are kept)
+      // the host hands the turn to a specific player, at any moment (the points of the interrupted turn are kept).
+      // The two change places in the order, so whoever gave up the turn still gets one.
       const key = action.game;
       const g = room[key];
       if (!g || room.screen !== key || !room.players[action.idx]) return room;
-      const players = g.phase === "playing" || g.phase === "turnEnd" ? (g.phase === "playing" ? bankTurn(room, key) : room.players) : room.players;
-      return { ...room, players, [key]: { ...g, turnIdx: action.idx, phase: "ready", timeLeft: TURN_SECONDS[key] || 60, correct: 0, skips: 0, guessed: {}, won: null, cursor: (g.cursor + 1) % g.deck.length } };
+      const now = room.players[g.turnIdx]?.id;
+      const was = g.phase === "turnEnd" ? nextId(room.players, g.order, now) : now; // between turns: whoever was next in line
+      const order = swapTurns(room.players, g.order, was, room.players[action.idx].id);
+      return handTurn(room, key, action.idx, order);
+    }
+    case "SKIP_TURN": {
+      // the player whose turn it is is away: the turn passes to the next one. Nobody leaves the game and the order
+      // does not change, so the skipped player plays again when the order comes round to them.
+      const key = action.game;
+      const g = room[key];
+      if (!g || room.screen !== key || !["ready", "playing"].includes(g.phase) || room.players.length < 2) return room;
+      if (action.from && room.players[g.turnIdx]?.id !== action.from) return room; // a second tap, or a tap from another screen
+      return handTurn(room, key, nextTurnIdx(room.players, g), currentOrder(room.players, g.order));
     }
     case "SET_CONFIG":
       return { ...room, ...action.patch };
@@ -319,17 +339,21 @@ function baseReducer(room, action) {
 
     case "START_GAME": {
       room = { ...room, paused: false };
+      // The games that pick the player by themselves: a new random order each time the game starts.
+      const teams = action.game === "alias" && room.players.length > ALIAS_MAX_SOLO;
+      const order = newOrder(room.players, room.lastFirst?.[action.game], teams);
+      if (["whoami", "alias", "five"].includes(action.game)) room = { ...room, lastFirst: { ...room.lastFirst, [action.game]: order[0] } };
       if (action.game === "whoami") {
-        return { ...room, screen: "whoami", whoami: startTurnGameState(room.players, withOwnWords(buildCharacters(), [...(room.event?.words || []), ...(packFor(room)?.who || [])]), TURN_SECONDS.whoami) };
+        return { ...room, screen: "whoami", whoami: startTurnGameState(room.players, withOwnWords(buildCharacters(), [...(room.event?.words || []), ...(packFor(room)?.who || [])]), TURN_SECONDS.whoami, order) };
       }
       if (action.game === "alias") {
         // Up to 6 players: points go to whoever guessed. More than that: two teams, points go to the explainer's team.
-        const mode = room.players.length > ALIAS_MAX_SOLO ? "teams" : "solo";
-        return { ...room, screen: "alias", alias: { ...startTurnGameState(room.players, withOwnWords(shuffle(buildAliasDeck(room.players)), [...(room.event?.words || []), ...(packFor(room)?.alias || [])]), TURN_SECONDS.alias), mode, guessed: {} } };
+        const mode = teams ? "teams" : "solo";
+        return { ...room, screen: "alias", alias: { ...startTurnGameState(room.players, withOwnWords(shuffle(buildAliasDeck(room.players)), [...(room.event?.words || []), ...(packFor(room)?.alias || [])]), TURN_SECONDS.alias, order), mode, guessed: {} } };
       }
       if (action.game === "shrink") {
         if (room.players.length < 3) return room; // needs a psychologist and at least two others
-        return { ...room, screen: "shrink", shrink: { phase: "select", psychId: null, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
+        return { ...room, screen: "shrink", shrink: { phase: "select", order, psychId: null, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
       }
       if (action.game === "lexicon") {
         // every word except the ones that are everyday Hebrew (too easy to bluff, see data/lexiconCommon.js)
@@ -343,7 +367,7 @@ function baseReducer(room, action) {
         return { ...room, screen: "boggle", boggle: newBoggleRound() };
       }
       if (action.game === "five") {
-        return { ...room, screen: "five", five: newFiveRound(room) };
+        return { ...room, screen: "five", five: newFiveRound(room, null, order) };
       }
       return room;
     }
@@ -358,6 +382,11 @@ function baseReducer(room, action) {
     case "IMP_TO_TALK": {
       const I = room.imposter;
       return I && I.phase === "reveal" ? { ...room, imposter: { ...I, phase: "talk" } } : room;
+    }
+    case "IMP_LATER": { // someone is away when it is time for their hint: they move to the end of the hints
+      const I = room.imposter;
+      if (!I || I.phase !== "talk" || !I.order.includes(action.pid)) return room;
+      return { ...room, imposter: { ...I, order: [...I.order.filter((x) => x !== action.pid), action.pid] } };
     }
     case "IMP_TO_VOTE": {
       const I = room.imposter;
@@ -401,18 +430,14 @@ function baseReducer(room, action) {
     case "FIVE_SWAP": { // a different question for the same player (what was written so far is cleared)
       const F = room.five;
       if (!F || F.phase !== "write") return room;
-      const nf = newFiveRound(room, { ...F, turn: F.turn - 1 });
+      const nf = newFiveRound(room, F);
       return { ...room, five: { ...nf, targetId: F.targetId, round: F.round } };
     }
     case "FIVE_SKIP": { // the player in the spotlight is stuck (or away): the turn passes to the next player, no points
       const F = room.five;
-      if (!F || F.phase !== "write") return room;
-      let nf = newFiveRound(room, F);
-      if (nf.targetId === F.targetId && room.players.length > 1) { // a birthday keeps the same person in the spotlight: skip past them once
-        const i = room.players.findIndex((p) => p.id === F.targetId);
-        nf = { ...nf, targetId: room.players[(i + 1) % room.players.length].id };
-      }
-      return { ...room, five: { ...nf, round: F.round } };
+      if (!F || F.phase !== "write" || room.players.length < 2) return room;
+      if (action.from && action.from !== F.targetId) return room; // a second tap, or a tap from another screen
+      return { ...room, five: { ...newFiveRound(room, F), targetId: fiveSkipTarget(room), round: F.round } };
     }
     case "FIVE_TO_MATCH": {
       const F = room.five;
@@ -559,7 +584,7 @@ function baseReducer(room, action) {
       const g = room[key];
       if (!g) return room;
       // the next player starts on a fresh card, never the one the last player was left on
-      return { ...room, [key]: { ...g, phase: "ready", turnIdx: (g.turnIdx + 1) % room.players.length, cursor: (g.cursor + 1) % g.deck.length } };
+      return { ...room, [key]: { ...g, phase: "ready", order: currentOrder(room.players, g.order), turnIdx: nextTurnIdx(room.players, g), cursor: (g.cursor + 1) % g.deck.length } };
     }
     case "TICK": {
       const key = action.game;
@@ -609,16 +634,24 @@ function baseReducer(room, action) {
     case "SHRINK_NEXT": {
       // another round: the next player in line is suggested as the psychologist, the host can still change it
       const s = room.shrink;
-      const i = room.players.findIndex((p) => p.id === s?.psychId);
-      const next = room.players[(i + 1) % room.players.length];
-      return { ...room, shrink: { phase: "select", psychId: next?.id || null, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
+      const next = nextId(room.players, s?.order, s?.psychId);
+      return { ...room, shrink: { phase: "select", order: currentOrder(room.players, s?.order), psychId: next, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
     }
 
+    case "SHRINK_SKIP": {
+      // the psychologist has to go in the middle of a round. Everyone else has already seen the rule, so none of them
+      // can take over with it: the round is dropped (no points), and the next one starts with a new rule.
+      const S = room.shrink;
+      if (!S || S.phase !== "diagnose" || S.found) return room;
+      if (action.from && action.from !== S.psychId) return room;
+      return { ...room, shrink: { phase: "select", order: currentOrder(room.players, S.order), psychId: nextId(room.players, S.order, S.psychId), avoid: S.rule, rule: "", clues: 0, questions: 0, guess: null, misses: 0, found: false, totalScore: 0 } };
+    }
     case "SHRINK_SELECT":
       return { ...room, shrink: { ...room.shrink, psychId: action.id } };
     case "SHRINK_ASSIGN": {
       // One secret rule, the same for everyone except the psychologist.
-      const rule = buildShrinkRule();
+      let rule = buildShrinkRule();
+      for (let i = 0; i < 20 && rule === room.shrink.avoid; i++) rule = buildShrinkRule(); // never the rule of the round that was dropped
       return { ...room, shrink: { ...room.shrink, rule, clues: 0, questions: 0, guess: null, misses: 0, found: false, phase: "diagnose" } };
     }
     case "SHRINK_REROLL": {
@@ -686,7 +719,7 @@ function admitWaiting(room) {
   return { ...room, players: [...room.players, ...room.waiting], waiting: [] };
 }
 // Actions that open a new round: whoever waited joins it from its start.
-const NEW_ROUND = new Set(["START_GAME", "BACK_TO_HUB", "GO_PODIUM", "BACK_TO_LOBBY", "PLAY_AGAIN", "IMP_NEXT", "SHRINK_NEXT", "SHRINK_AGAIN", "LEX_NEXT", "LEX_SKIP", "FIVE_NEXT", "FIVE_SKIP"]);
+const NEW_ROUND = new Set(["START_GAME", "BACK_TO_HUB", "GO_PODIUM", "BACK_TO_LOBBY", "PLAY_AGAIN", "IMP_NEXT", "SHRINK_NEXT", "SHRINK_AGAIN", "SHRINK_SKIP", "LEX_NEXT", "LEX_SKIP", "FIVE_NEXT", "FIVE_SKIP"]);
 
 export function roomReducer(room, action) {
   if (NEW_ROUND.has(action.type) && room.waiting?.length) {

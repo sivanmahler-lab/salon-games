@@ -12,6 +12,8 @@ import { LEXICON, loadLexicon } from "../../data/lexiconStore";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
+import Roster from "../common/Roster";
+import { nextTurnIdx } from "../../game/turnOrder";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { shareScores, cheer, buzz, useScrollTop } from "../../utils/extras";
 import { turnAlert, myTurn } from "../../utils/turnAlert";
@@ -27,7 +29,7 @@ export function PlayerWaiting({ room, myName, label, myId, dispatch }) {
   const me = room.players.find((p) => p.id === myId);
   const hasLook = me && Number.isInteger(me.look);
   return (
-    <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-5 landscape:gap-2 px-6 text-center">
+    <div className={`relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 ${room.players.length > 4 ? "gap-2" : "gap-5"} landscape:gap-2 px-4 text-center`}>
       <Logo />
       {hasLook && dispatch ? (
         <button onClick={() => dispatch({ type: "SET_LOOK", id: myId })} className="flex flex-col items-center gap-1.5" aria-label={`החלפת הדמות של ${myName}`}>
@@ -41,7 +43,10 @@ export function PlayerWaiting({ room, myName, label, myId, dispatch }) {
         <div className="text-lg font-black" style={{ color: COLORS.text }}>מחוברים בתור {myName}!</div>
         <p className="mt-2 text-sm" style={{ color: COLORS.muted }}>{label}</p>
       </div>
-      <div className="text-xs" style={{ color: COLORS.muted }}>{room.players.length} שחקנים בחדר כרגע</div>
+      <div className="w-full">
+        <div className="mb-2 text-sm font-bold" style={{ color: COLORS.muted }}>מי בחדר ({room.players.length})</div>
+        <Roster players={room.players} offline={room.offline} myId={myId} />
+      </div>
     </div>
   );
 }
@@ -70,7 +75,7 @@ export function PlayerWhoAmI({ room, dispatch, myId }) {
         {w.last ? <Feedback kind={w.last.ok ? "ok" : "bad"}>{w.last.ok ? `ניחוש נכון, ${turnPlayer.name}! +1` : `לא הפעם, ${turnPlayer.name}`}</Feedback> : <div className="text-lg font-black" style={{ color: COLORS.text }}>הסיבוב הזה הסתיים!</div>}
         {w.last && <div className="text-base font-bold" style={{ color: COLORS.amber }}>הדמות הייתה: {w.last.word}</div>}
         {w.last && <CharacterPhoto name={w.last.word} skip={(room.event?.words || []).includes(w.last.word)} size="min(50vw, 28vh)" />}
-        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא: {room.players[(w.turnIdx + 1) % room.players.length]?.name}</p>
+        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא: {room.players[nextTurnIdx(room.players, w)]?.name}</p>
       </div>
     );
   }
@@ -126,7 +131,7 @@ export function PlayerAlias({ room, dispatch, myId }) {
         <Trophy size={36} color={COLORS.amber} />
         <Feedback kind="time">הזמן נגמר!</Feedback>
         <div className="text-lg font-black" style={{ color: COLORS.text }}>{turnPlayer?.name}: <CountUp value={a.correct} /> מילים נוחשו</div>
-        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא: {room.players[(a.turnIdx + 1) % room.players.length]?.name}</p>
+        <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל את התור הבא: {room.players[nextTurnIdx(room.players, a)]?.name}</p>
       </div>
     );
   }
@@ -594,10 +599,34 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
 
   const inGame = ["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen);
   const hostGone = !offline && silentFor >= 25;
+  // In Boggle every bit of the phone is in use, so there this row is part of the page, under "הוסף", and not over it.
+  const barInPage = room.screen === "boggle" && !remote && !watching;
+  const bar = (
+    <div className="flex shrink-0 items-end justify-between gap-2">
+      <button
+        onClick={() => setRemote(!remote)}
+        className="pointer-events-auto min-w-0 max-w-[38%] rounded-full border px-3 py-1 text-[11px] font-bold leading-tight"
+        style={{ minHeight: 44, borderColor: remote ? COLORS.amber : COLORS.border, background: remote ? COLORS.amber : COLORS.surface, color: remote ? COLORS.ink : COLORS.muted }}
+      >
+        {remote ? "↩ המסך שלי" : "🎛 שלט מנחה"}
+      </button>
+      {inGame && (
+        <button onClick={openScores} className="pointer-events-auto flex min-w-0 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold" style={{ minHeight: 44, borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}>
+          <Trophy size={14} /> ניקוד
+        </button>
+      )}
+      {remote && room.screen !== "lobby" && room.screen !== "podium" ? (
+        <button onClick={openPlayers} className="pointer-events-auto min-w-0 max-w-[38%] rounded-full border px-3 py-1 text-[11px] font-bold leading-tight" style={{ minHeight: 44, borderColor: COLORS.border, background: COLORS.surface, color: COLORS.text }}>
+          שחקנים / QR
+        </button>
+      ) : <span className="w-px" />}
+    </div>
+  );
   return (
     <div className="salon-chrome">
       <ScrollTop k={`${room.screen}|${remote}|${room[room.screen]?.phase || ""}`} />
-      <JoinLeaveToasts players={room.players} />
+      {/* in the lobby the list of players itself shows who came and who left, and nothing covers it */}
+      {!["lobby", "hub"].includes(room.screen) && <JoinLeaveToasts players={room.players} />}
       {/* which game is on, at the top of every phone screen (its icon, sign and pattern, not only its colour) */}
       {inGame && room.screen !== "hub" && (
         <div className="pointer-events-none fixed z-[69]" style={{ right: 8, top: "calc(env(safe-area-inset-top, 0px) + 12px)", maxWidth: "calc(100vw - 150px)" }}>
@@ -624,7 +653,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
         <>
           {/* a soft fade when the screen changes (none for someone who asked for less motion) */}
           <div key={`${watching}|${room.screen}`} className="salon-in">
-            {watching ? <Spectator room={room} name={myName} /> : <PlayerScreen room={room} dispatch={dispatch} myId={myId} name={myName} roomCode={code} />}
+            {watching ? <Spectator room={room} name={myName} /> : <PlayerScreen room={room} dispatch={dispatch} myId={myId} name={myName} roomCode={code} bar={bar} />}
           </div>
           <TurnFlash room={room} myId={myId} />
           {room.paused && <PausedOverlay />}
@@ -632,25 +661,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
       )}
       {/* The buttons at the bottom of the phone sit in one row that shares the width, so they never cover each other
           (also on a narrow phone with large text). "שלט מנחה" turns this phone into the host's remote and back. */}
-      <div className="pointer-events-none fixed inset-x-0 z-[70] flex items-end justify-between gap-2 px-3" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>
-        <button
-          onClick={() => setRemote(!remote)}
-          className="pointer-events-auto min-w-0 max-w-[38%] rounded-full border px-3 py-1 text-[11px] font-bold leading-tight"
-          style={{ minHeight: 44, borderColor: remote ? COLORS.amber : COLORS.border, background: remote ? COLORS.amber : COLORS.surface, color: remote ? COLORS.ink : COLORS.muted }}
-        >
-          {remote ? "↩ המסך שלי" : "🎛 שלט מנחה"}
-        </button>
-        {inGame && (
-          <button onClick={openScores} className="pointer-events-auto flex min-w-0 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold" style={{ minHeight: 44, borderColor: COLORS.amber, background: COLORS.surface, color: COLORS.amber }}>
-            <Trophy size={14} /> ניקוד
-          </button>
-        )}
-        {remote && room.screen !== "lobby" && room.screen !== "podium" ? (
-          <button onClick={openPlayers} className="pointer-events-auto min-w-0 max-w-[38%] rounded-full border px-3 py-1 text-[11px] font-bold leading-tight" style={{ minHeight: 44, borderColor: COLORS.border, background: COLORS.surface, color: COLORS.text }}>
-            שחקנים / QR
-          </button>
-        ) : <span className="w-px" />}
-      </div>
+      {!barInPage && <div className="pointer-events-none fixed inset-x-0 z-[70] px-3" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>{bar}</div>}
       <button
         onClick={() => setAsk("leave")}
         className="fixed z-[70] rounded-full border px-3 py-1 text-[11px] font-bold"
@@ -781,13 +792,13 @@ export function PausedOverlay() {
   );
 }
 
-function PlayerScreen({ room, dispatch, myId, name, roomCode }) {
+function PlayerScreen({ room, dispatch, myId, name, roomCode, bar }) {
   if (room.screen === "lobby") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="ממתינים שהמנחה יתחיל את הערב..." />;
   if (room.screen === "hub") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="המנחה בוחר משחק..." />;
   if (room.screen === "whoami") return <PlayerWhoAmI room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "lexicon") return <PlayerLexicon room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "imposter") return <PlayerImposter room={room} dispatch={dispatch} myId={myId} />;
-  if (room.screen === "boggle") return <PlayerBoggle room={room} dispatch={dispatch} myId={myId} />;
+  if (room.screen === "boggle") return <PlayerBoggle room={room} dispatch={dispatch} myId={myId} bar={bar} />;
   if (room.screen === "five") return <PlayerFive room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "shrink") return <PlayerShrink room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "alias") return <PlayerAlias room={room} dispatch={dispatch} myId={myId} />;
