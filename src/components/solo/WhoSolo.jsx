@@ -11,6 +11,7 @@ import { newOrder } from "../../game/turnOrder";
 import WhoRoom from "./WhoRoom";
 import CharacterPhoto from "../common/CharacterPhoto";
 import { Clock, Lead, Note, ScoreStrip, Section, SoloScreen, TextInput } from "./SoloUI";
+import { count } from "../../utils/words";
 
 // the game's identity colour, the same as on its card and title (light or dark version as the look)
 const COLOR = () => gameColor("whoami");
@@ -223,7 +224,7 @@ export default function WhoSolo({ onBack }) {
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
         <Lead color={COLOR()}>{name}</Lead>
         <Feedback kind={ok ? "ok" : log[0]?.timeout ? "time" : "bad"}>{ok ? "ניחוש נכון! +1" : log[0]?.timeout ? "הזמן נגמר" : "לא הפעם"}</Feedback>
-        <Note>{ok ? "נקודה אחת" : log[0]?.timeout ? "נגמר הזמן, בלי נקודה בתור הזה" : "בלי נקודה בתור הזה"}{asked ? ` · ${asked} שאלות` : ""}</Note>
+        <Note>{ok ? "נקודה אחת" : log[0]?.timeout ? "נגמר הזמן, בלי נקודה בתור הזה" : "בלי נקודה בתור הזה"}{asked ? ` · ${count(asked, "question")}` : ""}</Note>
         {log[0] && <CharacterPhoto name={log[0].w} size="min(50vw, 28vh)" />}
       </div>
       <div className="mt-5 space-y-2">
@@ -269,7 +270,7 @@ function WhoResults({ players, totals, history, onAgain, onBack }) {
             {history.map((h, i) => (
               <div key={i} className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5" style={{ borderColor: h.ok ? COLORS.emerald : COLORS.border }}>
                 <span className="font-semibold" style={{ color: COLORS.text }}>{h.name}: {h.w}</span>
-                <span className="whitespace-nowrap text-sm font-bold" style={{ color: h.ok ? COLORS.emerald : COLORS.coral }}>{h.ok ? "✓ נוחשה" : "✗ לא נוחשה"}{h.q ? ` · ${h.q} שאלות` : ""}</span>
+                <span className="whitespace-nowrap text-sm font-bold" style={{ color: h.ok ? COLORS.emerald : COLORS.coral }}>{h.ok ? "✓ נוחשה" : "✗ לא נוחשה"}{h.q ? ` · ${count(h.q, "question")}` : ""}</span>
               </div>
             ))}
           </div>

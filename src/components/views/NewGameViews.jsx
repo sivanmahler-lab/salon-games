@@ -33,6 +33,11 @@ const cubeFrom = (i) => {
   const [x, y, r] = SHAKEN[i];
   return { "--x": `${((i % 4) - 1.5 + x) * 104}%`, "--y": `${(1.5 - Math.floor(i / 4) + y) * 104}%`, "--r": `${r}deg` };
 };
+/* In the display font ס is a box with one round corner, and reads as a final ם. This one has the same top and the same
+   weight, and a round bottom and a round opening. Drawn on the font's own grid: 404 wide, 600 high. */
+const Letter = ({ l }) => (l === "ס"
+  ? <svg aria-hidden="true" viewBox="0 0 404 600" style={{ height: ".6em", width: ".404em", marginTop: ".085em" }}><path fillRule="evenodd" fill="currentColor" d="M42 0H388V318Q388 606 217 606Q46 606 46 318V133H20zM182 133V318Q182 472 217 472Q252 472 252 318V133z" /></svg>
+  : l);
 export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, onSlide, onSlideEnd, path = [], dim, tv, mix }) {
   const drag = React.useRef(null);
   // Finger on the board: the cell under the finger (only near its middle, so a diagonal move does not catch a corner).
@@ -86,7 +91,7 @@ export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, onSlide, onS
               ? { background: "#FFFAEE", color: "#3B2318", fontSize: `calc(${size} / 5)`, fontFamily: "Karantina, Heebo, sans-serif", border: "2px solid #3B2318", boxShadow: `inset 0 calc(${size} / -64) 0 #E3D3AE, 0 calc(${size} / 100) 0 rgba(27,16,10,.35)` }
               : { background: on ? "#E6AC45" : "#FFFAEE", color: "#3B2318", fontSize: `calc(${size} / 5)`, fontFamily: "Karantina, Heebo, sans-serif", opacity: dim ? 0.4 : 1, border: "2px solid #3B2318", boxShadow: `inset 0 -5px 0 ${on ? "#C98F2E" : "#E3D3AE"}` }) }}
           >
-            {mix ? <span className="salon-letter">{l}</span> : l}
+            {mix ? <span className="salon-letter"><Letter l={l} /></span> : <Letter l={l} />}
           </button>
         );
       })}

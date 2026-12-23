@@ -13,6 +13,7 @@ import { TeamSetup, TeamScores, WhoPlays } from "../common/AliasTeams";
 import { TEAM_NAMES, activeTeam } from "../../game/aliasTeams";
 import CharacterPhoto from "../common/CharacterPhoto";
 import { GameTile, gameColor } from "../common/GameLook";
+import { count } from "../../utils/words";
 
 /* Host remote: lets one phone press the host buttons (start the evening, pick a game, start a turn,
    "got it" / "skip", pause, next turn), so nobody has to walk up to the TV or use its remote.
@@ -43,7 +44,7 @@ function RemoteInner({ room, dispatch, onClose }) {
   const header = (
     <div className="flex shrink-0 items-center justify-between">
       <div className="text-base font-extrabold" style={{ color: COLORS.amber }}>שלט מנחה</div>
-      <div className="text-xs" style={{ color: COLORS.muted }}>{room.players.length} שחקנים</div>
+      <div className="text-xs" style={{ color: COLORS.muted }}>{count(room.players.length, "player")}</div>
     </div>
   );
 
@@ -236,7 +237,7 @@ function RemoteInner({ room, dispatch, onClose }) {
         {s.phase === "result" && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
             <Trophy size={36} color={COLORS.amber} />
-            <div className="font-black" style={{ color: COLORS.text }}>הסיבוב נגמר: {s.totalScore} נקודות</div>
+            <div className="font-black" style={{ color: COLORS.text }}>הסיבוב נגמר: {count(s.totalScore, "point")}</div>
             <p className="text-sm" style={{ color: COLORS.muted }}>הכלל היה: {s.rule}</p>
             <Btn full variant="primary" onClick={() => dispatch({ type: "SHRINK_NEXT" })}><RefreshCw size={18} /> סבב הבא</Btn>
           </div>

@@ -17,6 +17,7 @@ import { LEXICON } from "../../data/lexiconStore";
 import { fiveText } from "../../data/fiveQuestions";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
 import { useBoggleDict, DICT_CREDIT } from "../../data/boggleDict";
+import { count } from "../../utils/words";
 
 /* The seven games on the main screen, and the end of the evening. Each one says what is on the table, what every
    player does on the sofa, and what the host can press; components/warm/Table.jsx draws it.
@@ -422,7 +423,7 @@ function CubesTable({ room, B, dict, gains, shown, ready, review, dispatch }) {
   const who = room.players.map((p, i) => {
     const words = (B.words[p.id] || []).length;
     const on = review && B.show === p.id;
-    const sub = review ? `${words} מילים, ${gains[p.id] || 0} נק׳` : null;
+    const sub = review ? `${count(words, "word")}, ${gains[p.id] || 0} נק׳` : null;
     const Tag = review ? "button" : "div";
     return (
       <Tag key={p.id} data-name={p.name} data-pid={p.id} aria-pressed={review ? on : undefined} onClick={review ? () => dispatch({ type: "BOG_SHOW", id: p.id }) : undefined}

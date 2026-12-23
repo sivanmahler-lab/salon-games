@@ -8,6 +8,7 @@ import { lsGet, lsSet } from "../../utils/soloHelpers";
 import { Lead, Note, Section, TextInput } from "./SoloUI";
 
 import { gameColor } from "../common/GameLook";
+import { count } from "../../utils/words";
 // the game's identity colour, the same as on its card and title (light or dark version as the look)
 const COLOR = () => gameColor("whoami");
 
@@ -119,7 +120,7 @@ export default function WhoRoom({ modeSection }) {
     <>
       <div className="flex items-baseline justify-between">
         <Lead color={COLOR()}>חדר {code}</Lead>
-        <span className="text-xs" style={{ color: COLORS.muted }}>{connected ? `${sorted.length} שחקנים` : "מתחבר..."}</span>
+        <span className="text-xs" style={{ color: COLORS.muted }}>{connected ? count(sorted.length, "player") : "מתחבר..."}</span>
       </div>
       {R && R.error && (
         <p className="mt-2 text-xs" style={{ color: COLORS.coral }}>
