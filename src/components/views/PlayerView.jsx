@@ -95,6 +95,8 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onHome, onTa
     return () => clearInterval(t);
   }, [!!clockRef.current]); // eslint-disable-line react-hooks/exhaustive-deps
   const [connecting, setConnecting] = useState(true);
+  const [ended, setEnded] = useState(false);
+  useEffect(() => { if (ended) forgetSeat(); }, [ended]);
   const [remote, setRemote] = useState(false);
   const [ask, setAsk] = useState(null); // an in-page confirmation: "leave" | "takeover"
   const [offline, setOffline] = useState(typeof navigator !== "undefined" && navigator.onLine === false);
@@ -130,6 +132,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onHome, onTa
           setSent(msg.room);
           setConnecting(false);
         }
+        if (msg.type === "ENDED") setEnded(true); // the host ended the evening: say so, instead of looking for a host that left
         if (msg.type === "DECKS") { decksRef.current = { ...decksRef.current, ...msg.decks }; bump((n) => n + 1); }
       });
       ch.send({ type: "ACTION", action: { type: "JOIN", id: myId, name: nameRef.current, traits, reclaim } });
@@ -208,6 +211,18 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onHome, onTa
     };
   }, []);
 
+
+  if (ended) {
+    return (
+      <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
+        <WarmBackground />
+        <Logo />
+        <div style={{ color: COLORS.text, fontFamily: DISPLAY, fontWeight: 700, fontSize: "3.4rem", lineHeight: 1 }}>הערב הסתיים</div>
+        <p className="text-base font-bold" style={{ color: COLORS.text }}>תודה ששיחקתם. קוד הערב {roomCode} נסגר.</p>
+        <Btn variant="primary" onClick={onExit}>{TO_HOME}</Btn>
+      </div>
+    );
+  }
 
   if (!room) {
     return (
@@ -305,7 +320,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onHome, onTa
         onClick={() => setAsk("leave")}
         aria-label={TO_HOME}
         className="z-[70] rounded-xl px-2.5 text-sm font-extrabold"
-        style={{ position: barInPage ? "absolute" : "fixed", left: 14, top: "calc(env(safe-area-inset-top, 0px) + 10px)", minHeight: 44, border: `2px solid ${COLORS.text}`, background: COLORS.bg, color: COLORS.text }}
+        style={{ position: barInPage ? "absolute" : "fixed", left: 14, top: `calc(env(safe-area-inset-top, 0px) + ${offline || silentFor >= 12 ? (hostGone ? 70 : 40) : 10}px)`, minHeight: 44, border: `2px solid ${COLORS.text}`, background: COLORS.bg, color: COLORS.text }}
       >
         {TO_HOME}
       </button>

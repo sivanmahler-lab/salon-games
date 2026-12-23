@@ -106,7 +106,7 @@ const HostApp = React.forwardRef(function HostApp({ onHome: goHome, onEnd, onAlo
     notifyRoomEvening(roomRef.current.evening, endRef.current || Date.now());
     rawDispatch({ type: "EVENING_SENT" });
   };
-  useImperativeHandle(ref, () => ({ end: sendSummary }));
+  useImperativeHandle(ref, () => ({ end: () => { channelRef.current?.send({ type: "ENDED" }); sendSummary(); } }));
   useEffect(() => {
     if (room.screen !== "podium") return undefined;
     endRef.current = Date.now();
