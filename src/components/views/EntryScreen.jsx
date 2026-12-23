@@ -15,7 +15,7 @@ const h2 = { margin: 0, fontFamily: DISPLAY, fontWeight: 700, lineHeight: 1 };
 const raw = (html) => ({ dangerouslySetInnerHTML: { __html: html } });
 const openLook = () => window.dispatchEvent(new Event("salon-settings"));
 
-export default function EntryScreen({ onParty, onJoin, onBackIn, onEnd, open, prefillCode, prefillName = "", light }) {
+export default function EntryScreen({ onParty, onCalm, onJoin, onBackIn, onEnd, open, prefillCode, prefillName = "", light }) {
   const [sub, setSub] = useState(prefillCode ? "join" : "home"); // home | join
   const [code, setCode] = useState(prefillCode || "");
   const [name, setName] = useState(prefillName); // the name this phone used last time in this evening (same seat back)
@@ -34,7 +34,7 @@ export default function EntryScreen({ onParty, onJoin, onBackIn, onEnd, open, pr
   const floors = [
     { id: "party", title: "סלון חברה", note: open ? "ערב פתוח" : "7 משחקים", ids: PARTY_ROOMS, bg: MUSTARD, fg: INK, onClick: onParty },
     { id: "cards", title: "סלון קלפים", note: "2 משחקים", ids: CARD_ROOMS, bg: CLAY, fg: CREAM, href: CARDS_URL },
-    { id: "calm", title: "סלון רגוע", note: "בקרוב", bg: SAGE, fg: INK },
+    { id: "calm", title: "סלון רגוע", note: "משחק אחד", game: "משלימים פתגם", bg: SAGE, fg: INK, onClick: onCalm },
   ];
   const shared = { light, floors, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true) };
 
@@ -51,7 +51,18 @@ export default function EntryScreen({ onParty, onJoin, onBackIn, onEnd, open, pr
 // A floor is one big button (or a link, or only a picture when there is nothing on it yet).
 function Floor({ f, children, ...rest }) {
   const Tag = f.href ? "a" : f.onClick ? "button" : "div";
-  return <Tag data-floor={f.id} aria-label={f.onClick || f.href ? `${f.title}, ${f.note}` : undefined} {...(f.href ? { href: f.href } : f.onClick ? { onClick: f.onClick } : {})} {...rest}>{children}</Tag>;
+  return <Tag data-floor={f.id} aria-label={f.onClick || f.href ? `${f.title}, ${f.game || f.note}` : undefined} {...(f.href ? { href: f.href } : f.onClick ? { onClick: f.onClick } : {})} {...rest}>{children}</Tag>;
+}
+
+// The calm floor has one game for now: its name is a big button beside the cat, and a press anywhere on the floor opens it.
+function CalmRoom({ game, w, h, art, font, margin = 0 }) {
+  const pad = h * 0.13;
+  return (
+    <span style={{ width: w, height: h, margin, flex: "none", display: "flex", background: SAGE }}>
+      <span style={{ flex: 1, minWidth: 0, margin: `${pad}px ${pad}px ${pad}px 0`, display: "flex", alignItems: "center", justifyContent: "center", background: CLAY_DARK, color: PAPER, border: `${Math.max(3, h * 0.02)}px solid ${INK}`, borderRadius: h * 0.1, fontFamily: "Heebo, sans-serif", fontWeight: 900, fontSize: font, lineHeight: 1, whiteSpace: "nowrap" }}>{game}</span>
+      <svg aria-hidden="true" width={art} height={h} viewBox={`0 0 ${art} ${h}`} style={{ flex: "none" }} {...raw(calmFloor(art, h))} />
+    </span>
+  );
 }
 
 function HomeWide({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
@@ -71,12 +82,14 @@ function HomeWide({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
         <div style={{ fontWeight: 700, fontSize: 36, lineHeight: 1.35, marginTop: 28 }}>כל קומה היא סלון.<br />כל חדר הוא משחק.</div>
       </div>
       {floors.map((f, k) => (
-        <Floor key={f.id} f={f} style={{ ...at(40, 70 + k * 296, 1340, 290), display: "flex", padding: 0, border: 0, background: INK, color: f.fg, textDecoration: "none", cursor: f.id === "calm" ? "default" : "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
+        <Floor key={f.id} f={f} style={{ ...at(40, 70 + k * 296, 1340, 290), display: "flex", padding: 0, border: 0, background: INK, color: f.fg, textDecoration: "none", cursor: "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
           <span style={{ width: 328, height: 278, margin: "6px 6px 6px 0", background: f.bg, display: "flex", flexDirection: "column", justifyContent: "center", gap: 8, paddingRight: 26, flex: "none" }}>
             <span role="heading" aria-level="2" style={{ ...h2, fontSize: 92, whiteSpace: "nowrap" }}>{f.title}</span>
             <span style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2 }}>{f.note}</span>
           </span>
-          <svg aria-hidden="true" width="1000" height="278" viewBox="0 0 1000 278" style={{ margin: 6, flex: "none" }} {...raw(f.ids ? floor(f.ids, WALLS[f.id], 1000, 278, { name: f.id === "cards" ? 62 : 42, fg: f.fg }) : calmFloor(1000, 278))} />
+          {f.ids
+            ? <svg aria-hidden="true" width="1000" height="278" viewBox="0 0 1000 278" style={{ margin: 6, flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 1000, 278, { name: f.id === "cards" ? 62 : 42, fg: f.fg }))} />
+            : <CalmRoom game={f.game} w={1000} h={278} art={420} margin={6} font={76} />}
         </Floor>
       ))}
       <div style={{ ...at(28, 972, 1364, 96), display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
@@ -113,7 +126,9 @@ function HomePhone({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
                 <span role="heading" aria-level="2" style={{ ...h2, fontSize: 44 }}>{f.title}</span>
                 <span style={{ fontWeight: 800, fontSize: 17 }}>{f.note}</span>
               </span>
-              <svg aria-hidden="true" width="342" height="120" viewBox="0 0 342 120" style={{ flex: "none" }} {...raw(f.ids ? floor(f.ids, WALLS[f.id], 342, 120, { fg: f.fg, gap: 4 }) : calmFloor(342, 120))} />
+              {f.ids
+                ? <svg aria-hidden="true" width="342" height="120" viewBox="0 0 342 120" style={{ flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 342, 120, { fg: f.fg, gap: 4 }))} />
+                : <CalmRoom game={f.game} w={342} h={120} art={124} font={29} />}
             </Floor>
           ))}
         </PhoneScene>
