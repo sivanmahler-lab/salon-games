@@ -59,7 +59,7 @@ function CalmRoom({ game, w, h, art, font, margin = 0 }) {
   const pad = h * 0.13;
   return (
     <span style={{ width: w, height: h, margin, flex: "none", display: "flex", background: SAGE }}>
-      <span style={{ flex: 1, minWidth: 0, margin: `${pad}px ${pad}px ${pad}px 0`, display: "flex", alignItems: "center", justifyContent: "center", background: CLAY_DARK, color: PAPER, border: `${Math.max(3, h * 0.02)}px solid ${INK}`, borderRadius: h * 0.1, fontFamily: "Heebo, sans-serif", fontWeight: 900, fontSize: font, lineHeight: 1, whiteSpace: "nowrap" }}>{game}</span>
+      <span style={{ flex: 1, minWidth: 0, margin: `${pad}px ${pad}px ${pad}px 0`, display: "flex", alignItems: "center", justifyContent: "center", background: CLAY_DARK, color: PAPER, border: `${Math.max(3, h * 0.02)}px solid ${INK}`, borderRadius: h * 0.1, fontFamily: DISPLAY, fontWeight: 700, fontSize: font, lineHeight: 1, whiteSpace: "nowrap" }}>{game}</span>
       <svg aria-hidden="true" width={art} height={h} viewBox={`0 0 ${art} ${h}`} style={{ flex: "none" }} {...raw(calmFloor(art, h))} />
     </span>
   );
@@ -89,7 +89,7 @@ function HomeWide({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
           </span>
           {f.ids
             ? <svg aria-hidden="true" width="1000" height="278" viewBox="0 0 1000 278" style={{ margin: 6, flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 1000, 278, { name: f.id === "cards" ? 62 : 42, fg: f.fg }))} />
-            : <CalmRoom game={f.game} w={1000} h={278} art={420} margin={6} font={76} />}
+            : <CalmRoom game={f.game} w={1000} h={278} art={420} margin={6} font={100} />}
         </Floor>
       ))}
       <div style={{ ...at(28, 972, 1364, 96), display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
@@ -128,7 +128,7 @@ function HomePhone({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
               </span>
               {f.ids
                 ? <svg aria-hidden="true" width="342" height="120" viewBox="0 0 342 120" style={{ flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 342, 120, { fg: f.fg, gap: 4 }))} />
-                : <CalmRoom game={f.game} w={342} h={120} art={124} font={29} />}
+                : <CalmRoom game={f.game} w={342} h={120} art={124} font={37} />}
             </Floor>
           ))}
         </PhoneScene>
