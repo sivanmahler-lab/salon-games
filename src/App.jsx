@@ -41,6 +41,7 @@ export default function App() {
   const [solo, setSolo] = useState(null); // which one-phone or practice game
   const [floorGame, setFloorGame] = useState(null); // the room that is open on the party floor
   const [askEnd, setAskEnd] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [prefs, setPrefs] = useState(() => { const p = loadPrefs(); applyLook(p.light); setSoundOn(p.sound); return p; });
   const changePref = (k, on) => {
     savePref(k, on);
@@ -83,16 +84,17 @@ export default function App() {
   const evening = useRef(null); // lets the home page end the evening with everything that belongs to it (the summary)
   const endEvening = () => {
     setAskEnd(false);
-    if (host) evening.current?.end();
-    else sendLateSummary(saved);
-    clearHost();
-    setHost(null);
-    setSaved(null);
+    const close = () => { clearHost(); setHost(null); setSaved(null); setEnding(false); };
+    if (host) { // a moment for the goodbye to reach the phones
+      setEnding(true);
+      evening.current?.end();
+      setTimeout(close, 400);
+    } else { sendLateSummary(saved); close(); }
     toHome();
   };
   const leavePlayer = () => { setPrefillCode(""); forgetTabSeat(); setJoinInfo(null); toHome(); };
   const seat = mode === "entry" ? restingSeat() : null;
-  const hosting = !!(host || saved);
+  const hosting = !ending && !!(host || saved);
   const open = seat ? { host: false } : hosting ? { host: true } : null; // a player's seat first: it belongs to this very tab
 
   return (

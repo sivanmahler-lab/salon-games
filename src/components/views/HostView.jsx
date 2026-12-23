@@ -106,7 +106,7 @@ const HostApp = React.forwardRef(function HostApp({ onHome: goHome, onEnd, onAlo
     notifyRoomEvening(roomRef.current.evening, endRef.current || Date.now());
     rawDispatch({ type: "EVENING_SENT" });
   };
-  useImperativeHandle(ref, () => ({ end: sendSummary }));
+  useImperativeHandle(ref, () => ({ end: () => { channelRef.current?.send({ type: "ENDED" }); sendSummary(); } }));
   useEffect(() => {
     if (room.screen !== "podium") return undefined;
     endRef.current = Date.now();
@@ -161,7 +161,7 @@ const HostApp = React.forwardRef(function HostApp({ onHome: goHome, onEnd, onAlo
 
   const [backToHub, askLobby] = useToLobby(room, () => localDispatch({ type: "BACK_TO_HUB" }));
   // "לדף הבית" does not close anything. A clock that is running is paused, so nobody loses time.
-  const onHome = () => { if (runningGame(room)) localDispatch({ type: "SET_PAUSED", value: true }); exitFullscreen(); goHome(); };
+  const onHome = () => { if (runningGame(room) || (room.screen === "boggle" && room.boggle?.mix)) localDispatch({ type: "SET_PAUSED", value: true }); exitFullscreen(); goHome(); };
   useScrollTop(`${away}|${room.screen}`);
 
   // Keep the evening on this device, so a refresh or a closed tab brings it back from the same place.

@@ -211,7 +211,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
       <Title>קוביות</Title>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
         {B.phase === "ready" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_BEGIN" })}>התחלה</Btn>}
-        {B.phase === "play" && (<><div className="text-3xl font-black" style={{ color: gameColor("boggle") }}>{fmt(B.timeLeft)}</div><Btn full variant="ghost" onClick={() => dispatch({ type: "BOG_END" })}>סיום מוקדם</Btn></>)}
+        {B.phase === "play" && (<><div className="text-3xl font-black" style={{ color: gameColor("boggle") }}>{fmt(B.timeLeft)}</div>{room.paused ? <Btn full variant="gold" onClick={() => dispatch({ type: "SET_PAUSED", value: false })}>המשך</Btn> : <Btn full variant="ghost" onClick={() => dispatch({ type: "BOG_END" })}>סיום מוקדם</Btn>}</>)}
         {B.phase === "review" && (<><p className="text-sm" style={{ color: COLORS.muted }}>בחרו שחקן כדי להציג את המילים שלו במסך הראשי. מילים לא תקינות מוחקים שם.</p><div className="flex flex-wrap justify-center gap-2">{room.players.map((p) => <Btn key={p.id} variant={B.show === p.id ? "gold" : "ghost"} onClick={() => dispatch({ type: "BOG_SHOW", id: p.id })}>{p.name}</Btn>)}</div><Btn full variant="primary" onClick={() => dispatch({ type: "BOG_FINISH" })}>סיום וחישוב ניקוד</Btn></>)}
         {B.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_NEXT" })}>סבב חדש</Btn>}
       </div>
