@@ -1,17 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PROVERBS } from "../../data/proverbs";
-import { INK, CREAM, PAPER, MUSTARD, SAGE, SAGE_LIGHT, CLAY_DARK } from "../../art/people";
+import { INK, CREAM, PAPER, MUSTARD, SAGE, SAGE_LIGHT, CLAY, CLAY_DARK } from "../../art/people";
 import { Stage, Person, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
+import { colors, frieze, fit, fitText } from "../warm/Table";
 import { useScrollTop } from "../../utils/extras";
 import { TO_HOME } from "../../utils/nav";
 
 /* "משלימים פתגם", the first game of סלון רגוע (for older adults). One shared screen: no code, no names, no clock and no
-   score. Half a saying and three endings; whatever is pressed, the whole saying is shown with a sentence about it. */
+   score. Half a saying and three endings; whatever is pressed, the whole saying is shown with a sentence about it.
+   The room is the one of every other game (a band with the name, one line that says what happens now, people on the
+   sofa, a table with a cloth), painted in the sage of this salon. */
 
-const DARK_SAGE = "#263B2E"; // the sage of this salon, in the evening
-const look = (light) => (light
-  ? { wall: SAGE, ink: INK, card: PAPER, cardInk: INK, mark: CLAY_DARK, opt: PAPER, line: INK, go: CLAY_DARK, goInk: PAPER, focus: CLAY_DARK, arch: SAGE_LIGHT }
-  : { wall: DARK_SAGE, ink: CREAM, card: "#17251C", cardInk: PAPER, mark: "#F3CC84", opt: SAGE_LIGHT, line: CREAM, go: MUSTARD, goInk: INK, focus: PAPER, arch: "#3A5544" });
+const raw = (html) => ({ dangerouslySetInnerHTML: { __html: html } });
+// The wood and the cloth are the same as in every game; the band and the wall are sage.
+const look = (light) => ({ ...colors(), ...(light ? { band: SAGE_LIGHT, wall: "#EEF2E4", waves: 0.35, mark: CLAY_DARK, onCloth: INK, ring: CLAY_DARK } : { band: SAGE, wall: "#D5E0C8", waves: 0.65, mark: CLAY_DARK, onCloth: CREAM, ring: MUSTARD }) });
 
 const ASK = "איך ממשיך הפתגם? בחרו אחת משלוש האפשרויות.";
 const READ = "קראו יחד, ולחצו על ״עוד אחד״ לפתגם הבא.";
@@ -72,108 +74,133 @@ export default function ProverbGame({ light, onHome }) {
   const shared = { c, p, options, picked, right, say, count: together(count), choose, next, onHome };
   return (
     <div ref={box} onKeyDown={arrows} className="salon-calm">
-      <style>{`.salon-calm .salon-warm :focus-visible { outline: 7px solid ${c.focus} !important; outline-offset: 5px !important; }`}</style>
+      <style>{`.salon-calm .salon-warm :focus-visible { outline: 8px solid ${c.ring} !important; outline-offset: 4px !important; } .salon-calm .salon-warm header :focus-visible { outline-color: ${CLAY_DARK} !important; }`}</style>
       {w > h ? <Wide {...shared} /> : <Tall {...shared} />}
     </div>
   );
 }
 
 const Whole = ({ p, c }) => <>{p.start} <span style={{ color: c.mark }}>{p.end}</span></>;
-// The largest letters that keep a line of this many signs inside this width.
-const fit = (text, width, max) => Math.min(max, Math.floor(width / (text.length * 0.56)));
 
-// The hostess of this salon. She smiles at every answer, and lifts her arms when it is the one in the saying.
-const SMILE = "M-16-173Q0-168 16-173Q13-151 0-151Q-13-151-16-173z";
-const Hostess = ({ picked, right, ...where }) => (
-  <g transform={`translate(${where.x || 0} ${where.y || 0}) scale(${where.s || 1})`}>
-    <Person look={5} pose={right ? "yes" : ""} />
-    {picked !== null && !right && <><path d={SMILE} fill="#7C2A22" /><path d="M-13-171Q0-167 13-171L11-165Q0-162-11-165z" fill={PAPER} /></>}
-  </g>
-);
+/* The people on the sofa smile at every answer, and lift their arms when it is the one in the saying. */
+const SMILE = `<path d="M-16-173Q0-168 16-173Q13-151 0-151Q-13-151-16-173z" fill="#7C2A22"/><path d="M-13-171Q0-167 13-171L11-165Q0-162-11-165z" fill="${PAPER}"/>`;
+function Guest({ who, x, y, s, picked, right, k, still }) {
+  return (
+    <g className={right && !still ? "salon-jump" : undefined} style={right && !still ? { animationDelay: `${k * 0.09}s` } : undefined}>
+      <Person look={who} x={x} y={y} s={s} pose={right ? "yes" : ""} />
+      {picked !== null && !right && <g transform={`translate(${x} ${y}) scale(${s})`} {...raw(SMILE)} />}
+    </g>
+  );
+}
+const GUESTS = [5, 4, 8, 10];
+
+const TOP = 560; // where the table starts
+const SOFA = `<rect x="70" y="${TOP - 90}" width="1780" height="150" rx="26" fill="${CLAY_DARK}"/>${[34, 1826].map((a) => `<path d="M${a} ${TOP + 40}V${TOP - 40}A30 30 0 0 1 ${a + 60} ${TOP - 40}V${TOP + 40}z" fill="${CLAY}"/><circle cx="${a + 30}" cy="${TOP - 40}" r="19" fill="${MUSTARD}"/><circle cx="${a + 30}" cy="${TOP - 40}" r="9" fill="${CLAY}"/>`).join("")}`;
+const WAVES = `<pattern id="calmwall" width="80" height="80" patternUnits="userSpaceOnUse"><g fill="none" stroke="${SAGE}" stroke-width="5"><path d="M0 40A40 40 0 0 1 80 40M16 40A24 24 0 0 1 64 40M-40 80A40 40 0 0 1 40 80M-24 80A24 24 0 0 1 24 80M40 80A40 40 0 0 1 120 80M56 80A24 24 0 0 1 104 80"/></g></pattern>`;
 
 /* A TV, a computer or a phone held sideways: one picture that always fits, without scrolling. */
 function Wide({ c, p, options, picked, right, say, count, choose, next, onHome }) {
-  const small = Math.min(...options.map((o) => fit(o, 1130, 86)));
-  const whole = `${p.start} ${p.end}`;
-  const big = { borderRadius: 24, fontFamily: "Heebo, sans-serif", fontWeight: 800, cursor: "pointer" };
+  const ask = picked === null;
+  const text = ask ? `${p.start} …` : `${p.start} ${p.end}`;
+  const z = Math.min(...options.map((o) => optionSize(o, 520, 250, 100)));
+  const card = { border: `5px solid ${INK}`, borderRadius: 18, color: INK, fontFamily: "Heebo, sans-serif", fontWeight: 800, cursor: "pointer", textAlign: "center" };
+  const paper = { borderRadius: 18, background: PAPER, color: INK, boxShadow: "0 8px 0 rgba(27,16,10,.35)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" };
   return (
-    <Stage sides={() => c.wall}>
-      <button onClick={onHome} style={{ ...big, ...at(1500, 32, 370, 104), background: "transparent", color: c.ink, border: `5px solid ${c.line}`, fontSize: 46 }}>{TO_HOME}</button>
-      <h1 style={{ ...at(560, 32, 800, 104), margin: 0, textAlign: "center", fontFamily: DISPLAY, fontWeight: 700, fontSize: 96, lineHeight: "104px", color: c.ink }}>משלימים פתגם</h1>
-      <div role="status" style={{ ...at(50, 32, 560, 104), color: c.ink, fontSize: 42, lineHeight: "104px", textAlign: "left" }}>{count}</div>
-
-      <svg aria-hidden="true" width="480" height="540" viewBox="0 0 480 540" style={{ position: "absolute", left: 50, top: 540 }}>
-        <path d="M20 500V240A220 220 0 0 1 460 240V500z" fill={c.arch} />
-        <Hostess picked={picked} right={right} x={240} y={455} s={1.3} />
-        <rect x="0" y="440" width="480" height="100" fill={INK} />
-        <path d="M352 384h62v34a22 22 0 0 1-22 22h-18a22 22 0 0 1-22-22zM414 394h12a12 12 0 0 1 0 26h-12" fill={CLAY_DARK} stroke={INK} strokeWidth="4" />
-        <rect x="0" y="440" width="480" height="10" fill={MUSTARD} />
+    <Stage sides={(wide) => (wide ? `linear-gradient(${c.band} 12%, ${INK} 12%, ${INK} 12.8%, ${c.wall} 12.8%)` : `linear-gradient(${c.band} 50%, ${c.wood} 50%)`)}>
+      <svg aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" style={{ position: "absolute", inset: 0 }}>
+        <defs {...raw(WAVES)} />
+        <rect width="1920" height="1080" fill={c.wall} /><rect y="136" width="1920" height="944" fill="url(#calmwall)" opacity={c.waves} />
+        <rect width="1920" height="136" fill={c.band} /><rect y="130" width="1920" height="8" fill={INK} />
+        <g {...raw(SOFA)} />
+        {GUESTS.map((who, k) => <Guest key={who} who={who} k={k} x={[1785, 1625, 295, 135][k]} y={TOP + 54} s={1} picked={picked} right={right} />)}
+        <g {...raw(`<rect x="20" y="${TOP}" width="1880" height="${1064 - TOP}" rx="18" fill="${c.wood}"/><rect x="38" y="${TOP + 10}" width="1844" height="${1036 - TOP}" rx="8" fill="${c.cloth}"/><g transform="translate(78 ${TOP + 14})">${FRIEZE}</g><g transform="translate(78 1042) scale(1 -1)">${FRIEZE}</g>`)} />
       </svg>
 
-      {picked === null ? (
-        <div key={p.start} className="salon-in">
-          <div style={{ ...at(50, 166, 1820, 290), background: c.card, color: c.cardInk, border: `6px solid ${c.line}`, borderRadius: 28, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-            <h2 style={{ margin: 0, fontWeight: 900, fontSize: fit(`${p.start} …`, 1680, 150), lineHeight: 1.15, whiteSpace: "nowrap" }}>{p.start} <span style={{ color: c.mark }}>…</span></h2>
-          </div>
-          <p style={{ ...at(590, 466, 1280, 74), margin: 0, color: c.ink, fontSize: 48, fontWeight: 700, lineHeight: "74px", textAlign: "center" }}>{ASK}</p>
-          {options.map((o, k) => (
-            <button key={o} data-main={k === 0 ? "" : undefined} data-option="" onClick={() => choose(o)} style={{ ...big, ...at(590, 552 + k * 172, 1280, 144), background: c.opt, color: INK, border: `6px solid ${c.line}`, fontSize: small, lineHeight: 1.1, whiteSpace: "nowrap" }}>{o}</button>
-          ))}
+      <header style={{ ...at(50, 8, 1820, 118), display: "flex", justifyContent: "space-between", alignItems: "center", gap: 24, color: INK }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
+          <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: 120, lineHeight: 1, whiteSpace: "nowrap" }}>משלימים פתגם</h1>
+          <div role="status" style={{ fontWeight: 800, fontSize: 42, whiteSpace: "nowrap" }}>{count}</div>
         </div>
-      ) : (
-        <div key="whole" className="salon-in">
-          <div style={{ ...at(50, 166, 1820, 350), background: c.card, color: c.cardInk, border: `6px solid ${c.line}`, borderRadius: 28, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, textAlign: "center", padding: "0 50px" }} role="status">
-            <div data-say="" style={{ fontSize: 56, fontWeight: 700, lineHeight: 1.2 }}>{say}</div>
-            <h2 data-whole="" style={{ margin: 0, fontWeight: 900, fontSize: whole.length > 24 ? Math.min(104, fit(whole, 3000, 104)) : 124, lineHeight: 1.14, textWrap: "balance" }}><Whole p={p} c={c} /></h2>
+        <button onClick={onHome} style={{ font: "800 46px Heebo, sans-serif", lineHeight: "58px", whiteSpace: "nowrap", color: INK, background: "transparent", border: `4px solid ${INK}`, borderRadius: 12, padding: "14px 40px", cursor: "pointer" }}>{TO_HOME}</button>
+      </header>
+      <div data-say="" role="status" key={say || "ask"} className={ask ? "" : "salon-pop"} style={{ ...at(400, 150, 1120, 76), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 46, lineHeight: 1, whiteSpace: "nowrap", color: CREAM, background: ask ? INK : CLAY_DARK, borderRadius: 12, border: `5px solid ${INK}` }}>{ask ? ASK : say}</div>
+
+      <div data-card="" role="status" style={{ ...paper, ...at(400, 244, 1120, 300), padding: "0 30px" }}>
+        <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: fit(text, 1000, 230, 276), lineHeight: 1, textWrap: "balance" }}>{ask ? <>{p.start} <span style={{ color: c.mark }}>…</span></> : <Whole p={p} c={c} />}</h2>
+      </div>
+
+      {ask ? options.map((o, k) => (
+        <button key={o} data-main={k === 0 ? "" : undefined} data-option="" onClick={() => choose(o)} className="salon-in" style={{ ...card, ...at(1270 - k * 602, TOP + 58, 572, 380), background: PAPER, padding: "10px 20px", fontSize: z, lineHeight: 1.15, textWrap: "balance" }}>{o}</button>
+      )) : (
+        <div className="salon-in">
+          <div data-why-box="" style={{ ...paper, ...at(700, TOP + 58, 1142, 290), padding: "10px 40px" }}>
+            <p data-why="" style={{ margin: 0, fontWeight: 800, fontSize: fitText(p.why, 1050, 250, 66, 44), lineHeight: 1.2, textWrap: "balance" }}>{p.why}</p>
           </div>
-          <div style={{ ...at(590, 530, 1280, 230), display: "flex", alignItems: "center", justifyContent: "center", color: c.ink, textAlign: "center" }}>
-            <p data-why="" style={{ margin: 0, fontSize: 54, fontWeight: 700, lineHeight: 1.3, textWrap: "balance" }}>{p.why}</p>
-          </div>
-          <button data-main="" data-next="" onClick={next} style={{ ...big, ...at(590, 774, 1280, 184), background: c.go, color: c.goInk, border: `6px solid ${c.line}`, fontSize: 104, fontWeight: 900, lineHeight: 1 }}>עוד אחד</button>
-          <p style={{ ...at(590, 974, 1280, 74), margin: 0, color: c.ink, fontSize: 46, fontWeight: 700, lineHeight: "74px", textAlign: "center" }}>{READ}</p>
+          <button data-main="" data-next="" onClick={next} style={{ ...card, ...at(78, TOP + 58, 592, 290), background: MUSTARD, fontFamily: DISPLAY, fontWeight: 700, fontSize: 190, lineHeight: 1 }}>עוד אחד</button>
+          <p style={{ ...at(78, TOP + 368, 1764, 70), margin: 0, color: c.onCloth, fontSize: 48, fontWeight: 800, lineHeight: "70px", textAlign: "center" }}>{READ}</p>
         </div>
       )}
     </Stage>
   );
 }
+const FRIEZE = frieze(1764, 14);
+// Large letters on as many lines as fit, and never a word that is wider than its card.
+function optionSize(text, w, h, max) {
+  const longest = Math.max(...text.split(" ").map((x) => x.length));
+  return Math.min(fitText(text, w, h, max, 44), Math.floor(w / (0.62 * longest)));
+}
+
+const Edge = ({ flip }) => <svg aria-hidden="true" height="10" width="100%" style={{ display: "block", transform: flip ? "scaleY(-1)" : undefined }}><g {...raw(EDGE)} /></svg>;
+const EDGE = frieze(1400, 10);
 
 /* A phone or a tablet held upright. */
 function Tall({ c, p, options, picked, right, say, count, choose, next, onHome }) {
-  const big = { borderRadius: 18, fontWeight: 800, border: `3px solid ${c.line}`, width: "100%" };
-  const tall = useViewport().h >= 700; // on a short phone the words come before the picture
-  const card = { background: c.card, color: c.cardInk, border: `3px solid ${c.line}`, borderRadius: 20 };
+  const ask = picked === null;
+  const { w, h } = useViewport();
+  const roomy = h >= 740; // on a short phone the words come before the picture
+  const card = { border: `3px solid ${INK}`, borderRadius: 16, color: INK, fontWeight: 800, width: "100%" };
+  const text = ask ? `${p.start} …` : `${p.start} ${p.end}`;
+  const cw = Math.min(w, 672) - 64;
+  const max = Math.min(w * (roomy ? 0.21 : 0.17), 150);
+  const lines = text.length > 30 ? 3 : 2;
+  const z = Math.min(max, Math.max(fit(text, cw, max), cw / (0.365 * (text.length / lines + 3))));
   return (
-    <div className="salon-warm relative z-10 mx-auto flex min-h-[100dvh] max-w-2xl flex-col gap-2.5 px-4" style={{ color: c.ink, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 14px)" }}>
+    <div className="salon-warm relative z-10 mx-auto flex min-h-[100dvh] max-w-2xl flex-col" style={{ color: INK }}>
       <WarmBackground color={c.wall} />
-      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-2 px-4 pb-2" style={{ background: c.wall, paddingTop: "calc(env(safe-area-inset-top, 0px) + 10px)" }}>
-        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: "min(2.5rem, 8.4vw)", lineHeight: 1, whiteSpace: "nowrap" }}>משלימים פתגם</h1>
-        <button onClick={onHome} className="shrink-0 px-3 font-extrabold" style={{ border: `3px solid ${c.line}`, borderRadius: 14, minHeight: 52, fontSize: "min(1.2rem, 4.6vw)", color: c.ink, background: "transparent", whiteSpace: "nowrap" }}>{TO_HOME}</button>
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4" style={{ background: c.band, borderBottom: `4px solid ${INK}`, paddingTop: "calc(env(safe-area-inset-top, 0px) + 7px)", paddingBottom: 7 }}>
+        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: "min(3rem, 12.5vw)", lineHeight: 1, whiteSpace: "nowrap" }}>משלימים פתגם</h1>
+        <button onClick={onHome} className="shrink-0 rounded-xl px-3.5 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 50, fontSize: "min(1.2rem, 4.8vw)", color: INK, background: "transparent", whiteSpace: "nowrap" }}>{TO_HOME}</button>
       </header>
-      {picked === null ? (
-        <div key={p.start} className="salon-in flex flex-1 flex-col gap-3">
-          <div className="flex flex-1 items-center justify-center px-3 py-3 text-center" style={{ ...card, minHeight: "7rem" }}>
-            <h2 style={{ margin: 0, fontWeight: 900, fontSize: p.start.length < 15 ? "min(3.7rem, 15vw)" : "min(2.9rem, 12vw)", lineHeight: 1.2, textWrap: "balance" }}>{p.start} <span style={{ color: c.mark }}>…</span></h2>
+      <div className="px-4 pt-3">
+        <div data-say="" role="status" key={say || "ask"} className={`${ask ? "" : "salon-pop"} flex items-center justify-center rounded-xl px-3 py-2 text-center font-extrabold`} style={{ background: ask ? INK : CLAY_DARK, color: CREAM, fontSize: "min(1.25rem, 5.2vw)", lineHeight: 1.25, textWrap: "balance" }}>{ask ? ASK : say}</div>
+      </div>
+      {roomy ? (
+        <svg aria-hidden="true" viewBox="0 0 390 112" width="100%" className="mt-3 shrink-0" style={{ display: "block", maxHeight: "24dvh" }}>
+          <g {...raw(`<rect x="24" y="62" width="342" height="60" rx="12" fill="${CLAY_DARK}"/>`)} />
+          {GUESTS.map((who, k) => <Guest key={who} who={who} k={k} x={330 - k * 90} y={134} s={0.46} still picked={picked} right={right} />)}
+        </svg>
+      ) : <div className="h-3 shrink-0" />}
+      <section className="flex flex-1 flex-col" style={{ background: c.cloth, borderTop: `6px solid ${INK}`, borderBottom: `6px solid ${INK}` }}>
+        <Edge />
+        <div className="flex flex-1 flex-col gap-2.5 px-4 py-2">
+          <div data-card="" role="status" className="flex flex-1 items-center justify-center rounded-2xl px-3 py-2 text-center" style={{ background: PAPER, minHeight: "6rem" }}>
+            <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: z, lineHeight: 1, textWrap: "balance" }}>{ask ? <>{p.start} <span style={{ color: c.mark }}>…</span></> : <Whole p={p} c={c} />}</h2>
           </div>
-          <p className="text-center font-bold" style={{ margin: 0, fontSize: "min(1.3rem, 5.4vw)", lineHeight: 1.3, textWrap: "balance" }}>{ASK}</p>
-          <div className="flex flex-col gap-3.5">
-            {options.map((o, k) => (
-              <button key={o} data-main={k === 0 ? "" : undefined} data-option="" onClick={() => choose(o)} className="px-3 py-2" style={{ ...big, background: c.opt, color: INK, minHeight: "clamp(4rem, 11dvh, 5.4rem)", fontSize: "min(1.85rem, 7.6vw)", lineHeight: 1.15 }}>{o}</button>
-            ))}
-          </div>
+          {ask ? options.map((o, k) => (
+            <button key={o} data-main={k === 0 ? "" : undefined} data-option="" onClick={() => choose(o)} className="salon-in px-3 py-1.5" style={{ ...card, background: PAPER, minHeight: "clamp(3.8rem, 10.5dvh, 5.4rem)", fontSize: "min(1.9rem, 7.8vw)", lineHeight: 1.12 }}>{o}</button>
+          )) : (
+            <>
+              <p data-why="" className="salon-in rounded-2xl px-4 py-3 text-center" style={{ margin: 0, background: PAPER, fontWeight: 800, fontSize: "min(1.45rem, 6vw)", lineHeight: 1.3, textWrap: "balance" }}>{p.why}</p>
+              <button data-main="" data-next="" onClick={next} className="salon-in" style={{ ...card, background: MUSTARD, minHeight: "clamp(5rem, 13dvh, 6.5rem)", fontFamily: DISPLAY, fontWeight: 700, fontSize: "min(4rem, 17vw)", lineHeight: 1 }}>עוד אחד</button>
+            </>
+          )}
         </div>
-      ) : (
-        <div key="whole" className="salon-in flex flex-1 flex-col gap-3">
-          <div role="status" className="flex flex-1 flex-col items-center justify-center gap-2 px-3 py-4 text-center" style={card}>
-            {tall && <svg aria-hidden="true" viewBox="-110 -290 220 185" height="132" style={{ flex: "none" }}><Hostess picked={picked} right={right} /></svg>}
-            <div data-say="" className="font-bold" style={{ fontSize: "min(1.45rem, 6vw)", lineHeight: 1.2 }}>{say}</div>
-            <h2 data-whole="" style={{ margin: 0, fontWeight: 900, fontSize: p.start.length + p.end.length < 26 ? "min(3.1rem, 12.5vw)" : "min(2.4rem, 10vw)", lineHeight: 1.2, textWrap: "balance" }}><Whole p={p} c={c} /></h2>
-          </div>
-          <p data-why="" className="text-center font-bold" style={{ margin: 0, fontSize: "min(1.4rem, 5.8vw)", lineHeight: 1.35, textWrap: "balance" }}>{p.why}</p>
-          <button data-main="" data-next="" onClick={next} style={{ ...big, background: c.go, color: c.goInk, minHeight: "clamp(5rem, 13dvh, 6.5rem)", fontSize: "min(2.7rem, 11vw)", fontWeight: 900 }}>עוד אחד</button>
-          <p className="text-center font-bold" style={{ margin: 0, fontSize: "min(1.15rem, 4.9vw)", lineHeight: 1.3, textWrap: "balance" }}>{READ}</p>
-        </div>
-      )}
-      <div role="status" className="text-center font-extrabold" style={{ fontSize: "min(1.2rem, 5vw)", lineHeight: 1.3 }}>{count}</div>
+        <Edge flip />
+      </section>
+      <div className="px-4 pt-2 text-center font-extrabold" style={{ fontSize: "min(1.15rem, 4.8vw)", lineHeight: 1.3, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 10px)", textWrap: "balance" }}>
+        {!ask && <p style={{ margin: 0 }}>{READ}</p>}
+        <div role="status">{count}</div>
+      </div>
     </div>
   );
 }
