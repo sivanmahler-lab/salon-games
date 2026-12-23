@@ -4,6 +4,6 @@ export const NavContext = createContext({});
 export const useNav = () => useContext(NavContext);
 export const TO_LOBBY = "ללובי החברה";
 export const TO_HOME = "לדף הבית";
-export const CARDS_URL = "https://sivanmahler-lab.github.io/card-games/";
+export const CARDS_URL = "cards/";
 // The code of a party evening is 5 digits; the code of a card table is 6 letters and digits.
 export const isCardCode = (code) => /^[A-Z0-9]{6}$/.test(String(code || "").trim().toUpperCase());
