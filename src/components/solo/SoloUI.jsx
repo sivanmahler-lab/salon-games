@@ -13,7 +13,6 @@ export function SoloScreen({ title, onBack, right, children, center, scores }) {
     <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col px-5 pb-10 pt-6 md:max-w-xl">
       <TopBar
         title={title}
-        onBack={onBack}
         game={TITLE_GAME[title]}
         right={scores && scores.length > 0 ? (
           <span className="flex items-center gap-2">

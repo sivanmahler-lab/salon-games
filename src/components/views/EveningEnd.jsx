@@ -62,7 +62,7 @@ export default function EveningEnd({ roomCode }) {
             <div className="text-lg font-black" style={{ color: COLORS.text }}>מארחים ערב משלכם</div>
             <ol className="list-decimal space-y-1.5 pr-5 text-sm" style={{ color: COLORS.text }}>
               <li>פותחים את האתר בדפדפן של הטלוויזיה, או במחשב שמשקף לטלוויזיה.</li>
-              <li>על המסך מופיעים ברקוד וקוד חדר.</li>
+              <li>על המסך מופיעים ברקוד וקוד הערב.</li>
               <li>האורחים סורקים מהטלפון ומצטרפים, ומתחילים לשחק. בלי התקנות ובלי הרשמה.</li>
             </ol>
             <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-2xl px-4 py-3 text-sm font-black" style={{ background: "#25D366", color: "#0b1f12" }}>

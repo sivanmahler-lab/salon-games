@@ -1,16 +1,16 @@
-import React, { useState, useEffect, useRef, useReducer } from "react";
-import { Sparkles } from "lucide-react";
-import { COLORS, GAME_DEFS } from "../../constants/theme";
+import React, { useState, useEffect, useRef, useReducer, useImperativeHandle } from "react";
+import { GAME_DEFS } from "../../constants/theme";
 import { CUBES_MS } from "../../game/newGames";
 import { packRoom, decksOf, stateKey, runningGame } from "../../utils/roomWire";
 import { createRoomChannel, listenHere, generateRoomCode, normalizeRoomCode, roomReducer, createInitialRoom } from "../../utils/roomSync";
-import { Btn, Logo, HostBarContext } from "../common/UIComponents";
+import { HostBarContext } from "../common/UIComponents";
 import PlayersPanel from "../common/PlayersPanel";
 import { notifyGameStart, notifyRoomEvening, SUMMARY_WAIT } from "../../utils/notify";
 import { gameBegan, eveningPending, markEveningSent } from "../../game/evening";
 import { LEXICON, loadLexicon } from "../../data/lexiconStore";
 import Lobby from "./Lobby";
-import { WarmBackground } from "../warm/Art";
+import { useToLobby } from "../common/AskSheet";
+import { NavContext } from "../../utils/nav";
 import { HostWhoAmI, HostAlias, HostLexicon, HostShrink, HostImposter, HostBoggle, HostFive, HostPodium } from "./HostGames";
 import ScoreButton from "../common/ScoreButton";
 import { exitFullscreen } from "../common/FullscreenButton";
@@ -18,45 +18,8 @@ import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { trackStart } from "../../utils/stats";
 import { saveNight, cheer, saveHost, useScrollTop } from "../../utils/extras";
 
-const SETUP = {
-  tv: {
-    title: "מציגים בדפדפן של הטלוויזיה",
-    steps: [
-      "ודאו שהאתר פתוח בדפדפן של הטלוויזיה החכמה, בגודל מלא.",
-      "בהמשך יופיע על המסך ברקוד (QR) וקוד חדר. כל מי שרוצה לשחק סורק אותו מהטלפון שלו.",
-      "בטלוויזיה אפשר ללחוץ על הכפתורים עם השלט, כמו עכבר. נוח יותר: מצטרפים מהטלפון ולוחצים שם על \"שלט מנחה\".",
-    ],
-  },
-  mirror: {
-    title: "משקפים את המסך לטלוויזיה",
-    steps: [
-      "פתחו את האתר במחשב או בטלפון, ושקפו אותו לטלוויזיה בדרך שיש לכם: \u200FChromecast\u200F, \u200FAirPlay\u200F, \u200FMiracast\u200F או כבל \u200FHDMI\u200F.",
-      "ודאו שהמסך נראה בטלוויזיה. הכי יפה כשהטלפון מוטה לרוחב.",
-      "בהמשך יופיע ברקוד (QR) וקוד חדר. כל מי שרוצה לשחק סורק אותו מהטלפון שלו.",
-      "את כפתורי המנחה לוחצים במכשיר שמשקף.",
-    ],
-  },
-};
-
-// A short step before the code appears: the host decides how the main screen is shown.
-function HostSetup({ kind, onContinue, onBack }) {
-  const info = SETUP[kind] || SETUP.tv;
-  return (
-    <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center gap-5 px-6 py-6 landscape:max-w-2xl">
-      <WarmBackground />
-      <div className="flex justify-center"><Logo /></div>
-      <div className="text-center text-xl font-black" style={{ color: COLORS.text }}>{info.title}</div>
-      <ol className="list-decimal space-y-2 pr-5 text-sm leading-relaxed" style={{ color: COLORS.muted }}>
-        {info.steps.map((t) => <li key={t}>{t}</li>)}
-      </ol>
-      <Btn full variant="primary" onClick={onContinue}><Sparkles size={18} /> הכול מוכן, הציגו את הקוד</Btn>
-      <button onClick={onBack} className="text-center text-xs font-bold" style={{ color: COLORS.muted }}>חזרה</button>
-    </div>
-  );
-}
-
-export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null, light = false }) {
-  const [setupDone, setSetupDone] = useState(!!resume || kind === "tv"); // a phone taking over, and the TV browser (its tips are in the lobby), skip the setup steps
+/* `away`: the home page is on the screen, and the evening goes on behind it: the phones stay connected and more can join. */
+const HostApp = React.forwardRef(function HostApp({ onHome: goHome, onEnd, onAlone, away = false, kind = "tv", setKind, resume = null, pick = null, light = false }, ref) {
   const [roomCode] = useState(() => resume?.roomCode || generateRoomCode());
   const [room, rawDispatch] = useReducer(roomReducer, null, () => (resume?.room ? { ...resume.room, paused: false } : createInitialRoom()));
   const channelRef = useRef(null);
@@ -143,7 +106,7 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null, 
     notifyRoomEvening(roomRef.current.evening, endRef.current || Date.now());
     rawDispatch({ type: "EVENING_SENT" });
   };
-  const onExit = () => { sendSummary(); exitRoom(); };
+  useImperativeHandle(ref, () => ({ end: sendSummary }));
   useEffect(() => {
     if (room.screen !== "podium") return undefined;
     endRef.current = Date.now();
@@ -193,16 +156,18 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null, 
     return () => clearTimeout(t);
   }, [mixing]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Closing the room goes back to the entry screen, which has no such button: leave full screen with it.
+  // Ending the evening goes back to the home page, which has no such button: leave full screen with it.
   useEffect(() => exitFullscreen, []);
 
-  const backToHub = () => localDispatch({ type: "BACK_TO_HUB" });
-  useScrollTop(`${setupDone}|${room.screen}`);
+  const [backToHub, askLobby] = useToLobby(room, () => localDispatch({ type: "BACK_TO_HUB" }));
+  // "לדף הבית" does not close anything. A clock that is running is paused, so nobody loses time.
+  const onHome = () => { if (runningGame(room)) localDispatch({ type: "SET_PAUSED", value: true }); exitFullscreen(); goHome(); };
+  useScrollTop(`${away}|${room.screen}`);
 
   // Keep the evening on this device, so a refresh or a closed tab brings it back from the same place.
   useEffect(() => {
-    if (setupDone && room.players.length > 0) saveHost(roomCode, room, kind);
-  }, [room, setupDone]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (room.players.length > 0) saveHost(roomCode, room, kind);
+  }, [room, kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the host screen (the TV or the computer) from going dark while the evening is on.
   useEffect(() => {
@@ -222,13 +187,14 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null, 
     if (room.screen === "podium") { saveNight(roomCode, room.players); cheer(); }
   }, [room.screen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!setupDone) return <HostSetup kind={kind} onContinue={() => setSetupDone(true)} onBack={onExit} />;
+  if (away) return null;
 
   const joinUrl = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomCode)}`;
   const turnKey = room.screen === "whoami" || room.screen === "alias" ? room.screen : null;
 
   return (
     <HostBarContext.Provider value={true}>
+    <NavContext.Provider value={{ toHome: onHome }}>
       {/* The host screen is usually a TV, seen from across the room: all sizes follow the screen height. Some TV browsers
           report a small screen (960x540) for a big TV, so there the sizes keep the same proportion instead of stopping at 16px. */}
       <style>{`html { font-size: clamp(16px, 2.3vh, 44px) !important; }
@@ -236,11 +202,11 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null, 
       {/* in the lobby the list of players itself shows who came and who left, and nothing covers it */}
       {!["lobby", "hub"].includes(room.screen) && <JoinLeaveToasts players={room.players} />}
       {["lobby", "hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five", "podium"].includes(room.screen) && (
-        <PlayersPanel room={room} dispatch={localDispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={["lobby", "hub"].includes(room.screen) ? null : backToHub} onExit={onExit} hideButton />
+        <PlayersPanel room={room} dispatch={localDispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={["lobby", "hub"].includes(room.screen) ? null : backToHub} onExit={onEnd} hideButton />
       )}
       {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen) && <ScoreButton hideButton title="לוח התוצאות" rows={room.players.map((p) => ({ name: p.name, score: p.score || 0 }))} />}
       <div key={room.screen === "lobby" ? "hub" : room.screen} className="salon-in">
-      {["lobby", "hub"].includes(room.screen) && <Lobby room={room} dispatch={localDispatch} roomCode={roomCode} joinUrl={joinUrl} onExit={onExit} kind={kind} light={light} />}
+      {["lobby", "hub"].includes(room.screen) && <Lobby room={room} dispatch={localDispatch} roomCode={roomCode} joinUrl={joinUrl} onHome={onHome} onEnd={onEnd} onAlone={onAlone} kind={kind} setKind={setKind} firstPick={pick} light={light} />}
       {room.screen === "whoami" && <HostWhoAmI room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "imposter" && <HostImposter room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "boggle" && <HostBoggle room={room} dispatch={localDispatch} onBack={backToHub} />}
@@ -248,8 +214,11 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null, 
       {room.screen === "lexicon" && <HostLexicon room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "shrink" && <HostShrink room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "alias" && <HostAlias room={room} dispatch={localDispatch} onBack={backToHub} />}
-      {room.screen === "podium" && <HostPodium room={room} dispatch={localDispatch} onExit={onExit} />}
+      {room.screen === "podium" && <HostPodium room={room} dispatch={localDispatch} onEnd={onEnd} />}
       </div>
+      {askLobby}
+    </NavContext.Provider>
     </HostBarContext.Provider>
   );
-}
+});
+export default HostApp;

@@ -97,11 +97,11 @@ export default function WhoRoom({ modeSection }) {
         <Section title="השם שלכם">
           <TextInput value={name} onChange={setName} maxLength={16} ariaLabel="השם שלכם" />
         </Section>
-        <Section title="קוד חדר. כולם מקלידים את אותו קוד">
-          <TextInput value={code} onChange={(v) => setCode(v.trim())} maxLength={6} inputMode="numeric" ariaLabel="קוד חדר" />
+        <Section title="קוד הערב. כולם מקלידים את אותו קוד">
+          <TextInput value={code} onChange={(v) => setCode(v.trim())} maxLength={6} inputMode="numeric" ariaLabel="קוד הערב" />
           <div className="mt-2"><Btn full variant="ghost" onClick={() => setCode(newRoomCode())}>קוד חדש</Btn></div>
         </Section>
-        <div className="mt-8"><Btn full variant="primary" disabled={!R} onClick={enter}>כניסה לחדר</Btn></div>
+        <div className="mt-8"><Btn full variant="primary" disabled={!R} onClick={enter}>כניסה למשחק</Btn></div>
         {note && <p className="mt-3 text-xs" style={{ color: COLORS.muted }}>{note}</p>}
       </>
     );
@@ -119,7 +119,7 @@ export default function WhoRoom({ modeSection }) {
   return (
     <>
       <div className="flex items-baseline justify-between">
-        <Lead color={COLOR()}>חדר {code}</Lead>
+        <Lead color={COLOR()}>קוד הערב {code}</Lead>
         <span className="text-xs" style={{ color: COLORS.muted }}>{connected ? count(sorted.length, "player") : "מתחבר..."}</span>
       </div>
       {R && R.error && (
@@ -207,7 +207,7 @@ export default function WhoRoom({ modeSection }) {
         ) : (
           <Btn full variant="primary" onClick={newRound}>סיבוב חדש</Btn>
         )}
-        <Btn full variant="ghost" onClick={leave}>יציאה מהחדר</Btn>
+        <Btn full variant="ghost" onClick={leave}>יציאה מהמשחק</Btn>
       </div>
     </>
   );

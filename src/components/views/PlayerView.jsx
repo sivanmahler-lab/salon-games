@@ -18,6 +18,8 @@ import { shareScores, useScrollTop } from "../../utils/extras";
 import { turnAlert, myTurn } from "../../utils/turnAlert";
 import { tabSeat, deviceSeat, saveSeat, forgetSeat } from "../../utils/seat";
 import { GameChip } from "../common/GameLook";
+import AskSheet from "../common/AskSheet";
+import { TO_HOME } from "../../utils/nav";
 
 /* ============================================================================
    PLAYER — views
@@ -45,8 +47,8 @@ export function PlayerWaiting({ room, myName, label, myId, dispatch, roomCode })
           {me && dispatch && <button onClick={() => dispatch({ type: "SET_LOOK", id: myId })} className="shrink-0 rounded-xl px-4 text-base font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 46 }}>להחליף דמות</button>}
         </div>
         <p className="text-base font-extrabold leading-tight" style={{ color: CLAY_DARK }}>{label}</p>
-        <div className="text-sm font-bold leading-tight">{others.length ? "כבר בסלון" : "עוד אין אף אחד אחר בסלון"}, חדר <bdi>{roomCode}</bdi></div>
-        <ul className="grid grid-cols-5 gap-x-0.5 gap-y-1.5 pt-1" aria-label="המשתתפים בחדר">
+        <div className="text-sm font-bold leading-tight">{others.length ? "כבר בסלון" : "עוד אין אף אחד אחר בסלון"}, קוד הערב <bdi>{roomCode}</bdi></div>
+        <ul className="grid grid-cols-5 gap-x-0.5 gap-y-1.5 pt-1" aria-label="המשתתפים בערב">
           {others.map((p) => {
             const off = room.offline?.includes(p.id);
             return (
@@ -63,7 +65,7 @@ export function PlayerWaiting({ room, myName, label, myId, dispatch, roomCode })
   );
 }
 
-export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }) {
+export default function PlayerApp({ roomCode, name, traits, onExit, onHome, onTakeover }) {
   // The phone remembers who it is in this room, so a refresh, a locked screen or a new QR scan returns to the
   // same seat (same name, character and score) instead of adding a second player.
   const code = normalizeRoomCode(roomCode);
@@ -215,16 +217,16 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
         {connecting ? (
           <>
             <Wifi size={32} color={COLORS.purple} />
-            <div className="text-sm font-bold" style={{ color: COLORS.text }}>מתחברים לחדר {roomCode}...</div>
+            <div className="text-sm font-bold" style={{ color: COLORS.text }}>מתחברים לערב {roomCode}...</div>
           </>
         ) : (
           <>
             <WifiOff size={32} color={COLORS.coral} />
             <div className="text-sm font-bold" style={{ color: COLORS.text }}>לא הצלחנו להתחבר</div>
             <p className="text-xs" style={{ color: COLORS.muted }}>
-              ודאו שקוד החדר נכון, שמסך המנחה פתוח ושהאינטרנט עובד, ונסו שוב.
+              ודאו שקוד הערב נכון, שמסך המנחה פתוח ושהאינטרנט עובד, ונסו שוב.
             </p>
-            <Btn variant="ghost" onClick={onExit}>חזרה</Btn>
+            <Btn variant="ghost" onClick={onExit}>{TO_HOME}</Btn>
           </>
         )}
       </div>
@@ -236,8 +238,8 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
         <Logo />
         <div className="text-lg font-black" style={{ color: COLORS.text }}>יצאת מהמשחק</div>
-        <p className="text-sm" style={{ color: COLORS.muted }}>המנחה הוציא אותך מהחדר, או שהתחברת מחדש ממסך אחר באותו שם. אפשר להצטרף מחדש בסריקת ה-QR.</p>
-        <Btn variant="ghost" onClick={onExit}>חזרה</Btn>
+        <p className="text-sm" style={{ color: COLORS.muted }}>המנחה הוציא אותך מהערב, או שהתחברת מחדש ממסך אחר באותו שם. אפשר להצטרף מחדש בסריקת ה-QR.</p>
+        <Btn variant="ghost" onClick={onExit}>{TO_HOME}</Btn>
       </div>
     );
   }
@@ -301,19 +303,21 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
       {!barInPage && <div className="pointer-events-none fixed inset-x-0 z-[70] px-3" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>{bar}</div>}
       <button
         onClick={() => setAsk("leave")}
-        aria-label="יציאה מהמשחק"
+        aria-label={TO_HOME}
         className="z-[70] rounded-xl px-2.5 text-sm font-extrabold"
         style={{ position: barInPage ? "absolute" : "fixed", left: 14, top: "calc(env(safe-area-inset-top, 0px) + 10px)", minHeight: 44, border: `2px solid ${COLORS.text}`, background: COLORS.bg, color: COLORS.text }}
       >
-        יציאה
+        {TO_HOME}
       </button>
       {ask === "leave" && (
         <AskSheet
-          title="לצאת מהמשחק?"
-          text="היציאה מוציאה אותך מהחדר, והניקוד שלך נמחק. אם רק צריך לסגור את הטלפון לרגע, אין צורך לצאת: כשחוזרים לאתר מתחברים לבד לאותו מקום."
-          yes="כן, לצאת מהחדר"
-          no="להישאר במשחק"
-          onYes={() => { setAsk(null); leave(); }}
+          title="לצאת לדף הבית?"
+          text="המקום והניקוד שלך נשמרים, וכל השאר ממשיכים. בדף הבית לוחצים על ״חזרה לערב״ כדי לחזור."
+          calm
+          yes={TO_HOME}
+          other={{ label: "יציאה מהערב, הניקוד שלי נמחק", go: () => { setAsk(null); leave(); } }}
+          no="להישאר כאן"
+          onYes={() => { setAsk(null); onHome(); }}
           onNo={() => setAsk(null)}
         />
       )}
@@ -351,7 +355,7 @@ function NameClash({ taken, onMe, onOther, onExit }) {
   return (
     <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col items-center justify-center gap-4 px-6 py-6 text-center">
       <Logo />
-      <div className="text-lg font-black" style={{ color: COLORS.text }}>כבר יש בחדר שחקן בשם "{taken}"</div>
+      <div className="text-lg font-black" style={{ color: COLORS.text }}>כבר יש הערב שחקן בשם "{taken}"</div>
       <Btn full variant="primary" onClick={onMe}>זה אני, אני חוזר/ת מטלפון אחר</Btn>
       <p className="text-xs" style={{ color: COLORS.muted }}>הטלפון הזה ייקח את המקום, הניקוד והדמות של "{taken}".</p>
       <div className="w-full space-y-2 rounded-2xl border p-3" style={{ borderColor: COLORS.border }}>
@@ -359,7 +363,7 @@ function NameClash({ taken, onMe, onOther, onExit }) {
         <input id="other-name" value={other} onChange={(e) => setOther(e.target.value)} maxLength={16} placeholder="שם אחר" className="w-full rounded-xl border-2 bg-transparent px-3 py-2.5 text-center text-lg font-black outline-none" style={{ borderColor: COLORS.purple, color: COLORS.text }} />
         <Btn full variant="gold" disabled={!other.trim() || other.trim() === taken} onClick={() => onOther(other)}>הצטרפות בשם הזה</Btn>
       </div>
-      <button onClick={onExit} className="text-xs font-bold" style={{ color: COLORS.muted }}>חזרה</button>
+      <button onClick={onExit} className="text-xs font-bold" style={{ color: COLORS.muted }}>{TO_HOME}</button>
     </div>
   );
 }
@@ -367,20 +371,6 @@ function NameClash({ taken, onMe, onOther, onExit }) {
 function ScrollTop({ k }) {
   useScrollTop(k);
   return null;
-}
-
-// A confirmation inside the page (window.confirm is silently blocked in some phone browsers and background tabs).
-export function AskSheet({ title, text, yes, no, onYes, onNo }) {
-  return (
-    <div className="fixed inset-0 z-[96] flex items-end justify-center bg-[#2B1810]/60 md:items-center" onClick={onNo}>
-      <div role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col gap-3 rounded-t-3xl border p-5 text-center md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}>
-        <div className="text-lg font-black" style={{ color: COLORS.text }}>{title}</div>
-        {text && <p className="text-sm leading-relaxed" style={{ color: COLORS.muted }}>{text}</p>}
-        <Btn full variant="danger" onClick={onYes}>{yes}</Btn>
-        <Btn full variant="ghost" onClick={onNo}>{no}</Btn>
-      </div>
-    </div>
-  );
 }
 
 // When a turn passes to this phone: a chime, a short vibration and a flash, so a phone lying on the table gets noticed.

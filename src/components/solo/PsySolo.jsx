@@ -153,7 +153,7 @@ export default function PsySolo({ onBack }) {
       </div>
       <div className="space-y-2.5">
         <Btn full variant="success" onClick={() => setStage("ask")}>סיבוב חדש</Btn>
-        <Btn full variant="ghost" onClick={onBack}>חזרה למרכז המשחקים</Btn>
+        <Btn full variant="ghost" onClick={onBack}>ללובי החברה</Btn>
       </div>
     </SoloScreen>
   );

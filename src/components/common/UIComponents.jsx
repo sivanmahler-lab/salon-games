@@ -5,6 +5,7 @@ import { COLORS, AVATAR_COLORS } from "../../constants/theme";
 import { lookColor } from "../../constants/looks";
 import { Face, Wordmark } from "../warm/Art";
 import { GameChip } from "./GameLook";
+import { useNav, TO_LOBBY, TO_HOME } from "../../utils/nav";
 
 export function Btn({ children, onClick, variant = "primary", disabled, className = "", full }) {
   const tv = useContext(HostBarContext); // on the host screen the text grows with the screen, to be read from the sofa
@@ -153,27 +154,28 @@ export const HostBarContext = React.createContext(false);
 export const openScores = () => window.dispatchEvent(new Event("salon-open-scores"));
 export const openPlayers = () => window.dispatchEvent(new Event("salon-open-players"));
 
-export function TopBar({ title, onBack, backLabel, right, helpTitle, helpSteps, game }) {
+/* The top of the one-phone and practice games: the game's name, and the two ways out by their full names. */
+export function TopBar({ title, right, helpTitle, helpSteps, game }) {
   const [helpOpen, setHelpOpen] = useState(false);
+  const nav = useNav();
+  const out = { border: `2px solid ${COLORS.text}`, color: COLORS.text, minHeight: 44, whiteSpace: "nowrap" };
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      {onBack ? (
-        <button onClick={onBack} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>
-          {backLabel === "exit" ? <LogOut size={16} /> : <Home size={16} />}
-          {backLabel === "exit" ? "עזיבת החדר" : "מרכז המשחקים"}
-        </button>
-      ) : (
-        <div className="w-[92px]" />
-      )}
-      <div className="flex items-center gap-2">
-        {game ? <GameChip id={game} small label={title} /> : <div className="text-sm font-bold" style={{ color: COLORS.text }}>{title}</div>}
-        {helpSteps && (
-          <button onClick={() => setHelpOpen(true)} aria-label="איך משחקים" className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: COLORS.surfaceAlt, color: COLORS.purple }}>
-            <HelpCircle size={14} />
-          </button>
-        )}
+    <div className="mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {game ? <GameChip id={game} small label={title} /> : <div className="text-sm font-bold" style={{ color: COLORS.text }}>{title}</div>}
+          {helpSteps && (
+            <button onClick={() => setHelpOpen(true)} aria-label="איך משחקים" className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: COLORS.surfaceAlt, color: COLORS.purple }}>
+              <HelpCircle size={14} />
+            </button>
+          )}
+        </div>
+        <div className="flex gap-2 text-sm font-extrabold">
+          {nav.toLobby && <button onClick={nav.toLobby} className="rounded-xl px-2.5" style={out}>{TO_LOBBY}</button>}
+          {nav.toHome && <button onClick={nav.toHome} className="rounded-xl px-2.5" style={out}>{TO_HOME}</button>}
+        </div>
       </div>
-      <div className="min-w-[80px] text-left text-sm font-bold" style={{ color: COLORS.amber }}>{right}</div>
+      {right && <div className="mt-2 flex justify-end text-sm font-bold" style={{ color: COLORS.amber }}>{right}</div>}
       <AnimatePresence>
         {helpOpen && helpSteps && <HelpModal title={helpTitle} steps={helpSteps} onClose={() => setHelpOpen(false)} />}
       </AnimatePresence>

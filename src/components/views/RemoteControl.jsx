@@ -13,6 +13,7 @@ import { TeamSetup, TeamScores, WhoPlays } from "../common/AliasTeams";
 import { TEAM_NAMES, activeTeam } from "../../game/aliasTeams";
 import CharacterPhoto from "../common/CharacterPhoto";
 import { GameTile, gameColor } from "../common/GameLook";
+import { useToLobby } from "../common/AskSheet";
 import { count } from "../../utils/words";
 
 /* Host remote: lets one phone press the host buttons (start the evening, pick a game, start a turn,
@@ -30,17 +31,18 @@ export default function RemoteControl(props) {
   const joinUrl = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomCode || "")}`;
   const turnKey = room.screen === "whoami" || room.screen === "alias" ? room.screen : null;
   const showPanel = ["lobby", "hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen);
+  const [toLobby, askLobby] = useToLobby(room, () => dispatch({ type: "BACK_TO_HUB" }));
   return (
     <>
-      <div key={room.screen} className="salon-in"><RemoteInner {...props} /></div>
-      {showPanel && <PlayersPanel hideButton room={room} dispatch={dispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={["lobby", "hub"].includes(room.screen) ? null : () => dispatch({ type: "BACK_TO_HUB" })} />}
+      <div key={room.screen} className="salon-in"><RemoteInner {...props} back={toLobby} /></div>
+      {askLobby}
+      {showPanel && <PlayersPanel hideButton room={room} dispatch={dispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={["lobby", "hub"].includes(room.screen) ? null : toLobby} />}
     </>
   );
 }
 
-function RemoteInner({ room, dispatch, onClose }) {
+function RemoteInner({ room, dispatch, back }) {
   const screen = room.screen;
-  const back = () => dispatch({ type: "BACK_TO_HUB" });
   const header = (
     <div className="flex shrink-0 items-center justify-between">
       <div className="text-base font-extrabold" style={{ color: COLORS.amber }}>שלט מנחה</div>
@@ -55,7 +57,7 @@ function RemoteInner({ room, dispatch, onClose }) {
         {header}
         <WarmBackground />
         <Roster players={room.players} offline={room.offline} className="shrink-0" />
-        <Title>בחרו משחק</Title>
+        <Title>לאיזה חדר נכנסים?</Title>
         <div className="flex min-h-0 flex-1 flex-col justify-center gap-3">
           {GAME_DEFS.filter((g) => room.enabledGames.includes(g.id)).map((g) => { const why = cannotStart(g, room.players.length); return (
             <button key={g.id} disabled={!!why} onClick={() => dispatch({ type: "START_GAME", game: g.id })} className={`flex items-center gap-3 rounded-xl border-2 p-2.5 text-right ${why ? "opacity-50" : ""}`} style={{ borderColor: COLORS.text, background: COLORS.surface }}>
@@ -68,7 +70,7 @@ function RemoteInner({ room, dispatch, onClose }) {
             </button>
           ); })}
         </div>
-        <Btn full variant="gold" disabled={!anyScore} onClick={() => dispatch({ type: "GO_PODIUM" })}><Trophy size={18} /> לוח התוצאות</Btn>
+        <Btn full variant="gold" disabled={!anyScore} onClick={() => dispatch({ type: "GO_PODIUM" })}><Trophy size={18} /> ניקוד הערב</Btn>
       </div>
     );
   }
@@ -84,7 +86,7 @@ function RemoteInner({ room, dispatch, onClose }) {
         <div className={wrap}>
           {header}
           <TeamSetup room={room} dispatch={dispatch} />
-          <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+          <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> ללובי החברה</Btn>
         </div>
       );
     }
@@ -136,7 +138,7 @@ function RemoteInner({ room, dispatch, onClose }) {
             <Btn full variant="primary" onClick={() => dispatch({ type: "NEXT_TURN", game: screen })}><ArrowLeft size={18} /> תור הבא: {teams ? `${TEAM_NAMES[g.team[nextPlayer.id]]}, ` : ""}{nextPlayer.name}</Btn>
           </div>
         )}
-        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> ללובי החברה</Btn>
       </div>
     );
   }
@@ -181,7 +183,7 @@ function RemoteInner({ room, dispatch, onClose }) {
           {["check", "write", "vote"].includes(L.phase) && <Btn full variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>החלפת מילה</Btn>}
           {L.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "LEX_NEXT" })}>סיבוב נוסף</Btn>}
         </div>
-        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> ללובי החברה</Btn>
       </div>
     );
   }
@@ -242,7 +244,7 @@ function RemoteInner({ room, dispatch, onClose }) {
             <Btn full variant="primary" onClick={() => dispatch({ type: "SHRINK_NEXT" })}><RefreshCw size={18} /> סבב הבא</Btn>
           </div>
         )}
-        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> ללובי החברה</Btn>
       </div>
     );
   }
@@ -253,8 +255,9 @@ function RemoteInner({ room, dispatch, onClose }) {
         {header}
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <Trophy size={40} color={COLORS.amber} />
-          <Title>לוח התוצאות</Title>
+          <Title>ניקוד הערב</Title>
           <Btn full variant="primary" onClick={() => dispatch({ type: "PLAY_AGAIN" })}><RefreshCw size={18} /> סיבוב נוסף</Btn>
+          <Btn full variant="ghost" onClick={back}><Home size={18} /> ללובי החברה</Btn>
         </div>
       </div>
     );

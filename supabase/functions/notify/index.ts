@@ -9,6 +9,11 @@
 // Abuse protection: only the few kinds of message the site sends are accepted, built here from checked
 // fields (no free text except player names and the short feedback note), with length limits and a
 // per-visitor and overall rate limit.
+//
+// If ntfy refuses or cannot be reached, the message is tried again: twice within a few seconds, and then three more
+// times in the background, for about two minutes. Every refusal is written to the function's Logs with ntfy's own reason.
+//
+// Optional secret NTFY_TOKEN: an access token of an ntfy account. When it exists, messages are sent as that account.
 
 const GAMES = new Set(["מי אני?", "הפסיכולוג", "רמזים", "לקסיקון", "המתחזה", "קוביות", "החמישייה"]);
 // A page that was opened before two games were renamed still sends the old names: they are accepted, and the new name is sent.
@@ -39,6 +44,8 @@ const clean = (s: unknown, max: number) => String(s ?? "").replace(/[\u0000-\u00
 const gameName = (s: unknown) => { const n = clean(s, 20); return RENAMED[n] ?? n; };
 const israelTime = () => new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
 
+const howMany = (n: number, label: string) => (n === 1 ? (label === "קבוצות" ? "קבוצה אחת" : "שחקן אחד") : `${n} ${label}`);
+
 function duration(total: number): string {
   const h = Math.floor(total / 60);
   const m = total % 60;
@@ -56,7 +63,7 @@ function build(body: Record<string, unknown>): string | null {
     if (!mode) return null;
     const label = body.namesLabel === "קבוצות" ? "קבוצות" : "שחקנים";
     const names = (Array.isArray(body.names) ? body.names : []).slice(0, 12).map((n) => clean(n, 16)).filter(Boolean);
-    const who = names.length ? `${names.length} ${label}: ${names.join(", ")}` : "בלי שמות שחקנים";
+    const who = names.length ? `${howMany(names.length, label)}: ${names.join(", ")}` : "בלי שמות שחקנים";
     return `🎲 מתקיים משחק בסלון: ${game}\n${who}\nמצב: ${mode}\nשעה: ${israelTime()}`;
   }
   if (body.type === "evening_summary") {
@@ -72,7 +79,7 @@ function build(body: Record<string, unknown>): string | null {
     if (!mode) return null;
     const label = body.namesLabel === "קבוצות" ? "קבוצות" : "שחקנים";
     const names = (Array.isArray(body.names) ? body.names : []).slice(0, 30).map((n) => clean(n, 16)).filter(Boolean);
-    const who = names.length ? `${names.length} ${label}: ${names.join(", ")}` : "בלי שמות שחקנים";
+    const who = names.length ? `${howMany(names.length, label)}: ${names.join(", ")}` : "בלי שמות שחקנים";
     const list = [...times].map(([game, n]) => `• ${game}: ${n === 1 ? "פעם אחת" : n === 2 ? "פעמיים" : `${n} פעמים`}`).join("\n");
     const minutes = Number(body.minutes);
     const length = Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440 ? `\nמשך הערב: ${duration(minutes)}` : "";
@@ -88,11 +95,46 @@ function build(body: Record<string, unknown>): string | null {
   return null;
 }
 
+type Try = { ok: boolean; again: boolean; why: string };
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+// One attempt. From the server: no browser Origin or user agent, which is what ntfy.sh accepts.
+async function once(topic: string, text: string): Promise<Try> {
+  const token = Deno.env.get("NTFY_TOKEN");
+  try {
+    const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+      method: "POST",
+      body: text,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      signal: AbortSignal.timeout(5000),
+    });
+    if (r.ok) { await r.body?.cancel(); return { ok: true, again: false, why: "sent" }; }
+    // ntfy explains a refusal with its own number and a sentence, such as 42908 for the daily limit
+    const said = await r.json().catch(() => null);
+    const why = `ntfy-${r.status}${said?.code ? ` (${said.code}: ${clean(said.error, 120)})` : ""}`;
+    return { ok: false, again: r.status === 429 || r.status >= 500, why };
+  } catch (e) {
+    return { ok: false, again: true, why: `ntfy-unreachable (${(e as Error)?.name || "error"})` };
+  }
+}
+
+// Tries again after each of the waits (in seconds) until it is sent, or until there is no point in trying.
+async function attempts(topic: string, text: string, waits: number[], first: number): Promise<Try> {
+  let t: Try = { ok: false, again: true, why: "" };
+  for (let k = 0; k < waits.length && t.again; k++) {
+    if (waits[k]) await wait(waits[k] * 1000);
+    t = await once(topic, text);
+    if (t.ok) console.log(`notify: sent on attempt ${first + k}`);
+    else console.error(`notify: attempt ${first + k} refused: ${t.why}`);
+  }
+  return t;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-  const reply = (status: number, result: string) => new Response(JSON.stringify({ result }), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+  const reply = (status: number, result: string, why?: string) => new Response(JSON.stringify(why ? { result, why } : { result }), { status, headers: { ...CORS, "Content-Type": "application/json" } });
   if (req.method !== "POST") return reply(405, "method");
-  const topic = Deno.env.get("NTFY_TOPIC");
+  const topic = Deno.env.get("NTFY_TOPIC")?.trim();
   if (!topic) return reply(500, "no-topic");
   const raw = await req.text();
   if (raw.length > 2000) return reply(413, "too-long");
@@ -102,11 +144,13 @@ Deno.serve(async (req) => {
   if (!text) return reply(400, "not-allowed");
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
   if (!allowed(ip)) return reply(429, "rate-limit");
-  try {
-    // from the server: no browser Origin or user agent, which is what ntfy.sh accepts
-    const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, { method: "POST", body: text });
-    return reply(r.ok ? 200 : 502, r.ok ? "sent" : `ntfy-${r.status}`);
-  } catch {
-    return reply(502, "ntfy-unreachable");
-  }
+
+  const t = await attempts(topic, text, [0, 1, 2], 1);
+  if (t.ok) return reply(200, "sent");
+  if (!t.again) return reply(502, "refused", t.why);
+  // The site gets its answer now, and the function goes on trying after it.
+  const later = attempts(topic, text, [15, 40, 60], 4);
+  const runtime = (globalThis as unknown as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (runtime) runtime.waitUntil(later);
+  return reply(202, "trying-again", t.why);
 });

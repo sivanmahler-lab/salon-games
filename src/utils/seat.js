@@ -15,3 +15,7 @@ export function forgetSeat() {
   forgetTabSeat();
   try { localStorage.removeItem(KEY); } catch (e) { /* storage not available */ }
 }
+/* "לדף הבית": the player leaves the screen, not the evening. The seat waits in this tab, marked as resting, so the home
+   page can offer "חזרה לערב" and a refresh there stays on the home page. */
+export const restingSeat = () => { const s = tabSeat(); return s?.resting ? s : null; };
+export function restSeat() { const s = tabSeat(); if (s) try { sessionStorage.setItem(KEY, JSON.stringify({ ...s, resting: true })); } catch (e) { /* storage not available */ } }
