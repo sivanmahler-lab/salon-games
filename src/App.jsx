@@ -6,6 +6,7 @@ import HostApp from "./components/views/HostView";
 import PlayerApp from "./components/views/PlayerView";
 import SoloApp from "./components/solo/SoloApp";
 import PartyFloor from "./components/views/PartyFloor";
+import ProverbGame from "./components/calm/ProverbGame";
 import AskSheet from "./components/common/AskSheet";
 import { NavContext } from "./utils/nav";
 import StatsScreen from "./components/views/StatsScreen";
@@ -34,7 +35,7 @@ const sendLateSummary = (d) => { if (d && eveningPending(d.room)) notifyRoomEven
 export default function App() {
   useEffect(() => sendLateSummary(takeAbandonedHost()), []);
   const [joinInfo, setJoinInfo] = useState(resumeSeat);
-  const [mode, setMode] = useState(() => (joinInfo ? "player" : "entry")); // entry (the home page) | party (the party floor on a phone) | host | player | solo
+  const [mode, setMode] = useState(() => (joinInfo ? "player" : "entry")); // entry (the home page) | party (the party floor on a phone) | host | player | solo | calm ("משלימים פתגם")
   // The evening this device runs: { key, kind: "tv" | "mirror", resume: { roomCode, room } | null, pick }. It goes on
   // while the home page (or anything else) is on the screen; only "סיום הערב" ends it.
   const [host, setHost] = useState(null);
@@ -159,6 +160,7 @@ export default function App() {
           prefillName={(() => { const d = deviceSeat(); return d && prefillCode && normalizeRoomCode(prefillCode) === d.code ? d.name : ""; })()}
           open={open}
           onParty={toParty}
+          onCalm={() => setMode("calm")}
           onBackIn={() => { if (!seat) toParty(); else { setJoinInfo({ roomCode: seat.code, name: seat.name, traits: [] }); setMode("player"); } }}
           onEnd={() => setAskEnd(true)}
           onJoin={(info) => {
@@ -175,6 +177,7 @@ export default function App() {
       )}
       <SettingsButton prefs={prefs} onChange={changePref} showGear={false} onStats={isOwner ? () => setShowStats(true) : undefined} />
       {mode === "solo" && <NavContext.Provider value={{ toLobby: toParty, toHome }}><SoloApp game={solo} /></NavContext.Provider>}
+      {mode === "calm" && !showStats && <ProverbGame light={prefs.light} onHome={toHome} />}
       {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={leavePlayer} onHome={() => { setPrefillCode(""); restSeat(); setJoinInfo(null); toHome(); }} onTakeover={(r) => { setJoinInfo(null); openEvening("tv", null, r); }} />}
       {askEnd && (
         <AskSheet
