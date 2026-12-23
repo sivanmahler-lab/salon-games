@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Timer, Trophy, ThumbsUp, SkipForward, Target, Stethoscope, Lightbulb, Award, Sparkles, Wifi, WifiOff, Pause } from "lucide-react";
 import { COLORS } from "../../constants/theme";
-import { createRoomChannel, generateId, normalizeRoomCode } from "../../utils/roomSync";
+import { createRoomChannel, sayHere, generateId, normalizeRoomCode } from "../../utils/roomSync";
+import { unpackRoom, missingDeck, roomForHost, syncClock, withClock } from "../../utils/roomWire";
 import { Btn, GlassCard, Avatar, Logo, PartyCard, openScores, openPlayers } from "../common/UIComponents";
 import { Podium } from "./Podium";
 import RemoteControl from "./RemoteControl";
@@ -475,7 +476,19 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
   const nameRef = useRef(name);
   nameRef.current = myName;
   useEffect(() => { saveSeat({ code, name: myName, id: myId }); }, [code, myName, myId]);
-  const [room, setRoom] = useState(null);
+  const [sent, setSent] = useState(null); // the room as the host last sent it
+  const decksRef = useRef({}); // the decks this phone received, see utils/roomWire
+  const clockRef = useRef(null);
+  const [now, setNow] = useState(() => Date.now());
+  const room = sent && withClock(unpackRoom(sent, decksRef.current), clockRef.current, now);
+  useEffect(() => {
+    if (!clockRef.current) return undefined;
+    const t = setInterval(() => setNow((was) => { // a new picture only when the second changes
+      const { at } = clockRef.current || { at: 0 };
+      return Math.floor((Date.now() - at) / 1000) === Math.floor((was - at) / 1000) ? was : Date.now();
+    }), 200);
+    return () => clearInterval(t);
+  }, [!!clockRef.current]); // eslint-disable-line react-hooks/exhaustive-deps
   const [connecting, setConnecting] = useState(true);
   const [remote, setRemote] = useState(false);
   const [ask, setAsk] = useState(null); // an in-page confirmation: "leave" | "takeover"
@@ -492,6 +505,8 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
     let unsub = () => {};
     let lastSeen = Date.now();
     let lastState = Date.now();
+    let hereWorks = false; // the host listens on the separate channel (a host page opened before this version does not)
+    let latest = null;
 
     // (Re)connect to the room and ask the host for the current state.
     const connect = () => {
@@ -503,9 +518,14 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
         if (msg.type === "STATE") {
           lastSeen = Date.now();
           lastState = Date.now();
-          setRoom(msg.room);
+          hereWorks = !!msg.here;
+          latest = msg.room;
+          clockRef.current = syncClock(clockRef.current, msg.room, Date.now());
+          setNow(Date.now());
+          setSent(msg.room);
           setConnecting(false);
         }
+        if (msg.type === "DECKS") { decksRef.current = { ...decksRef.current, ...msg.decks }; bump((n) => n + 1); }
       });
       ch.send({ type: "ACTION", action: { type: "JOIN", id: myId, name: nameRef.current, traits, reclaim } });
       ch.send({ type: "ACTION", action: { type: "SYNC", id: myId } });
@@ -521,8 +541,15 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
     window.addEventListener("online", goOn);
     const silence = setInterval(() => setSilentFor(Math.round((Date.now() - lastState) / 1000)), 2000);
     // "I am still here": lets the host see which phones dropped off (shown in the players panel).
-    const ping = setInterval(() => { if (alive) channelRef.current?.send({ type: "ACTION", action: { type: "PING", id: myId } }); }, 5000);
-    const watchdog = setInterval(() => { if (alive && !document.hidden && Date.now() - lastSeen > 12000) { lastSeen = Date.now(); connect(); } }, 4000);
+    const pingInRoom = () => { if (alive) channelRef.current?.send({ type: "ACTION", action: { type: "PING", id: myId } }); };
+    const ping = setInterval(async () => {
+      if (!alive) return;
+      if (!hereWorks || !(await sayHere(normalizeRoomCode(roomCode), myId))) pingInRoom();
+    }, 15000);
+    const deckCheck = setInterval(() => {
+      if (alive && !document.hidden && latest && missingDeck(latest, decksRef.current)) channelRef.current?.send({ type: "ACTION", action: { type: "DECKS", id: myId } });
+    }, 5000);
+    const watchdog = setInterval(() => { if (alive && !document.hidden && Date.now() - lastSeen > 20000) { lastSeen = Date.now(); connect(); } }, 4000);
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("pageshow", wake);
     window.addEventListener("online", wake);
@@ -534,6 +561,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
       channelRef.current?.close();
       clearInterval(watchdog);
       clearInterval(ping);
+      clearInterval(deckCheck);
       clearInterval(silence);
       window.removeEventListener("offline", goOff);
       window.removeEventListener("online", goOn);
@@ -701,7 +729,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
           text="המנחה לא עונה. הטלפון הזה יהפוך למסך המנחה, והערב ימשיך מהמקום שבו נעצר."
           yes="כן, לנהל מהטלפון שלי"
           no="ביטול"
-          onYes={() => { setAsk(null); onTakeover({ roomCode, room: roomRef.current }); }}
+          onYes={() => { setAsk(null); onTakeover({ roomCode, room: roomForHost(roomRef.current) }); }}
           onNo={() => setAsk(null)}
         />
       )}
