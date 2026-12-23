@@ -407,9 +407,9 @@ export function HostBoggle({ room, dispatch, onBack }) {
   }
   const ready = B.phase === "ready", review = B.phase === "review";
   return (
-    <Table {...base} peak={!!B.mix} msg={ready ? "מתכוננים, מיד מערבבים" : B.mix ? "מערבבים, השעון עוד לא רץ" : review ? "עוברים יחד על המילים" : "מוצאים כמה שיותר מילים"}
-      act={ready ? { label: "התחלה", go: () => dispatch({ type: "BOG_BEGIN" }) } : review ? { label: "סיום וחישוב ניקוד", go: () => dispatch({ type: "BOG_FINISH" }) } : null}
-      acts={[B.phase === "play" && { label: "סיום מוקדם", go: () => dispatch({ type: "BOG_END" }) }]}>
+    <Table {...base} peak={!!B.mix} msg={ready ? "מתכוננים, מיד מערבבים" : B.mix ? "מערבבים, השעון עוד לא רץ" : review ? "עוברים יחד על המילים" : room.paused ? "המשחק מושהה, השעון עומד" : "מוצאים כמה שיותר מילים"}
+      act={ready ? { label: "התחלה", go: () => dispatch({ type: "BOG_BEGIN" }) } : review ? { label: "סיום וחישוב ניקוד", go: () => dispatch({ type: "BOG_FINISH" }) } : room.paused ? { label: "ממשיכים", go: () => dispatch({ type: "SET_PAUSED", value: false }) } : null}
+      acts={[B.phase === "play" && !room.paused && { label: "סיום מוקדם", go: () => dispatch({ type: "BOG_END" }) }]}>
       <CubesTable room={room} B={B} dict={dict} gains={gains} shown={shown} ready={ready} review={review} dispatch={dispatch} />
     </Table>
   );
