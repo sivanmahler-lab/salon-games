@@ -8,6 +8,7 @@ import { lsGet, lsSet, useTimer, useEndBeep, useWakeLock } from "../../utils/sol
 import { BoardGrid, MyWords, pathStep } from "../views/NewGameViews";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
 import { Feedback, CountUp, GameChip } from "../common/GameLook";
+import { count } from "../../utils/words";
 
 /* Boggle practice, to play alone: 90 seconds on a 16-letter board. Words are checked against
    the Hebrew word list. A word that is not on it is shown and marked, and gives no points.
@@ -98,7 +99,7 @@ export default function BogglePractice({ onBack }) {
           {timer.left === 0 ? <Feedback kind="time">הזמן נגמר!</Feedback> : <Feedback kind="ok">הסבב נגמר</Feedback>}
           <BigNumber color={COLORS.lime}><CountUp value={points} /></BigNumber>
           <div className="text-sm font-bold" style={{ color: COLORS.muted }}>נקודות, <bdi dir="ltr">{valid.length}</bdi> מילים תקינות{mine.length > valid.length ? ` (ועוד ${mine.length - valid.length} שלא במילון ולא נספרו)` : ""}</div>
-          <Note>{points >= best && points > 0 ? "שיא חדש!" : `השיא שלך: ${best} נקודות`}</Note>
+          <Note>{points >= best && points > 0 ? "שיא חדש!" : `השיא שלך: ${count(best, "point")}`}</Note>
           <Note>{BOGGLE_POINTS_TEXT}</Note>
         </div>
         <div className="mt-4 flex justify-center"><BoardGrid board={board} size="min(56vw, 26vh)" /></div>

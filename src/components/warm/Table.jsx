@@ -176,6 +176,8 @@ function Wide({ game, name, status, time, urgent, msg, peak, pillows, act, acts,
             <rect y="968" width="1920" height="112" fill="url(#tbfloor)" /><rect y="958" width="1920" height="12" fill={INK} />
             {t >= 0 && <svg x={X[t] - aw / 2} y={at0} width={aw} height={top + 20 - at0} viewBox={`0 0 ${aw} ${top + 20 - at0}`}><defs><clipPath id="tbarch"><path d={`M0 300V${aw / 2}A${aw / 2} ${aw / 2} 0 0 1 ${aw} ${aw / 2}V300z`} /></clipPath></defs><g clipPath="url(#tbarch)" {...raw(`<rect width="${aw}" height="300" fill="${CLAY}"/>${rays(aw / 2, aw / 2, 460, 24, "#D77A5F")}`)} /></svg>}
             <g {...raw(`<rect x="150" y="${y0 - 120}" width="1620" height="150" rx="26" fill="${CLAY_DARK}"/>${[1, 2, 3].map((k) => `<path d="M${150 + 405 * k} ${y0 - 114}V${y0}" stroke="${INK}" stroke-opacity=".22" stroke-width="4"/>`).join("")}${[118, 1742].map((a) => `<path d="M${a} ${y0 + 64}V${y0 - 60}A30 30 0 0 1 ${a + 60} ${y0 - 60}V${y0 + 64}z" fill="${CLAY}"/><circle cx="${a + 30}" cy="${y0 - 60}" r="19" fill="${MUSTARD}"/><circle cx="${a + 30}" cy="${y0 - 60}" r="9" fill="${CLAY}"/>`).join("")}`)} />
+            {/* behind the people: a pillow never covers a raised hand */}
+            {pillows && <g {...raw(pillow(1806, 236, 20, CLAY, MUSTARD) + pillow(1410, 246, -24, PETROL, MUSTARD) + pillow(1598, 240, 38, SAGE, CLAY) + pillow(120, 240, -16, PETROL, SAGE))} />}
             {players.map((x, k) => {
               const s = seats[x.id] || {};
               return (
@@ -187,7 +189,6 @@ function Wide({ game, name, status, time, urgent, msg, peak, pillows, act, acts,
                 </g>
               );
             })}
-            {pillows && <g {...raw(pillow(1806, 236, 20, CLAY, MUSTARD) + pillow(1410, 246, -24, PETROL, MUSTARD) + pillow(1598, 240, 38, SAGE, CLAY) + pillow(120, 240, -16, PETROL, SAGE))} />}
             <g {...raw(`<path d="M130 1004H200L160 1074H140zM1790 1004H1720L1760 1074H1780z" fill="${c.wood}"/><rect x="40" y="${top}" width="1840" height="${1014 - top}" rx="18" fill="${c.wood}"/><rect x="58" y="${top + 10}" width="1804" height="${862 - top}" rx="8" fill="${c.cloth}"/><g transform="translate(78 ${top + 14})">${FRIEZE}</g><g transform="translate(78 868) scale(1 -1)">${FRIEZE}</g>`)} />
             <g {...raw(players.map((x, k) => (["", "table", undefined].includes(seats[x.id]?.pose) ? hands(X[k], top + 6, S, skinOf(lookOf(x, k))) : "")).join(""))} />
           </>

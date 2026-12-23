@@ -4,6 +4,7 @@ import { INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE, SAGE_LIGHT }
 import { homeTvEvening, homeTvDay, homePhoneEvening, homePhoneDay } from "../../art/scenes";
 import { Stage, PhoneScene, Scene, Person, Face, Wordmark, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import HowToPlay from "../common/HowToPlay";
+import { count } from "../../utils/words";
 
 /* The home page: a cut through a building, every room is a kind of evening. Then "how do we play tonight", or joining with a code. */
 
@@ -70,7 +71,7 @@ function HomeWide({ light, saved, onResume, forget, setSub, setHelp }) {
       </div>
       <div style={{ ...at(40, 904, 1840, 172), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0 }}>
         <div style={{ display: "flex", justifyContent: "center", gap: 28 }}>
-          {saved && <button onClick={onResume} style={big(light ? CLAY : MUSTARD, light ? PAPER : INK)}>המשך את הערב ({saved.room.players.length} שחקנים)</button>}
+          {saved && <button onClick={onResume} style={big(light ? CLAY : MUSTARD, light ? PAPER : INK)}>המשך את הערב ({count(saved.room.players.length, "player")})</button>}
           <button onClick={() => setSub("ways")} style={saved ? big("transparent", ink, ink) : big(light ? CLAY : MUSTARD, light ? PAPER : INK)}>{saved ? "ערב חדש" : "פותחים ערב"}</button>
           <button onClick={() => setSub("join")} style={big("transparent", ink, ink)}>יש לי קוד</button>
         </div>

@@ -6,6 +6,7 @@ import { Lead, Note, Section, SoloScreen, Stepper } from "./SoloUI";
 import { Feedback, CountUp, gameColor } from "../common/GameLook";
 import { notifySoloStartOnce } from "../../utils/notify";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
+import { count } from "../../utils/words";
 
 // the game's identity colour, the same as on its card and title (light or dark version as the look)
 const COLOR = () => gameColor("shrink");
@@ -148,7 +149,7 @@ export default function PsySolo({ onBack }) {
         <Feedback kind={found ? "ok" : "bad"}>{found ? "הפסיכולוג גילה את החוק!" : "החוק לא התגלה הפעם"}</Feedback>
         <PartyCard key={rule} big stampColor={COLOR()} stampLabel="החוק היה">{rule}</PartyCard>
         <div className={`text-center text-lg font-black ${pts ? "salon-pop" : ""}`} style={{ color: COLORS.amber }}><CountUp value={pts} /> נקודות לפסיכולוג</div>
-        <Note>{asked > 0 ? `${asked} שאלות, ` : ""}{clues} רמזים{misses ? `, ${misses} ניחושים שגויים` : ""}. סך הכול בערב הזה: {total} נקודות.</Note>
+        <Note>{asked > 0 ? `${count(asked, "question")}, ` : ""}{count(clues, "clue")}{misses ? `, ${count(misses, "miss")}` : ""}. סך הכול בערב הזה: {count(total, "point")}.</Note>
       </div>
       <div className="space-y-2.5">
         <Btn full variant="success" onClick={() => setStage("ask")}>סיבוב חדש</Btn>

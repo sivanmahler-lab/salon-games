@@ -45,7 +45,7 @@ export function PlayerWaiting({ room, myName, label, myId, dispatch, roomCode })
           {me && dispatch && <button onClick={() => dispatch({ type: "SET_LOOK", id: myId })} className="shrink-0 rounded-xl px-4 text-base font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 46 }}>להחליף דמות</button>}
         </div>
         <p className="text-base font-extrabold leading-tight" style={{ color: CLAY_DARK }}>{label}</p>
-        <div className="text-sm font-bold leading-tight">{others.length ? "כבר בסלון" : "הגעת ראשונים לסלון"}, חדר <bdi>{roomCode}</bdi></div>
+        <div className="text-sm font-bold leading-tight">{others.length ? "כבר בסלון" : "עוד אין אף אחד אחר בסלון"}, חדר <bdi>{roomCode}</bdi></div>
         <ul className="grid grid-cols-5 gap-x-0.5 gap-y-1.5 pt-1" aria-label="המשתתפים בחדר">
           {others.map((p) => {
             const off = room.offline?.includes(p.id);
