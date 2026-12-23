@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PROVERBS } from "../../data/proverbs";
+import { SONGS } from "../../data/songs";
 import { INK, CREAM, PAPER, MUSTARD, SAGE, SAGE_LIGHT, CLAY, CLAY_DARK } from "../../art/people";
 import { Stage, Person, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import { colors, frieze, fit, fitText } from "../warm/Table";
 import { useScrollTop } from "../../utils/extras";
 import { TO_HOME } from "../../utils/nav";
 
-/* "משלימים פתגם", the first game of סלון רגוע (for older adults). One shared screen: no code, no names, no clock and no
-   score. Half a saying and three endings; whatever is pressed, the whole saying is shown with a sentence about it.
+/* The completing games of סלון רגוע (for older adults): "משלימים פתגם" and "ממשיכים את השיר". One shared screen: no code,
+   no names, no clock and no score. A beginning and three endings; whatever is pressed, the whole is shown with a sentence.
    The room is the one of every other game (a band with the name, one line that says what happens now, people on the
    sofa, a table with a cloth), painted in the sage of this salon. */
 
@@ -15,10 +16,20 @@ const raw = (html) => ({ dangerouslySetInnerHTML: { __html: html } });
 // The wood and the cloth are the same as in every game; the band and the wall are sage.
 const look = (light) => ({ ...colors(), ...(light ? { band: SAGE_LIGHT, wall: "#EEF2E4", waves: 0.35, mark: CLAY_DARK, onCloth: INK, ring: CLAY_DARK } : { band: SAGE, wall: "#D5E0C8", waves: 0.65, mark: CLAY_DARK, onCloth: CREAM, ring: MUSTARD }) });
 
-const ASK = "איך ממשיך הפתגם? בחרו אחת משלוש האפשרויות.";
-const READ = "קראו יחד, ולחצו על ״עוד אחד״ לפתגם הבא.";
 const RIGHT = ["נכון!", "בדיוק כך!", "יפה מאוד!"];
-const OTHER = ["גם זה יפה! ואומרים כך:", "רעיון נחמד! והפתגם הוא:", "אפשר גם כך! ואומרים:"]; // never "wrong"
+// What is different between the games. `other` is said after another ending was chosen, and never says "wrong".
+const GAMES = {
+  proverbs: {
+    title: "משלימים פתגם", cards: PROVERBS, count: ["אוספים פתגמים יחד", "אספנו יחד פתגם אחד", (n) => `אספנו יחד ${n} פתגמים`],
+    ask: "איך ממשיך הפתגם? בחרו אחת משלוש האפשרויות.", read: "קראו יחד, ולחצו על ״עוד אחד״ לפתגם הבא.",
+    other: ["גם זה יפה! ואומרים כך:", "רעיון נחמד! והפתגם הוא:", "אפשר גם כך! ואומרים:"],
+  },
+  songs: {
+    title: "ממשיכים את השיר", cards: SONGS, count: ["אוספים שירים יחד", "אספנו יחד שיר אחד", (n) => `אספנו יחד ${n} שירים`],
+    ask: "איך זה ממשיך? בחרו אחת משלוש האפשרויות.", read: "מכירים? שירו יחד, ולחצו על ״עוד אחד״ לשיר הבא.",
+    other: ["גם זה יפה! והשיר הוא:", "רעיון נחמד! והשיר הוא:", "אפשר גם כך! והשיר הוא:"],
+  },
+};
 const PAUSE = 800; // a double press must not also press the button that takes the place of the first one
 
 const shuffle = (list) => {
@@ -26,15 +37,16 @@ const shuffle = (list) => {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 };
-const newDeck = (last) => {
-  const d = shuffle(PROVERBS);
+const newDeck = (cards, last) => {
+  const d = shuffle(cards);
   return d[0] === last ? [...d.slice(1), last] : d;
 };
 const deal = (deck) => ({ deck, p: deck[0], options: shuffle([deck[0].end, ...deck[0].wrong]), picked: null });
-export const together = (n) => (n === 0 ? "אוספים פתגמים יחד" : n === 1 ? "אספנו יחד פתגם אחד" : `אספנו יחד ${n} פתגמים`);
+const together = ([none, one, many], n) => (n === 0 ? none : n === 1 ? one : many(n));
 
-export default function ProverbGame({ light, onHome }) {
-  const [round, setRound] = useState(() => deal(newDeck()));
+export default function CompleteGame({ game, light, onHome }) {
+  const g = GAMES[game];
+  const [round, setRound] = useState(() => deal(newDeck(g.cards)));
   const [count, setCount] = useState(0);
   const { w, h } = useViewport();
   const since = useRef(0); // when the screen last changed
@@ -56,7 +68,7 @@ export default function ProverbGame({ light, onHome }) {
   };
   const next = () => {
     if (!ready()) return;
-    setRound((r) => deal(r.deck.length > 1 ? r.deck.slice(1) : newDeck(r.p)));
+    setRound((r) => deal(r.deck.length > 1 ? r.deck.slice(1) : newDeck(g.cards, r.p)));
   };
   // The arrows of a remote move between the buttons.
   const arrows = (e) => {
@@ -70,8 +82,8 @@ export default function ProverbGame({ light, onHome }) {
 
   const c = look(light);
   const right = picked === p.end;
-  const say = picked === null ? "" : (right ? RIGHT : OTHER)[count % 3];
-  const shared = { c, p, options, picked, right, say, count: together(count), choose, next, onHome };
+  const say = picked === null ? "" : (right ? RIGHT : g.other)[count % 3];
+  const shared = { c, g, p, options, picked, right, say, count: together(g.count, count), choose, next, onHome };
   return (
     <div ref={box} onKeyDown={arrows} className="salon-calm">
       <style>{`.salon-calm .salon-warm :focus-visible { outline: 8px solid ${c.ring} !important; outline-offset: 4px !important; } .salon-calm .salon-warm header :focus-visible { outline-color: ${CLAY_DARK} !important; }`}</style>
@@ -99,7 +111,7 @@ const SOFA = `<rect x="70" y="${TOP - 90}" width="1780" height="150" rx="26" fil
 const WAVES = `<pattern id="calmwall" width="80" height="80" patternUnits="userSpaceOnUse"><g fill="none" stroke="${SAGE}" stroke-width="5"><path d="M0 40A40 40 0 0 1 80 40M16 40A24 24 0 0 1 64 40M-40 80A40 40 0 0 1 40 80M-24 80A24 24 0 0 1 24 80M40 80A40 40 0 0 1 120 80M56 80A24 24 0 0 1 104 80"/></g></pattern>`;
 
 /* A TV, a computer or a phone held sideways: one picture that always fits, without scrolling. */
-function Wide({ c, p, options, picked, right, say, count, choose, next, onHome }) {
+function Wide({ c, g, p, options, picked, right, say, count, choose, next, onHome }) {
   const ask = picked === null;
   const text = ask ? `${p.start} …` : `${p.start} ${p.end}`;
   const z = Math.min(...options.map((o) => optionSize(o, 520, 250, 100)));
@@ -118,12 +130,12 @@ function Wide({ c, p, options, picked, right, say, count, choose, next, onHome }
 
       <header style={{ ...at(50, 8, 1820, 118), display: "flex", justifyContent: "space-between", alignItems: "center", gap: 24, color: INK }}>
         <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
-          <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: 120, lineHeight: 1, whiteSpace: "nowrap" }}>משלימים פתגם</h1>
+          <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: 120, lineHeight: 1, whiteSpace: "nowrap" }}>{g.title}</h1>
           <div role="status" style={{ fontWeight: 800, fontSize: 42, whiteSpace: "nowrap" }}>{count}</div>
         </div>
         <button onClick={onHome} style={{ font: "800 46px Heebo, sans-serif", lineHeight: "58px", whiteSpace: "nowrap", color: INK, background: "transparent", border: `4px solid ${INK}`, borderRadius: 12, padding: "14px 40px", cursor: "pointer" }}>{TO_HOME}</button>
       </header>
-      <div data-say="" role="status" key={say || "ask"} className={ask ? "" : "salon-pop"} style={{ ...at(400, 150, 1120, 76), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 46, lineHeight: 1, whiteSpace: "nowrap", color: CREAM, background: ask ? INK : CLAY_DARK, borderRadius: 12, border: `5px solid ${INK}` }}>{ask ? ASK : say}</div>
+      <div data-say="" role="status" key={say || "ask"} className={ask ? "" : "salon-pop"} style={{ ...at(400, 150, 1120, 76), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 46, lineHeight: 1, whiteSpace: "nowrap", color: CREAM, background: ask ? INK : CLAY_DARK, borderRadius: 12, border: `5px solid ${INK}` }}>{ask ? g.ask : say}</div>
 
       <div data-card="" role="status" style={{ ...paper, ...at(400, 244, 1120, 300), padding: "0 30px" }}>
         <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: fit(text, 1000, 230, 276), lineHeight: 1, textWrap: "balance" }}>{ask ? <>{p.start} <span style={{ color: c.mark }}>…</span></> : <Whole p={p} c={c} />}</h2>
@@ -137,7 +149,7 @@ function Wide({ c, p, options, picked, right, say, count, choose, next, onHome }
             <p data-why="" style={{ margin: 0, fontWeight: 800, fontSize: fitText(p.why, 1050, 250, 66, 44), lineHeight: 1.2, textWrap: "balance" }}>{p.why}</p>
           </div>
           <button data-main="" data-next="" onClick={next} style={{ ...card, ...at(78, TOP + 58, 592, 290), background: MUSTARD, fontFamily: DISPLAY, fontWeight: 700, fontSize: 190, lineHeight: 1 }}>עוד אחד</button>
-          <p style={{ ...at(78, TOP + 368, 1764, 70), margin: 0, color: c.onCloth, fontSize: 48, fontWeight: 800, lineHeight: "70px", textAlign: "center" }}>{READ}</p>
+          <p style={{ ...at(78, TOP + 368, 1764, 70), margin: 0, color: c.onCloth, fontSize: 48, fontWeight: 800, lineHeight: "70px", textAlign: "center" }}>{g.read}</p>
         </div>
       )}
     </Stage>
@@ -154,7 +166,7 @@ const Edge = ({ flip }) => <svg aria-hidden="true" height="10" width="100%" styl
 const EDGE = frieze(1400, 10);
 
 /* A phone or a tablet held upright. */
-function Tall({ c, p, options, picked, right, say, count, choose, next, onHome }) {
+function Tall({ c, g, p, options, picked, right, say, count, choose, next, onHome }) {
   const ask = picked === null;
   const { w, h } = useViewport();
   const roomy = h >= 740; // on a short phone the words come before the picture
@@ -168,11 +180,11 @@ function Tall({ c, p, options, picked, right, say, count, choose, next, onHome }
     <div className="salon-warm relative z-10 mx-auto flex min-h-[100dvh] max-w-2xl flex-col" style={{ color: INK }}>
       <WarmBackground color={c.wall} />
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4" style={{ background: c.band, borderBottom: `4px solid ${INK}`, paddingTop: "calc(env(safe-area-inset-top, 0px) + 7px)", paddingBottom: 7 }}>
-        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: "min(3rem, 12.5vw)", lineHeight: 1, whiteSpace: "nowrap" }}>משלימים פתגם</h1>
+        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: `min(3rem, ${g.title.length > 13 ? 11 : 12.5}vw)`, lineHeight: 1, whiteSpace: "nowrap" }}>{g.title}</h1>
         <button onClick={onHome} className="shrink-0 rounded-xl px-3.5 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 50, fontSize: "min(1.2rem, 4.8vw)", color: INK, background: "transparent", whiteSpace: "nowrap" }}>{TO_HOME}</button>
       </header>
       <div className="px-4 pt-3">
-        <div data-say="" role="status" key={say || "ask"} className={`${ask ? "" : "salon-pop"} flex items-center justify-center rounded-xl px-3 py-2 text-center font-extrabold`} style={{ background: ask ? INK : CLAY_DARK, color: CREAM, fontSize: "min(1.25rem, 5.2vw)", lineHeight: 1.25, textWrap: "balance" }}>{ask ? ASK : say}</div>
+        <div data-say="" role="status" key={say || "ask"} className={`${ask ? "" : "salon-pop"} flex items-center justify-center rounded-xl px-3 py-2 text-center font-extrabold`} style={{ background: ask ? INK : CLAY_DARK, color: CREAM, fontSize: "min(1.25rem, 5.2vw)", lineHeight: 1.25, textWrap: "balance" }}>{ask ? g.ask : say}</div>
       </div>
       {roomy ? (
         <svg aria-hidden="true" viewBox="0 0 390 112" width="100%" className="mt-3 shrink-0" style={{ display: "block", maxHeight: "24dvh" }}>
@@ -198,7 +210,7 @@ function Tall({ c, p, options, picked, right, say, count, choose, next, onHome }
         <Edge flip />
       </section>
       <div className="px-4 pt-2 text-center font-extrabold" style={{ fontSize: "min(1.15rem, 4.8vw)", lineHeight: 1.3, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 10px)", textWrap: "balance" }}>
-        {!ask && <p style={{ margin: 0 }}>{READ}</p>}
+        {!ask && <p style={{ margin: 0 }}>{g.read}</p>}
         <div role="status">{count}</div>
       </div>
     </div>
