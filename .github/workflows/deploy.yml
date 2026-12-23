@@ -41,7 +41,9 @@ jobs:
       - name: Replace the site files with the new build
         # -c compares file contents, not dates and sizes: a changed index.html with the same size
         # was once skipped, which left the page pointing at deleted files (a blank site).
-        run: rsync -rc --delete --exclude='.git' dist/ pages-branch/
+        # CNAME is the site's own domain (salongames.co.il). GitHub keeps it in this branch when it is set in
+        # Settings > Pages, and it is not part of the build, so it must not be deleted here.
+        run: rsync -rc --delete --exclude='.git' --exclude='/CNAME' dist/ pages-branch/
 
       - name: Commit and publish
         working-directory: pages-branch
