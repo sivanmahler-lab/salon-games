@@ -5,20 +5,16 @@ import { lsGet, lsSet } from "./soloHelpers";
 /* Extras: look (dark / light / large text), sounds and vibration, the all-evenings scoreboard, and the share image. */
 
 /* ---------------- look ---------------- */
-const DARK = { ...COLORS };
-const LIGHT = { bg: "#F6EEDF", bg2: "#EDE2CF", surface: "#FFFBF3", surfaceAlt: "#EFE4D2", border: "#D9CBB4", emerald: "#2F7A5F", amber: "#8F4E0A", purple: "#7A4FA8", coral: "#B8473F", sky: "#2F6694", lime: "#55772A", butter: "#86650F", text: "#1F1613", muted: "#5A4A40", ink: "#FFFFFF" };
-
 export function loadPrefs() {
   try { return { light: lsGet("salon-light") === "1", large: lsGet("salon-large") === "1", sound: lsGet("salon-sound") !== "0" }; } catch (e) { return { light: false, large: false, sound: true }; }
 }
 export function savePref(key, on) { lsSet(`salon-${key}`, on ? "1" : "0"); }
-export function applyLook(light) {
-  Object.assign(COLORS, light ? LIGHT : DARK);
+/* The light mode: the rooms are drawn by day instead of in the evening. The colours of the texts and buttons stay the same. */
+let light = false;
+export const isLight = () => light;
+export function applyLook(on) {
+  light = on;
   document.body.style.background = COLORS.bg;
-  // Tell the browser which look the page draws itself, so a phone's automatic "dark mode for websites"
-  // does not repaint it on top (that turned light-mode texts grey on black and titles black on dark green).
-  document.documentElement.style.colorScheme = light ? "only light" : "only dark";
-  document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", light ? "only light" : "only dark");
 }
 let soundOn = loadPrefs().sound;
 export function setSoundOn(on) { soundOn = on; window.__salonMute = !on; }
@@ -78,23 +74,24 @@ export async function shareScores(players) {
   const W = 1080, H = 360 + rows.length * 110 + 120;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
-  g.fillStyle = "#1F1613"; g.fillRect(0, 0, W, H);
-  const grad = g.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, "#F2A93B"); grad.addColorStop(1, "#F2A0A0");
-  g.fillStyle = grad; g.fillRect(0, 0, W, 16);
+  const KARANTINA = "700 104px Karantina, Heebo, sans-serif";
+  try { await Promise.all([document.fonts.load(KARANTINA, "סלון"), document.fonts.load("800 44px Heebo", "סלון")]); } catch (e) { /* drawn in the phone's own letters */ }
+  g.fillStyle = "#F5E6C9"; g.fillRect(0, 0, W, H);
+  ["#C65A3E", "#E6AC45", "#A9BF9A"].forEach((col, k) => { for (let x = k * 40; x < W; x += 120) { g.fillStyle = col; g.beginPath(); g.arc(x + 20, 0, 20, 0, Math.PI); g.fill(); } });
   g.direction = "rtl"; g.textAlign = "center";
-  g.fillStyle = "#F6EEDF"; g.font = "700 84px Fredoka, Rubik, Heebo, sans-serif"; g.fillText("משחקי סלון", W / 2, 150);
-  g.fillStyle = "#CDBFA8"; g.font = "500 40px Heebo, sans-serif"; g.fillText(`הניקוד של הערב · ${new Date().toLocaleDateString("he-IL")}`, W / 2, 225);
+  g.fillStyle = "#3B2318"; g.font = "700 150px Karantina, Heebo, sans-serif"; g.fillText("הערב בסלון", W / 2, 165);
+  g.font = "700 40px Heebo, sans-serif"; g.fillText(new Date().toLocaleDateString("he-IL"), W / 2, 232);
   rows.forEach((p, i) => {
-    const y = 300 + i * 110;
-    g.fillStyle = i === 0 ? "#F2A93B33" : "#2C201B"; g.fillRect(60, y, W - 120, 90);
-    g.textAlign = "right"; g.fillStyle = "#F6EEDF"; g.font = "800 44px Heebo, sans-serif";
-    g.fillText(`${["🥇", "🥈", "🥉"][i] || i + 1 + "."}  ${p.name}`, W - 90, y + 62);
-    g.textAlign = "left"; g.fillStyle = "#F2A93B"; g.font = "700 48px Fredoka, Rubik, sans-serif"; g.fillText(String(p.score), 90, y + 62);
+    const y = 290 + i * 110;
+    g.fillStyle = i === 0 ? "#E6AC45" : "#FFFAEE"; g.fillRect(60, y, W - 120, 92);
+    g.fillStyle = "#3B2318";
+    g.textAlign = "right"; g.font = "800 46px Heebo, sans-serif"; g.fillText(`${i + 1}.  ${p.name}`, W - 90, y + 62);
+    g.textAlign = "left"; g.font = "700 76px Karantina, Heebo, sans-serif"; g.fillText(String(p.score), 90, y + 70);
   });
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
   const file = new File([blob], "salon-scores.png", { type: "image/png" });
   try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "משחקי סלון" }); return; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "הערב בסלון" }); return; }
   } catch (e) { return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "salon-scores.png"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);

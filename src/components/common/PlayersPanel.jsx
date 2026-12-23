@@ -39,7 +39,7 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
         </button>
       )}
       {open && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" onClick={close}>
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#2B1810]/60 md:items-center" onClick={close}>
           <div onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
             <div className="flex items-center justify-between">
               <div className="font-black" style={{ color: COLORS.text }}>שחקנים ({room.players.length})</div>
@@ -49,7 +49,7 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
             <div className="flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-center" style={{ borderColor: COLORS.border }}>
               <div className="text-xs font-bold" style={{ color: COLORS.amber }}>להצטרפות שחקן נוסף</div>
               <QRCode text={joinUrl} size={150} />
-              <div className="rounded-xl border px-3 py-1 text-lg font-black tracking-widest" style={{ borderColor: COLORS.border, color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{roomCode}</div>
+              <div className="rounded-xl border px-3 py-1 text-2xl font-black tracking-widest" style={{ borderColor: COLORS.border, color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{roomCode}</div>
             </div>
 
             <div className="flex flex-col gap-2">

@@ -47,7 +47,7 @@ export default function AliasSolo({ onBack }) {
   const renameTeam = (i, name) => setTeams(teams.map((t, idx) => (idx === i ? { ...t, name } : t)));
 
   const startGame = () => {
-    notifySoloStartOnce({ game: "אליאס", names: teams.map((t, i) => (t.name || "").trim() || `קבוצה ${i + 1}`), namesLabel: "קבוצות" });
+    notifySoloStartOnce({ game: "רמזים", names: teams.map((t, i) => (t.name || "").trim() || `קבוצה ${i + 1}`), namesLabel: "קבוצות" });
     setTeams(teams.map((t, i) => ({ name: (t.name || "").trim() || `קבוצה ${i + 1}`, score: 0 })));
     deck.current = shuffle(ALIAS_WORDS);
     lastFirst = shuffle(teams.map((_, i) => i).filter((i) => i !== lastFirst))[0]; // a random team opens
@@ -115,7 +115,7 @@ export default function AliasSolo({ onBack }) {
 
   if (stage === "setup") {
     return (
-      <SoloScreen title="אליאס" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
+      <SoloScreen title="רמזים" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
         <Section title="כמה קבוצות">
           <Stepper value={teams.length} onMinus={() => setTeamCount(-1)} onPlus={() => setTeamCount(1)} minusLabel="פחות קבוצות" plusLabel="עוד קבוצה" />
           <div className="mt-3 space-y-2">
@@ -148,11 +148,11 @@ export default function AliasSolo({ onBack }) {
 
   if (stage === "ready") {
     return (
-      <SoloScreen title="אליאס" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
+      <SoloScreen title="רמזים" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
         <ScoreStrip items={scores} now={turn} color={COLOR()} />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <Lead color={COLOR()}>התור של</Lead>
-          <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{teams[turn].name}</h2>
+          <h2 className="text-6xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{teams[turn].name}</h2>
           <div className="max-w-[34ch]"><Note>מי שמסביר מחזיק את הטלפון ורואה את המילה. אסור להגיד אותה, או חלק ממנה.</Note></div>
           {played % teams.length !== 0 && teams.some((t) => t.score >= target) && (
             <div className="max-w-[34ch]"><Note>{teams.filter((t) => t.score >= target).map((t) => t.name).join(", ")} כבר הגיעו ליעד. הסבב נגמר כשכל הקבוצות שיחקו אותו מספר תורות.</Note></div>
@@ -166,7 +166,7 @@ export default function AliasSolo({ onBack }) {
   if (stage === "play") {
     const guessed = log.filter((x) => x.ok).length;
     return (
-      <SoloScreen title="אליאס" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
+      <SoloScreen title="רמזים" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
         <div className="flex items-baseline justify-between">
           <Clock seconds={timer.left} />
           <div className="text-sm" style={{ color: COLORS.muted }}>נוחשו <b className="text-lg tabular-nums" style={{ color: COLORS.text }}>{guessed}</b></div>
@@ -202,7 +202,7 @@ export default function AliasSolo({ onBack }) {
   if (stage === "review") {
     const d = aliasDelta(log, penalty);
     return (
-      <SoloScreen title="אליאס" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
+      <SoloScreen title="רמזים" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
         <div className="flex flex-col items-center gap-2 pt-4 text-center">
           <Lead color={COLOR()}>{teams[turn].name}</Lead>
           {log.some((x) => x.timeout) && <Feedback kind="time">הזמן נגמר!</Feedback>}
@@ -215,7 +215,7 @@ export default function AliasSolo({ onBack }) {
               key={i}
               onClick={() => setLog(flipAliasWord(log, i))}
               className="flex min-h-[50px] w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-right"
-              style={{ borderColor: x.ok ? COLORS.emerald : COLORS.border, background: "rgba(255,255,255,0.04)" }}
+              style={{ borderColor: x.ok ? COLORS.emerald : COLORS.border, background: "#FFFAEE" }}
             >
               <span className="break-words font-semibold" style={{ color: COLORS.text, textDecoration: x.ok ? "none" : "line-through", opacity: x.ok ? 1 : 0.65 }}>{x.w}</span>
               <span className="whitespace-nowrap text-sm font-bold" style={{ color: x.ok ? COLORS.emerald : COLORS.coral }}>
@@ -232,11 +232,11 @@ export default function AliasSolo({ onBack }) {
   // end
   const rank = teams.slice().sort((a, b) => b.score - a.score);
   return (
-    <SoloScreen title="אליאס" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
+    <SoloScreen title="רמזים" onBack={onBack} scores={stage === "setup" ? null : teams.map((t) => ({ name: t.name, score: t.score }))}>
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
         <Confetti burstKey={reduceMotion() ? 0 : 1} />
         <Lead color={COLOR()}>🏆 ניצחה</Lead>
-        <h2 className="salon-pop text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{rank[0].name}</h2>
+        <h2 className="salon-pop text-6xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{rank[0].name}</h2>
         <Note><bdi dir="ltr">{rank[0].score}</bdi> נקודות</Note>
       </div>
       <div className="mt-6"><ScoreStrip items={scores} color={COLOR()} /></div>

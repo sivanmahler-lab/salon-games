@@ -146,8 +146,8 @@ export default function LexiconQuiz({ onBack }) {
       {/* compact during the round, so the answers and "הבאה" fit on one phone screen without scrolling */}
       <LevelPick level={level} onPick={changeLevel} compact />
       <p className="mt-2 text-center text-sm font-bold" style={{ color: COLORS.muted }}>מה פירוש המילה?</p>
-      <div className="mt-1.5 rounded-[28px] px-5 py-4 text-center" style={{ background: COLORS.ink === "#FFFFFF" ? "#FFFBF3" : "#F6EEDF", border: `1px solid ${COLORS.border}` }}>
-        <div className="font-semibold" style={{ color: "#1F1613", fontFamily: "Fredoka, Rubik, sans-serif", fontSize: "clamp(28px, 8vw, 44px)", lineHeight: 1.2 }}>{q.word}</div>
+      <div className="mt-1.5 rounded-[28px] px-5 py-4 text-center" style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}` }}>
+        <div className="font-extrabold" style={{ color: "#3B2318", fontSize: "clamp(28px, 8vw, 44px)", lineHeight: 1.2 }}>{q.word}</div>
       </div>
       <div className="mt-3 flex flex-col gap-2">
         {q.options.map((opt) => {

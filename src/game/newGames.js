@@ -68,6 +68,7 @@ export function imposterFinish(room, guess = null) {
 
 /* ---- Boggle ---- */
 export const BOGGLE_SECONDS = 90;
+export const CUBES_MS = 1600; // how long the cubes are shaken at the start of a round, before the clock starts
 // Weighted by how often each letter appears in Hebrew words (final forms are shown as regular letters).
 const LETTER_WEIGHTS = { "ו": 10, "י": 11, "ה": 9, "א": 8, "ל": 8, "ר": 7, "ת": 7, "מ": 7, "ב": 6, "ש": 6, "נ": 5, "ע": 5, "ד": 4, "כ": 4, "ח": 3, "ק": 3, "פ": 3, "צ": 2, "ס": 2, "ג": 2, "ז": 2, "ט": 2 };
 const SOFIT = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
@@ -109,7 +110,7 @@ export function wordOnBoard(board, word) {
   return board.some((_, i) => go(i, 0));
 }
 
-export const BOGGLE_POINTS_TEXT = "ניקוד לפי אורך: 3–4 אותיות = נקודה · 5 = 2 · 6 = 3 · 7 = 5 · 8 ומעלה = 11";
+export const BOGGLE_POINTS_TEXT = "עד 4 אותיות נקודה, 5 אותיות שתיים, 6 שלוש, 7 חמש, 8 ומעלה 11";
 export const wordPoints = (w) => { const n = [...w].length; return n < 3 ? 0 : n <= 4 ? 1 : n === 5 ? 2 : n === 6 ? 3 : n === 7 ? 5 : 11; };
 
 export function newBoggleRound(prev = null) {

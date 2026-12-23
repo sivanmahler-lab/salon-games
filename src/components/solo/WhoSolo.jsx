@@ -171,7 +171,7 @@ export default function WhoSolo({ onBack }) {
       <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : scoreRows}>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <Lead color={COLOR()}>{players.length ? "התור של" : "מוכנים?"}</Lead>
-          <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{name}</h2>
+          <h2 className="text-6xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{name}</h2>
           <div className="max-w-[34ch]"><Note>מי שמנחש מחזיק את הטלפון מול הפנים, והמסך פונה אל כל השאר. כולם רואים את הדמות חוץ ממנו, ונותנים רמזים בלי להגיד את השם. אפשר לשאול שאלות שעונים עליהן כן או לא. כשמצליחים, מישהו אחר לוחץ "נכון".</Note></div>
         </div>
         <Btn full variant="primary" onClick={countdown}>מתחילים לספור</Btn>
@@ -185,7 +185,7 @@ export default function WhoSolo({ onBack }) {
       <SoloScreen title="מי אני" onBack={onBack} scores={stage === "setup" ? null : scoreRows}>
         <Lead color={COLOR()}>{name}</Lead>
         <div className="flex flex-1 items-center justify-center">
-          <div className="text-[8rem] font-black leading-none" style={{ color: COLOR(), fontFamily: "Fredoka, Rubik, sans-serif" }}>{timer.left || "קדימה"}</div>
+          <div className="text-[8rem] font-black leading-none" style={{ color: COLOR(), fontFamily: "Karantina, Heebo, sans-serif" }}>{timer.left || "קדימה"}</div>
         </div>
       </SoloScreen>
     );
@@ -208,7 +208,7 @@ export default function WhoSolo({ onBack }) {
           <Btn variant="success" className="!py-5 !text-xl" onClick={() => mark(true)}>נכון</Btn>
           <Btn variant="subtle" className="!py-5 !text-xl" onClick={() => mark(false)}>לא הפעם</Btn>
         </div>
-        <div className="mt-2.5"><Btn full variant="ghost" onClick={swap}>🔄 אף אחד לא מכיר את הדמות? החליפו דמות</Btn></div>
+        <div className="mt-2.5"><Btn full variant="ghost" onClick={swap}>אף אחד לא מכיר את הדמות? החליפו דמות</Btn></div>
       </SoloScreen>
     );
   }
@@ -228,7 +228,7 @@ export default function WhoSolo({ onBack }) {
       </div>
       <div className="mt-5 space-y-2">
         {log.map((x, i) => (
-          <div key={i} className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3" style={{ borderColor: x.ok ? COLORS.emerald : COLORS.border, background: "rgba(255,255,255,0.04)" }}>
+          <div key={i} className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3" style={{ borderColor: x.ok ? COLORS.emerald : COLORS.border, background: "#FFFAEE" }}>
             <span className="break-words font-semibold" style={{ color: COLORS.text, textDecoration: x.ok ? "none" : "line-through", opacity: x.ok ? 1 : 0.65 }}>{x.w}</span>
             <span className="whitespace-nowrap text-sm font-bold" style={{ color: x.ok ? COLORS.emerald : COLORS.coral }}>{x.ok ? "נוחשה" : "לא נוחשה"}</span>
           </div>
@@ -255,7 +255,7 @@ function WhoResults({ players, totals, history, onAgain, onBack }) {
       <div className="flex flex-col items-center gap-2 pt-4 text-center">
         {players.length > 0 && (totals[ranking[0]] || 0) > 0 && <Confetti burstKey={reduceMotion() ? 0 : 1} />}
         <Lead color={COLOR()}>{players.length && (totals[ranking[0]] || 0) > 0 ? "🏆 ניצח/ה" : "סוף המשחק"}</Lead>
-        {players.length > 0 && (totals[ranking[0]] || 0) > 0 && <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{ranking[0]}</h2>}
+        {players.length > 0 && (totals[ranking[0]] || 0) > 0 && <h2 className="text-6xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{ranking[0]}</h2>}
         <Note>{history.length} תורות, {guessed} דמויות נוחשו</Note>
       </div>
       {players.length > 0 && (

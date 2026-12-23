@@ -32,7 +32,7 @@ export default function EveningEnd({ roomCode }) {
     <div className="space-y-3">
       <div className="rounded-2xl border p-3 text-center" style={box}>
         {sent ? (
-          <div className="text-sm font-bold" style={{ color: COLORS.text }}>תודה! זה עוזר לשפר את המשחק 💛</div>
+          <div className="text-sm font-bold" style={{ color: COLORS.text }}>תודה! זה עוזר לשפר את המשחק</div>
         ) : (
           <>
             <div className="mb-2 text-sm font-bold" style={{ color: COLORS.text }}>איך היה הערב?</div>
@@ -54,10 +54,10 @@ export default function EveningEnd({ roomCode }) {
         )}
       </div>
 
-      <Btn full variant="ghost" onClick={() => setHost(true)}>🎉 רוצים לארח ערב משלכם?</Btn>
+      <Btn full variant="ghost" onClick={() => setHost(true)}>רוצים לארח ערב משלכם?</Btn>
 
       {host && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" onClick={() => setHost(false)}>
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[#2B1810]/60 md:items-center" onClick={() => setHost(false)}>
           <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col gap-3 rounded-t-3xl border p-5 text-right md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
             <div className="text-lg font-black" style={{ color: COLORS.text }}>מארחים ערב משלכם</div>
             <ol className="list-decimal space-y-1.5 pr-5 text-sm" style={{ color: COLORS.text }}>

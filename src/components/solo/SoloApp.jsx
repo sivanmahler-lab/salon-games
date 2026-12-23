@@ -7,7 +7,7 @@ import HowToPlay from "../common/HowToPlay";
 import { trackStart } from "../../utils/stats";
 import { soloGameOpened, soloLeft } from "../../utils/notify";
 import { useScrollTop } from "../../utils/extras";
-import { GameTile, GameEdge, gameLook } from "../common/GameLook";
+import { GameTile, gameLook } from "../common/GameLook";
 import AliasSolo from "./AliasSolo";
 import WhoSolo from "./WhoSolo";
 import PsySolo from "./PsySolo";
@@ -15,7 +15,7 @@ import LexiconQuiz from "./LexiconQuiz";
 import BogglePractice from "./BogglePractice";
 
 const GAMES = [
-  { id: "alias", title: "אליאס", desc: "מסבירים מילה בלי להגיד אותה. הקבוצה מנחשת לפני שהזמן נגמר.", meta: "2–4 קבוצות · טיימר · ניקוד", icon: Zap, get color() { return COLORS.butter; } },
+  { id: "alias", title: "רמזים", desc: "מסבירים מילה בלי להגיד אותה. הקבוצה מנחשת לפני שהזמן נגמר.", meta: "2–4 קבוצות · טיימר · ניקוד", icon: Zap, get color() { return COLORS.butter; } },
   { id: "who", title: "מי אני", desc: "הקבוצה נותנת רמזים, אחד מנחש. מקצועות, אוכל, מקומות, ישראלים ועוד.", meta: "טלפון אחד או כל אחד בטלפון שלו", icon: Brain, get color() { return COLORS.purple; } },
   { id: "psy", title: "הפסיכולוג", desc: "אחד יוצא מהחדר, כולם מסכימים על חוק סודי, והוא צריך לגלות אותו מהתשובות.", meta: "שאלות לדוגמה", icon: Stethoscope, get color() { return COLORS.emerald; } },
 ];
@@ -23,7 +23,7 @@ const GAMES = [
 /* games to play alone, to practise or pass the time */
 const ALONE = [
   { id: "lexquiz", title: "חידון לקסיקון", desc: "מילה לועזית וארבע הגדרות. בוחרים את האמיתית, 10 שאלות בסבב.", meta: "לבד · שיא אישי", icon: BookOpen, get color() { return COLORS.sky; } },
-  { id: "boggle1", title: "אימון בוגל", desc: "90 שניות על לוח של 16 אותיות. כל מילה נבדקת מול רשימת מילים בעברית.", meta: "לבד · שיא אישי", icon: Grid3x3, get color() { return COLORS.lime; } },
+  { id: "boggle1", title: "אימון קוביות", desc: "90 שניות על לוח של 16 אותיות. כל מילה נבדקת מול רשימת מילים בעברית.", meta: "לבד · שיא אישי", icon: Grid3x3, get color() { return COLORS.lime; } },
 ];
 
 /* The one-phone games: one phone in the middle of the room, and everyone around it. */
@@ -52,7 +52,7 @@ export default function SoloApp({ onExit, practice }) {
         </button>
       </div>
 
-      <h1 className="mt-4 text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{practice ? "אימון" : "משחקי סלון"}</h1>
+      <h1 className="mt-4 text-5xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{practice ? "אימון" : "משחקי סלון"}</h1>
       <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>{practice ? "משחקים לבד ומנסים לשבור את השיא שלך." : "טלפון אחד לכולם. מעבירים אותו בין השחקנים."}</p>
 
       <div className="mt-6 space-y-3">
@@ -62,19 +62,18 @@ export default function SoloApp({ onExit, practice }) {
             <button
               key={g.id}
               onClick={() => { trackStart(g.id, "solo", null); soloGameOpened(); setGame(g.id); }}
-              className="relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border-2 p-4 pe-6 text-right transition-all active:scale-[0.98]"
-              style={{ borderColor: gameLook(g.id)?.color || COLORS.border, background: COLORS.surface }}
+              className="relative flex w-full items-center gap-4 rounded-xl border-2 p-3 text-right transition-all active:scale-[0.98]"
+              style={{ borderColor: COLORS.text, background: COLORS.surface }}
             >
-              <GameEdge id={g.id} side="left" />
               {gameLook(g.id) ? <GameTile id={g.id} size={48} /> : (
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}>
                   <Icon size={22} color={COLORS.ink} strokeWidth={2.2} />
                 </div>
               )}
               <div className="flex-1">
-                <div className="text-lg font-bold" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</div>
-                <div className="text-xs leading-relaxed" style={{ color: COLORS.muted }}>{g.desc}</div>
-                <div className="mt-1 text-[11px]" style={{ color: g.color }}>{g.meta}</div>
+                <div className="text-3xl font-bold leading-none" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{g.title}</div>
+                <div className="text-sm leading-snug" style={{ color: COLORS.muted }}>{g.desc}</div>
+                <div className="mt-0.5 text-xs font-bold" style={{ color: COLORS.muted }}>{g.meta}</div>
               </div>
               <ChevronLeft size={20} color={COLORS.muted} />
             </button>

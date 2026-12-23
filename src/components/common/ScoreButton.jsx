@@ -26,7 +26,7 @@ export default function ScoreButton({ rows, title = "הניקוד עכשיו", c
         </button>
       )}
       {open && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[#2B1810]/60 md:items-center" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="flex max-h-[85dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-black" style={{ color: COLORS.text }}><Trophy size={18} color={COLORS.amber} /> {title}</div>
@@ -69,7 +69,7 @@ export function SettingsButton({ prefs, onChange, showGear, onStats }) {
         <Settings size={15} />
       </button>}
       {open && (
-        <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[95] flex items-end justify-center bg-[#2B1810]/60 md:items-center" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col gap-2 rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
             <div className="mb-1 flex items-center justify-between">
               <div className="font-black" style={{ color: COLORS.text }}>הגדרות תצוגה</div>

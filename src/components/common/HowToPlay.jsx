@@ -52,7 +52,7 @@ const GAMES = [
     ],
   },
   {
-    title: "אליאס",
+    title: "רמזים",
     color: COLORS.amber,
     goal: "להסביר מילה כדי שהאחרים ינחשו אותה.",
     steps: [
@@ -75,7 +75,7 @@ const GAMES = [
     ],
   },
   {
-    title: "בוגל",
+    title: "קוביות",
     color: COLORS.emerald,
     goal: "למצוא הכי הרבה מילים בלוח של 16 אותיות.",
     steps: [
@@ -121,7 +121,7 @@ export default function HowToPlay({ onClose }) {
     <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: COLORS.bg }} dir="rtl" role="dialog" aria-label="הוראות משחק">
       <div className="mx-auto max-w-md px-5 pb-10 pt-5 md:max-w-xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-2xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>איך משחקים?</h2>
+          <h2 className="text-4xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>איך משחקים?</h2>
           <button onClick={onClose} aria-label="סגירה" className="flex h-10 w-10 items-center justify-center rounded-full" style={{ background: COLORS.surfaceAlt, color: COLORS.text }}>
             <X size={20} />
           </button>

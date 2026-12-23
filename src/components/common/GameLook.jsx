@@ -3,25 +3,21 @@ import { Check } from "lucide-react";
 import { COLORS, GAME_DEFS } from "../../constants/theme";
 import { Avatar } from "./UIComponents";
 
-/* ============================================================================
-   A small identity for every game: its accent colour, its icon, and a motif that
-   does not depend on colour (a sign in the corner of the tile and a pattern in the
-   background), so a game is recognised even by someone who does not tell colours apart.
-   Pure CSS: no pictures, nothing extra to download.
-============================================================================ */
+/* A small sign for every game, on one of the four warm colours. The sign differs, not only the colour,
+   so a game is recognised even by someone who does not tell colours apart. */
 
 // The one-phone and practice screens use their own names for the same games.
 const ALIAS_IDS = { who: "whoami", psy: "shrink", lexquiz: "lexicon", boggle1: "boggle" };
 const gameId = (id) => ALIAS_IDS[id] || id;
-
+const CLAY = ["#A8452F", "#FFFAEE"], MUSTARD = ["#E6AC45", "#3B2318"], SAGE = ["#A9BF9A", "#3B2318"], PETROL = ["#1F4F55", "#FFFAEE"];
 const LOOK = {
-  whoami: { sign: "?", pattern: "dots" }, // a question mark: who am I?
-  shrink: { sign: "✎", pattern: "waves" }, // the therapist's notepad
-  alias: { sign: "»", pattern: "stripes" }, // speed: explaining against the clock
-  lexicon: { sign: "א·A", pattern: "lines" }, // a foreign word and its Hebrew meaning, ruled like a dictionary
-  imposter: { sign: "◐", pattern: "zigzag" }, // half a face: one of us is hiding
-  boggle: { sign: "▦", pattern: "grid" }, // the letter board
-  five: { sign: "5", pattern: "plus" }, // five answers
+  whoami: { sign: "?", paint: CLAY },
+  shrink: { sign: "!?", paint: SAGE },
+  alias: { sign: "60", paint: MUSTARD }, // a minute on the clock
+  lexicon: { sign: "אב", paint: PETROL },
+  imposter: { sign: "X", paint: CLAY },
+  boggle: { sign: "ק", paint: SAGE },
+  five: { sign: "5", paint: MUSTARD },
 };
 
 export function gameDef(id) {
@@ -38,57 +34,21 @@ export function gameLook(id) {
   return { ...LOOK[g.id], id: g.id, title: g.title, color: g.color, icon: g.icon };
 }
 
-// The background motif of a game, drawn with CSS gradients in its accent colour.
-export function gamePattern(id, strength = 0.16) {
-  const L = gameLook(id);
-  if (!L) return undefined;
-  const a = Math.round(strength * 255).toString(16).padStart(2, "0");
-  const c = `${L.color}${a}`;
-  switch (L.pattern) {
-    case "dots": return `radial-gradient(${c} 1.6px, transparent 1.8px) 0 0 / 12px 12px`;
-    case "waves": return `repeating-radial-gradient(circle at 0 100%, transparent 0 8px, ${c} 8px 9.5px)`;
-    case "stripes": return `repeating-linear-gradient(-45deg, ${c} 0 3px, transparent 3px 11px)`;
-    case "lines": return `repeating-linear-gradient(0deg, ${c} 0 1.5px, transparent 1.5px 10px)`;
-    case "zigzag": return `linear-gradient(135deg, ${c} 25%, transparent 25%) -6px 0 / 12px 12px, linear-gradient(225deg, ${c} 25%, transparent 25%) -6px 0 / 12px 12px`;
-    case "grid": return `linear-gradient(${c} 1.5px, transparent 1.5px) 0 0 / 11px 11px, linear-gradient(90deg, ${c} 1.5px, transparent 1.5px) 0 0 / 11px 11px`;
-    case "plus": return `radial-gradient(circle, ${c} 2.2px, transparent 2.4px) 0 0 / 14px 14px, radial-gradient(circle, ${c} 2.2px, transparent 2.4px) 7px 7px / 14px 14px`;
-    default: return undefined;
-  }
-}
-
-/* The game's tile: icon on its colour, with the game's sign in the corner. Replaces the plain icon square. */
 export function GameTile({ id, size = 48 }) {
   const L = gameLook(id);
   if (!L) return null;
-  const Icon = L.icon;
-  return (
-    // sizes in rem, so the tile grows with the TV screen and with "large text" like everything around it
-    <div aria-hidden="true" className="relative flex shrink-0 items-center justify-center rounded-xl" style={{ width: `${size / 16}rem`, height: `${size / 16}rem`, background: L.color, overflow: "hidden" }}>
-      <Icon style={{ width: "46%", height: "46%" }} color={COLORS.ink} strokeWidth={2.2} />
-      <span
-        className="absolute flex items-center justify-center rounded-full font-black leading-none"
-        style={{ bottom: -2, left: -2, minWidth: `${(size * 0.46) / 16}rem`, height: `${(size * 0.46) / 16}rem`, padding: "0 0.2rem", fontSize: `${(size * (L.sign.length > 1 ? 0.2 : 0.28)) / 16}rem`, background: COLORS.ink, color: L.color, border: `2px solid ${L.color}`, fontFamily: "Fredoka, Rubik, sans-serif" }}
-      >
-        {L.sign}
-      </span>
-    </div>
-  );
+  // sizes in rem, so the tile grows with "large text" like everything around it
+  return <span aria-hidden="true" className="flex shrink-0 items-center justify-center rounded-lg" style={{ width: `${size / 16}rem`, height: `${size / 16}rem`, background: L.paint[0], color: L.paint[1], border: "2px solid #3B2318", fontFamily: "Karantina, Heebo, sans-serif", fontWeight: 700, fontSize: `${(size * 0.74) / 16}rem`, lineHeight: 1 }}>{L.sign}</span>;
 }
 
-/* A strip of the game's pattern, for the side of a card (the card stays readable: the pattern never sits behind text). */
-export function GameEdge({ id, side = "right", width = 10 }) {
-  return <div aria-hidden="true" className="pointer-events-none absolute inset-y-0" style={{ [side]: 0, width, background: gamePattern(id, 0.55), opacity: 0.9 }} />;
-}
-
-/* The game's name with its tile and pattern: in the title bar during the game, and on the phones. */
+/* The game's name with its sign: in the title bar during the game, and on the phones. */
 export function GameChip({ id, small, style, label }) {
   const L = gameLook(id);
   if (!L) return null;
   return (
-    <div className="inline-flex max-w-full items-center gap-2 rounded-full border-2 py-1 pe-3 ps-1" style={{ borderColor: L.color, background: COLORS.surface, ...style }}>
-      <GameTile id={id} size={small ? 26 : 32} />
-      <span className="truncate font-black" style={{ color: COLORS.text, fontSize: small ? "0.8rem" : "0.95rem", fontFamily: "Fredoka, Rubik, sans-serif" }}>{label || L.title}</span>
-      <span aria-hidden="true" className="shrink-0 rounded" style={{ width: "1.5rem", height: "1rem", background: gamePattern(id, 0.6) }} />
+    <div className="inline-flex max-w-full items-center gap-2" style={style}>
+      <GameTile id={id} size={small ? 30 : 36} />
+      <span className="truncate" style={{ color: COLORS.text, fontWeight: 700, fontSize: small ? "1.7rem" : "2.1rem", lineHeight: 1.1, fontFamily: "Karantina, Heebo, sans-serif" }}>{label || L.title}</span>
     </div>
   );
 }
@@ -143,7 +103,7 @@ export function WaitRoster({ players, isDone, myId, next, tip }) {
         })}
       </div>
       {next && <div className="mt-2 text-xs font-bold" style={{ color: COLORS.muted }}>{next}</div>}
-      {tip && <div className="mt-1.5 text-xs" style={{ color: COLORS.muted }}>💡 {tip}</div>}
+      {tip && <div className="mt-1.5 text-xs" style={{ color: COLORS.muted }}>{tip}</div>}
     </div>
   );
 }

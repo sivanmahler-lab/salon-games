@@ -55,7 +55,7 @@ export function roomForHost(room) {
 export function runningGame(room) {
   if (room.paused) return null;
   if ((room.screen === "whoami" || room.screen === "alias") && room[room.screen]?.phase === "playing") return room.screen;
-  return room.screen === "boggle" && room.boggle?.phase === "play" ? "boggle" : null;
+  return room.screen === "boggle" && room.boggle?.phase === "play" && !room.boggle.mix ? "boggle" : null;
 }
 // Everything except the seconds: if this did not change, there is nothing to send.
 export function stateKey(packed) {

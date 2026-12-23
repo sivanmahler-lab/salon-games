@@ -17,7 +17,8 @@ export const exitFullscreen = () => {
 const CHANGE = ["fullscreenchange", "webkitfullscreenchange"];
 const FAIL = ["fullscreenerror", "webkitfullscreenerror"];
 
-export default function FullscreenButton() {
+// What the button knows and does, for a screen that draws its own button.
+export function useFullscreen() {
   const [on, setOn] = useState(() => supported() && isOn());
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -37,23 +38,31 @@ export default function FullscreenButton() {
     const t = setTimeout(() => setFailed(false), 5000);
     return () => clearTimeout(t);
   }, [failed]);
-  if (!supported()) return null;
   const press = () => {
     if (isOn()) { exitFullscreen(); return; }
     try { Promise.resolve(enter()).catch(() => setFailed(true)); } catch (e) { setFailed(true); }
   };
+  return { supported: supported(), on, failed, press, label: on ? "יציאה ממסך מלא" : "מסך מלא" };
+}
+
+export default function FullscreenButton() {
+  const { supported: can, on, failed, press, label } = useFullscreen();
+  if (!can) return null;
   const Icon = on ? Minimize : Maximize;
-  const label = on ? "יציאה ממסך מלא" : "מסך מלא";
   return (
     <>
       <button type="button" onClick={press} aria-label={label} title={label} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.text, background: COLORS.surfaceAlt }}>
         <Icon size={16} /> <span className="[@media(max-width:600px)]:hidden">{label}</span>
       </button>
-      {failed && (
-        <div role="status" className="pointer-events-none fixed inset-x-0 top-14 z-[99] flex justify-center px-4">
-          <div className="rounded-2xl border px-4 py-2 text-center text-sm font-bold" style={{ background: COLORS.surface, borderColor: COLORS.amber, color: COLORS.text }}>הדפדפן הזה לא אפשר מסך מלא. המשחק ממשיך כרגיל.</div>
-        </div>
-      )}
+      {failed && <NoFullscreen />}
     </>
+  );
+}
+
+export function NoFullscreen() {
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-0 top-14 z-[99] flex justify-center px-4">
+      <div className="rounded-2xl border px-4 py-2 text-center text-sm font-bold" style={{ background: COLORS.surface, borderColor: COLORS.amber, color: COLORS.text }}>הדפדפן הזה לא אפשר מסך מלא. המשחק ממשיך כרגיל.</div>
+    </div>
   );
 }

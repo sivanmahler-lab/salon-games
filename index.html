@@ -3,28 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>סלון SALON</title>
+    <title>סלון</title>
+    <meta name="description" content="משחקי חברה לערב עם חברים: כולם משחקים מהטלפונים, והטלוויזיה היא השולחן. בלי התקנות ובחינם." />
+
+    <!-- what is shown when a link to the site (or to a room) is sent in WhatsApp and elsewhere; these need a full address -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="he_IL" />
+    <meta property="og:site_name" content="סלון" />
+    <meta property="og:title" content="סלון: משחקים לערב עם חברים" />
+    <meta property="og:description" content="כולם משחקים מהטלפונים, והטלוויזיה היא השולחן. בלי התקנות ובחינם." />
+    <meta property="og:image" content="https://salongames.co.il/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ספה טרקוטה וקרני שמש, והשם סלון" />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <!-- iOS: makes "הוספה למסך הבית" behave like a real app (no Safari chrome) -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="SALON" />
-    <meta name="theme-color" content="#1F1613" />
-    <!-- the page has its own dark and light looks: phones must not apply their automatic dark mode on top -->
-    <meta name="color-scheme" content="only dark" />
+    <meta name="apple-mobile-web-app-title" content="סלון" />
+    <meta name="theme-color" content="#F5E6C9" />
+    <!-- the page has one bright look: phones must not apply their automatic dark mode on top -->
+    <meta name="color-scheme" content="only light" />
 
     <!-- iOS home-screen icon (also covers older iPhones/iPads via the sized variants) -->
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <link rel="apple-touch-icon" sizes="120x120" href="/icons/apple-touch-icon-120.png" />
-    <link rel="apple-touch-icon" sizes="152x152" href="/icons/apple-touch-icon-152.png" />
-    <link rel="apple-touch-icon" sizes="167x167" href="/icons/apple-touch-icon-167.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" />
+    <link rel="apple-touch-icon" sizes="120x120" href="/icons/apple-touch-icon-120.png?v=2" />
+    <link rel="apple-touch-icon" sizes="152x152" href="/icons/apple-touch-icon-152.png?v=2" />
+    <link rel="apple-touch-icon" sizes="167x167" href="/icons/apple-touch-icon-167.png?v=2" />
 
     <!-- browser tab favicon -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=2" />
 
     <!-- Android/other PWA support (bonus, doesn't affect iOS) -->
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest?v=2" />
   </head>
   <body>
     <div id="root"></div>

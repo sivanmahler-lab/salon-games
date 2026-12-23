@@ -134,7 +134,7 @@ export default function WhoRoom({ modeSection }) {
         {cur ? (
           <>
             <span className="text-xs" style={{ color: myTurn ? COLORS.ink : COLORS.muted }}>התור של</span>
-            <b className="text-xl font-black" style={{ color: myTurn ? COLORS.ink : COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>
+            <b className="text-3xl font-black" style={{ color: myTurn ? COLORS.ink : COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>
               {cur.presence.name || "שחקן"}{myTurn ? " (אני)" : ""}
             </b>
           </>
