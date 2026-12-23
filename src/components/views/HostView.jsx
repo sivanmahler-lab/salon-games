@@ -4,6 +4,7 @@ import {
   ChevronLeft, Check, Copy, Stethoscope, DoorOpen, Eye, ExternalLink, Pause, Play, SkipForward, ThumbsUp, QrCode,
 } from "lucide-react";
 import { COLORS, CATEGORIES, GAME_DEFS, playersNote } from "../../constants/theme";
+import { CUBES_MS } from "../../game/newGames";
 import { packRoom, decksOf, stateKey, runningGame } from "../../utils/roomWire";
 import { createRoomChannel, listenHere, generateRoomCode, normalizeRoomCode, roomReducer, createInitialRoom } from "../../utils/roomSync";
 import { Btn, GlassCard, Avatar, Logo, QRCode, TopBar, HostBarContext, openPlayers } from "../common/UIComponents";
@@ -235,7 +236,7 @@ function EventButton({ room, dispatch }) {
                     <button key={p.id} onClick={() => pickPack(p)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={chip(pack === p.id)}>{p.icon} {p.label}</button>
                   ))}
                 </div>
-                <p className="text-xs" style={{ color: COLORS.muted }}>{packs.some((p) => p.who.length) ? "מילים מתאימות לאליאס ולמתחזה, ודמויות למי אני." : "מילים מתאימות לאליאס ולמתחזה."} אפשר גם בלי.</p>
+                <p className="text-xs" style={{ color: COLORS.muted }}>{packs.some((p) => p.who.length) ? "מילים מתאימות לרמזים ולמתחזה, ודמויות למי אני." : "מילים מתאימות לרמזים ולמתחזה."} אפשר גם בלי.</p>
               </div>
             )}
             {kind === "birthday" && (
@@ -259,7 +260,7 @@ function EventButton({ room, dispatch }) {
             )}
             <div className="flex flex-col gap-1">
               <div className="text-sm font-bold" style={{ color: COLORS.text }}>מילים משלכם (לא חובה)</div>
-              <p className="text-xs" style={{ color: COLORS.muted }}>מילה בכל שורה: שמות של חברים או עובדים, בדיחות פנימיות, מקומות משותפים. הן ייכנסו לאליאס, למי אני ולמתחזה, לצד המילים הרגילות.</p>
+              <p className="text-xs" style={{ color: COLORS.muted }}>מילה בכל שורה: שמות של חברים או עובדים, בדיחות פנימיות, מקומות משותפים. הן ייכנסו לרמזים, למי אני ולמתחזה, לצד המילים הרגילות.</p>
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} className="w-full rounded-xl border bg-transparent p-3 text-sm outline-none" style={{ borderColor: COLORS.border, color: COLORS.text }} placeholder={"למשל:\nהטיול לגליל\nהמנגל של אבא\nדנה"} />
             </div>
             <div className="flex gap-2">
@@ -495,11 +496,11 @@ export function HostAlias({ room, dispatch, onBack }) {
       room={room}
       dispatch={dispatch}
       gameKey="alias"
-      title="אליאס"
+      title="רמזים"
       color={gameColor("alias")}
       stampLabel="המילה מוצגת רק בטלפון של מי שמסביר עכשיו"
       onBack={onBack}
-      helpTitle="איך משחקים ב'אליאס' (מסך מנחה)"
+      helpTitle="איך משחקים ב'רמזים' (מסך מנחה)"
       helpSteps={[
         "לפני שמתחילים מחלקים את המשתתפים לשתי קבוצות: לחיצה על שם מעבירה אותו לקבוצה השנייה.",
         "הקבוצות משחקות לסירוגין. בכל תור מסביר שחקן אחד מהקבוצה, וכולם בקבוצה מסבירים לפני שמישהו מסביר שוב.",
@@ -994,6 +995,14 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }
     const t = setInterval(() => localDispatch(running === "boggle" ? { type: "BOG_TICK" } : { type: "TICK", game: running }), 1000);
     return () => clearInterval(t);
   }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The cubes are shaken for a moment at the start of a round; then the letters are set and the clock starts.
+  const mixing = room.screen === "boggle" && !!room.boggle?.mix;
+  useEffect(() => {
+    if (!mixing) return undefined;
+    const t = setTimeout(() => localDispatch({ type: "BOG_SET" }), CUBES_MS);
+    return () => clearTimeout(t);
+  }, [mixing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Closing the room goes back to the entry screen, which has no such button: leave full screen with it.
   useEffect(() => exitFullscreen, []);

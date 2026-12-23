@@ -173,7 +173,7 @@ export function PlayerAlias({ room, dispatch, myId }) {
           animate={{ x: 0, rotate: dragX / 20 }}
           style={{ x: dragX }}
         >
-          <PartyCard big stampColor={gameColor("alias")} stampLabel="אליאס">{a.deck[a.cursor]}</PartyCard>
+          <PartyCard big stampColor={gameColor("alias")} stampLabel="רמזים">{a.deck[a.cursor]}</PartyCard>
         </motion.div>
         {solo ? (
           <div className="w-full">

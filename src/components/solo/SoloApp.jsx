@@ -15,7 +15,7 @@ import LexiconQuiz from "./LexiconQuiz";
 import BogglePractice from "./BogglePractice";
 
 const GAMES = [
-  { id: "alias", title: "אליאס", desc: "מסבירים מילה בלי להגיד אותה. הקבוצה מנחשת לפני שהזמן נגמר.", meta: "2–4 קבוצות · טיימר · ניקוד", icon: Zap, get color() { return COLORS.butter; } },
+  { id: "alias", title: "רמזים", desc: "מסבירים מילה בלי להגיד אותה. הקבוצה מנחשת לפני שהזמן נגמר.", meta: "2–4 קבוצות · טיימר · ניקוד", icon: Zap, get color() { return COLORS.butter; } },
   { id: "who", title: "מי אני", desc: "הקבוצה נותנת רמזים, אחד מנחש. מקצועות, אוכל, מקומות, ישראלים ועוד.", meta: "טלפון אחד או כל אחד בטלפון שלו", icon: Brain, get color() { return COLORS.purple; } },
   { id: "psy", title: "הפסיכולוג", desc: "אחד יוצא מהחדר, כולם מסכימים על חוק סודי, והוא צריך לגלות אותו מהתשובות.", meta: "שאלות לדוגמה", icon: Stethoscope, get color() { return COLORS.emerald; } },
 ];
@@ -23,7 +23,7 @@ const GAMES = [
 /* games to play alone, to practise or pass the time */
 const ALONE = [
   { id: "lexquiz", title: "חידון לקסיקון", desc: "מילה לועזית וארבע הגדרות. בוחרים את האמיתית, 10 שאלות בסבב.", meta: "לבד · שיא אישי", icon: BookOpen, get color() { return COLORS.sky; } },
-  { id: "boggle1", title: "אימון בוגל", desc: "90 שניות על לוח של 16 אותיות. כל מילה נבדקת מול רשימת מילים בעברית.", meta: "לבד · שיא אישי", icon: Grid3x3, get color() { return COLORS.lime; } },
+  { id: "boggle1", title: "אימון קוביות", desc: "90 שניות על לוח של 16 אותיות. כל מילה נבדקת מול רשימת מילים בעברית.", meta: "לבד · שיא אישי", icon: Grid3x3, get color() { return COLORS.lime; } },
 ];
 
 /* The one-phone games: one phone in the middle of the room, and everyone around it. */

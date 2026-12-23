@@ -10,7 +10,9 @@
 // fields (no free text except player names and the short feedback note), with length limits and a
 // per-visitor and overall rate limit.
 
-const GAMES = new Set(["מי אני?", "הפסיכולוג", "אליאס", "לקסיקון", "המתחזה", "בוגל", "החמישייה"]);
+const GAMES = new Set(["מי אני?", "הפסיכולוג", "רמזים", "לקסיקון", "המתחזה", "קוביות", "החמישייה"]);
+// A page that was opened before two games were renamed still sends the old names: they are accepted, and the new name is sent.
+const RENAMED: Record<string, string> = { "אליאס": "רמזים", "בוגל": "קוביות" };
 const RATINGS = new Set(["😍 מעולה", "🙂 טוב", "😐 ככה ככה", "🙁 לא משהו"]); // the four choices on the end-of-evening screen
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -34,6 +36,7 @@ function allowed(ip: string): boolean {
 }
 
 const clean = (s: unknown, max: number) => String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+const gameName = (s: unknown) => { const n = clean(s, 20); return RENAMED[n] ?? n; };
 const israelTime = () => new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
 
 function duration(total: number): string {
@@ -47,7 +50,7 @@ function duration(total: number): string {
 function build(body: Record<string, unknown>): string | null {
   if (body.type === "test") return "🔔 בדיקת התראה מהסלון";
   if (body.type === "game_start") {
-    const game = clean(body.game, 20);
+    const game = gameName(body.game);
     if (!GAMES.has(game)) return null;
     const mode = body.mode === "solo" ? "טלפון אחד לכולם" : body.mode === "room" ? "טלוויזיה עם טלפונים" : null;
     if (!mode) return null;
@@ -59,7 +62,7 @@ function build(body: Record<string, unknown>): string | null {
   if (body.type === "evening_summary") {
     const times = new Map<string, number>();
     for (const g of (Array.isArray(body.games) ? body.games : []).slice(0, 7)) {
-      const game = clean(g?.game, 20);
+      const game = gameName(g?.game);
       const n = Number(g?.times);
       if (!GAMES.has(game) || !Number.isInteger(n) || n < 1 || n > 99) return null;
       times.set(game, n);

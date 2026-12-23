@@ -6,7 +6,7 @@ import ScoreButton from "../common/ScoreButton";
 
 /* Shared pieces for the one-phone games, in the same look as the rest of the app. */
 
-const TITLE_GAME = { "אליאס": "alias", "מי אני": "whoami", "הפסיכולוג": "shrink", "חידון לקסיקון": "lexicon", "אימון בוגל": "boggle" };
+const TITLE_GAME = { "רמזים": "alias", "מי אני": "whoami", "הפסיכולוג": "shrink", "חידון לקסיקון": "lexicon", "אימון קוביות": "boggle" };
 export function SoloScreen({ title, onBack, right, children, center, scores }) {
   return (
     // The "ניקוד" button sits in the title bar (not floating), so it never covers a list row or a button.

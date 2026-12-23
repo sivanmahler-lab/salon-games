@@ -492,22 +492,27 @@ function baseReducer(room, action) {
     /* ---- Boggle ---- */
     case "BOG_BEGIN": {
       const B = room.boggle;
-      return B && B.phase === "ready" ? { ...room, boggle: { ...B, phase: "play", timeLeft: BOGGLE_SECONDS } } : room;
+      // `mix`: the cubes are still being shaken; the clock and the words wait for BOG_SET
+      return B && B.phase === "ready" ? { ...room, boggle: { ...B, phase: "play", mix: true, timeLeft: BOGGLE_SECONDS } } : room;
+    }
+    case "BOG_SET": {
+      const B = room.boggle;
+      return B?.mix ? { ...room, boggle: { ...B, mix: false } } : room;
     }
     case "BOG_TICK": {
       const B = room.boggle;
-      if (!B || B.phase !== "play" || room.paused) return room;
+      if (!B || B.phase !== "play" || B.mix || room.paused) return room;
       const timeLeft = B.timeLeft - 1;
       return { ...room, boggle: timeLeft <= 0 ? { ...B, timeLeft: 0, phase: "review" } : { ...B, timeLeft } };
     }
     case "BOG_END": {
       const B = room.boggle;
-      return B && B.phase === "play" ? { ...room, boggle: { ...B, timeLeft: 0, phase: "review" } } : room;
+      return B && B.phase === "play" ? { ...room, boggle: { ...B, mix: false, timeLeft: 0, phase: "review" } } : room;
     }
     case "BOG_WORDS": {
       // the phone sends its whole list of words; only words that really sit on the board are kept
       const B = room.boggle;
-      if (!B || B.phase !== "play" || !room.players.some((p) => p.id === action.id)) return room;
+      if (!B || B.phase !== "play" || B.mix || !room.players.some((p) => p.id === action.id)) return room;
       const list = [...new Set((action.words || []).map(normHeb))].filter((w) => wordOnBoard(B.board, w)).slice(0, 200);
       return { ...room, boggle: { ...B, words: { ...B.words, [action.id]: list } } };
     }

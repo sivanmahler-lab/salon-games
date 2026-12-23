@@ -232,7 +232,14 @@ export function pathStep(path, i, slide) {
   return path;
 }
 
-export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, onSlide, onSlideEnd, path = [], dim, tv }) {
+/* Where each cube is while it is shaken: near the middle of the board, turned (x and y in cubes, r in degrees). */
+const SHAKEN = [[.5, -.4, 38], [-.6, .2, -52], [.3, .7, 17], [-.2, -.8, -24], [.9, .1, 61], [-.9, -.5, 12], [.1, .3, -41], [.7, -.9, 29], [-.4, .9, -66], [.6, .5, 8], [-1, .4, 47], [.2, -.2, -15], [-.7, -.9, 55], [1, .8, -33], [-.1, .6, 22], [.4, -.6, -58]];
+// From its own place to where it is shaken. The board reads from right to left, so the first cube is the rightmost.
+const cubeFrom = (i) => {
+  const [x, y, r] = SHAKEN[i];
+  return { "--x": `${((i % 4) - 1.5 + x) * 104}%`, "--y": `${(1.5 - Math.floor(i / 4) + y) * 104}%`, "--r": `${r}deg` };
+};
+export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, onSlide, onSlideEnd, path = [], dim, tv, mix }) {
   const drag = React.useRef(null);
   // Finger on the board: the cell under the finger (only near its middle, so a diagonal move does not catch a corner).
   const cellAt = (e) => {
@@ -280,12 +287,12 @@ export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, onSlide, onS
             disabled={!live}
             aria-label={`${l}${on ? ", נבחרה" : ""}`}
             onKeyDown={live ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(i); } } : undefined}
-            className={`flex min-h-0 items-center justify-center overflow-hidden font-black ${tv ? "rounded-2xl" : "rounded-xl"}`}
-            style={tv
+            className={`flex min-h-0 items-center justify-center overflow-hidden font-black ${mix ? "salon-cube" : ""} ${tv ? "rounded-2xl" : "rounded-xl"}`}
+            style={{ ...(mix && cubeFrom(i)), ...(tv
               ? { background: "#FFFFFF", color: "#1F1613", fontSize: `calc(${size} / 6.5)`, fontFamily: "Fredoka, Rubik, sans-serif", boxShadow: "0 4px 0 #D9CAB0" }
-              : { background: on ? COLORS.emerald : COLORS.surfaceAlt, color: on ? COLORS.ink : COLORS.text, fontSize: `calc(${size} / 6)`, fontFamily: "Fredoka, Rubik, sans-serif", opacity: dim ? 0.4 : 1, border: `1px solid ${COLORS.border}` }}
+              : { background: on ? COLORS.emerald : COLORS.surfaceAlt, color: on ? COLORS.ink : COLORS.text, fontSize: `calc(${size} / 6)`, fontFamily: "Fredoka, Rubik, sans-serif", opacity: dim ? 0.4 : 1, border: `1px solid ${COLORS.border}` }) }}
           >
-            {l}
+            {mix ? <span className="salon-letter">{l}</span> : l}
           </button>
         );
       })}
@@ -373,10 +380,10 @@ export function HostBoggle({ room, dispatch, onBack }) {
     <div className={hostWrap}>
       <TopBar
         game="boggle"
-        title={`בוגל, סבב ${B.round}`}
+        title={`קוביות, סבב ${B.round}`}
         onBack={onBack}
         right=""
-        helpTitle="איך משחקים בבוגל"
+        helpTitle="איך משחקים בקוביות"
         helpSteps={[
           "בלוח 16 אותיות. בטלפון מקישים על אותיות סמוכות (גם באלכסון), בלי להשתמש באותה משבצת פעמיים, כדי ליצור מילה של 3 אותיות לפחות.",
           "יש 90 שניות. מילה שמצאו שני שחקנים או יותר נמחקת לכולם.",
@@ -397,7 +404,7 @@ export function HostBoggle({ room, dispatch, onBack }) {
         )}
         {B.phase === "play" && (
           <div className="flex min-h-0 w-full flex-1 items-center justify-center gap-10 portrait:flex-col portrait:gap-4">
-            <BoardGrid board={B.board} tv size="min(70vw, 58vh)" />
+            <BoardGrid board={B.board} tv mix={B.mix} size="min(70vw, 58vh)" />
             <div className="flex max-w-sm flex-col items-center gap-3">
               <TimerRing left={B.timeLeft} total={BOGGLE_SECONDS} />
               <div className="text-lg font-bold" style={{ color: COLORS.text }}>כותבים מילים בטלפון</div>
@@ -521,7 +528,7 @@ export function PlayerBoggle({ room, dispatch, myId, bar = null }) {
     return (
       <div className={bogWrap} style={bogPad}>
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-          <div className="text-xl font-black" style={{ color: COLORS.text }}>בוגל</div>
+          <div className="text-xl font-black" style={{ color: COLORS.text }}>קוביות</div>
           <p className="text-sm" style={{ color: COLORS.muted }}>ממתינים שהמנחה יתחיל. מחליקים אצבע (או מקישים) על אותיות סמוכות כדי ליצור מילים. לחיצה חוזרת על האות האחרונה מבטלת אותה.</p>
           <p className="text-xs font-bold" style={{ color: COLORS.muted }}>{BOGGLE_POINTS_TEXT}</p>
         </div>
@@ -544,7 +551,7 @@ export function PlayerBoggle({ room, dispatch, myId, bar = null }) {
             </div>
           </div>
         </div>
-        <div className="flex w-full shrink-0 items-center justify-center"><BoardGrid board={B.board} size="min(78vw, 42dvh)" onTap={tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
+        <div className="flex w-full shrink-0 items-center justify-center"><BoardGrid board={B.board} mix={B.mix} size="min(78vw, 42dvh)" onTap={B.mix ? undefined : tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
         <div className="flex h-10 shrink-0 items-center justify-center text-center text-3xl font-black leading-tight" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span key={msg} className={`text-sm font-bold leading-tight ${msg.startsWith("✓") ? "salon-pop" : msg && !msg.endsWith("נמחקה") ? "salon-shake" : ""}`} style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg && !msg.endsWith("נמחקה") ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
         <div className="flex shrink-0 gap-2">
           <Btn full variant="ghost" className="!py-2.5" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
@@ -608,7 +615,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
   return (
     <div className={wrap}>
       {header}
-      <Title>בוגל</Title>
+      <Title>קוביות</Title>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
         {B.phase === "ready" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_BEGIN" })}>התחלה</Btn>}
         {B.phase === "play" && (<><div className="text-3xl font-black" style={{ color: gameColor("boggle") }}>{fmt(B.timeLeft)}</div><Btn full variant="ghost" onClick={() => dispatch({ type: "BOG_END" })}>סיום מוקדם</Btn></>)}

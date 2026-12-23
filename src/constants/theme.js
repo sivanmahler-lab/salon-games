@@ -40,10 +40,10 @@ export const AVATAR_COLORS = ["#C9A7E8", "#F2A0A0", "#8FD3B6", "#F2C46B", "#9CC4
 export const GAME_DEFS = [
   { id: "whoami", players: "2 עד 10", max: 10, title: "מי אני?", desc: "דמות ידועה שכולם רואים חוץ ממי שמנחש", icon: Brain, get color() { return COLORS.purple; } },
   { id: "shrink", players: "3 עד 12", max: 12, title: "הפסיכולוג", desc: "לכולם כלל סודי, ואחד מנסה לגלות אותו", icon: Stethoscope, get color() { return COLORS.emerald; } },
-  { id: "alias", players: "2 עד 14", max: 14, title: "אליאס", desc: "2 קבוצות, 60 שניות, נציג קבוצה מסביר כמה שיותר מילים בלי לומר אותן", icon: Zap, get color() { return COLORS.butter; } },
+  { id: "alias", players: "2 עד 14", max: 14, title: "רמזים", desc: "2 קבוצות, 60 שניות, מסבירים בלי לומר את המילה", icon: Zap, get color() { return COLORS.butter; } },
   { id: "lexicon", players: "2 עד 8", max: 8, title: "לקסיקון", desc: "מילה לועזית אחת, כולם ממציאים לה הגדרה, ומנחשים את האמיתית", icon: BookOpen, get color() { return COLORS.sky; } },
   { id: "imposter", players: "4 עד 10", max: 10, title: "המתחזה", desc: "כולם מקבלים מילה סודית חוץ ממתחזה אחד, ומנסים לחשוף אותו", icon: Ghost, get color() { return COLORS.coral; } },
-  { id: "boggle", players: "2 עד 8", max: 8, title: "בוגל", desc: "לוח של 16 אותיות, 90 שניות, מי מוצא הכי הרבה מילים", icon: Grid3x3, get color() { return COLORS.lime; } },
+  { id: "boggle", players: "2 עד 8", max: 8, title: "קוביות", desc: "מוצאים כמה שיותר מילים בלוח האותיות, 90 שניות", icon: Grid3x3, get color() { return COLORS.lime; } },
   { id: "five", players: "3 עד 10", max: 10, title: "החמישייה", desc: "שחקן אחד כותב 5 תשובות על עצמו, וכולם מנסים לקלוע אליהן", icon: Hand, get color() { return COLORS.ink === "#FFFFFF" ? "#A8466E" : "#F6B8D1"; } }, // a deeper pink in light mode, to stay readable
 ];
 

@@ -73,7 +73,7 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
       <div className="space-y-2">
         <p className="text-lg font-black" style={{ color: COLORS.text }}>משחקי חברה לערב בסלון</p>
         <p className="text-sm leading-relaxed [@media(max-height:760px)]:hidden" style={{ color: COLORS.muted }}>
-          מי אני, הפסיכולוג, אליאס, לקסיקון, המתחזה, בוגל והחמישייה. בוחרים איך להציג את המסך הראשי, וכל השחקנים מצטרפים מהטלפונים שלהם. בלי התקנות.
+          מי אני, הפסיכולוג, רמזים, לקסיקון, המתחזה, קוביות והחמישייה. בוחרים איך להציג את המסך הראשי, וכל השחקנים מצטרפים מהטלפונים שלהם. בלי התקנות.
         </p>
       </div>
       {saved && (
@@ -100,7 +100,7 @@ export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefil
           { icon: Tv, color: COLORS.purple, title: "דפדפן בטלוויזיה", desc: "פותחים את האתר בדפדפן של הטלוויזיה החכמה. כולם מצטרפים מהטלפונים.", onClick: () => onHost("tv") },
           { icon: Cast, color: COLORS.emerald, title: "שיקוף מסך", desc: "פותחים במחשב או בטלפון ומשקפים לטלוויזיה. כולם מצטרפים מהטלפונים.", onClick: () => onHost("mirror") },
           { icon: Smartphone, color: COLORS.amber, title: "טלפון אחד לכולם", desc: "בלי טלוויזיה ובלי חיבורים. מעבירים טלפון אחד בין השחקנים.", onClick: onSolo },
-          { icon: Target, color: COLORS.sky, title: "אימון", desc: "משחקים לבד: חידון לקסיקון ואימון בוגל, עם שיא אישי.", onClick: onPractice },
+          { icon: Target, color: COLORS.sky, title: "אימון", desc: "משחקים לבד: חידון לקסיקון ואימון קוביות, עם שיא אישי.", onClick: onPractice },
         ].map((o) => {
           const Icon = o.icon;
           return (

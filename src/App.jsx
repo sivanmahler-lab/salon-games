@@ -88,12 +88,24 @@ export default function App() {
         @keyframes salonPop { 0% { transform: scale(.85); opacity: 0 } 60% { transform: scale(1.06); opacity: 1 } 100% { transform: scale(1) } }
         @keyframes salonShake { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-5px) } 40%,80% { transform: translateX(5px) } }
         @keyframes salonUrgent { 0%,100% { transform: scale(1) } 50% { transform: scale(1.07) } }
+        /* "קוביות": the cubes rattle together, then each one lands in its place and its letter shows. */
+        @keyframes salonCube {
+          0%, 60% { transform: translate(var(--x), var(--y)) rotate(var(--r)) }
+          12% { transform: translate(calc(var(--x) + 14%), calc(var(--y) - 22%)) rotate(calc(var(--r) + 34deg)) }
+          24% { transform: translate(calc(var(--x) - 16%), calc(var(--y) + 12%)) rotate(calc(var(--r) - 28deg)) }
+          36% { transform: translate(calc(var(--x) + 12%), calc(var(--y) - 14%)) rotate(calc(var(--r) + 40deg)) }
+          48% { transform: translate(calc(var(--x) - 8%), calc(var(--y) + 6%)) rotate(calc(var(--r) - 14deg)) }
+          100% { transform: none }
+        }
+        @keyframes salonLetter { 0%, 70% { opacity: 0 } 100% { opacity: 1 } }
+        .salon-cube { animation: salonCube 1.5s cubic-bezier(.3,.1,.3,1) both; }
+        .salon-letter { animation: salonLetter 1.5s linear both; }
         .salon-in { animation: salonIn .2s ease-out both; }
         .salon-pop { animation: salonPop .38s ease-out both; }
         .salon-shake { animation: salonShake .4s ease-in-out; }
         .salon-urgent { animation: salonUrgent 1s ease-in-out infinite; display: inline-block; }
         @media (prefers-reduced-motion: reduce) {
-          .salon-in, .salon-pop, .salon-shake, .salon-urgent { animation: none !important; }
+          .salon-in, .salon-pop, .salon-shake, .salon-urgent, .salon-cube, .salon-letter { animation: none !important; }
         }
         body { background: ${COLORS.bg}; }
         /* Phone screens of a player (and the host remote) sit between a fixed button at the top ("יציאה")

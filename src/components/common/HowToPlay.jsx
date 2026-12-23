@@ -52,7 +52,7 @@ const GAMES = [
     ],
   },
   {
-    title: "אליאס",
+    title: "רמזים",
     color: COLORS.amber,
     goal: "להסביר מילה כדי שהאחרים ינחשו אותה.",
     steps: [
@@ -75,7 +75,7 @@ const GAMES = [
     ],
   },
   {
-    title: "בוגל",
+    title: "קוביות",
     color: COLORS.emerald,
     goal: "למצוא הכי הרבה מילים בלוח של 16 אותיות.",
     steps: [

@@ -90,7 +90,7 @@ function RemoteInner({ room, dispatch, onClose }) {
     const g = room[screen];
     const turnPlayer = room.players[g.turnIdx];
     const nextPlayer = room.players[nextTurnIdx(room.players, g)];
-    const title = screen === "whoami" ? "מי אני?" : "אליאס";
+    const title = screen === "whoami" ? "מי אני?" : "רמזים";
     const teams = screen === "alias" && g.mode === "teams";
     if (teams && g.phase === "teams") {
       return (
@@ -132,7 +132,7 @@ function RemoteInner({ room, dispatch, onClose }) {
                     <Btn variant="primary" className="!text-lg" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "correct", cursor: g.cursor })}><ThumbsUp size={20} /> ניחוש נכון!</Btn>
                   </div>
                 ) : (
-                  <p className="text-center text-xs" style={{ color: COLORS.muted }}>{teams ? "המסביר מסמן בטלפון שלו כל מילה שנוחשה (\"דלג\" למילה אחרת)." : "באליאס המסביר מסמן בטלפון שלו מי ניחש (\"דלג\" למילה אחרת)."}</p>
+                  <p className="text-center text-xs" style={{ color: COLORS.muted }}>{teams ? "המסביר מסמן בטלפון שלו כל מילה שנוחשה (\"דלג\" למילה אחרת)." : "ברמזים המסביר מסמן בטלפון שלו מי ניחש (\"דלג\" למילה אחרת)."}</p>
                 )}
                 {screen === "whoami" && <Btn full variant="ghost" onClick={() => dispatch({ type: "WHO_SWAP", cursor: g.cursor })}>🔄 החלפת דמות (אף אחד לא מכיר)</Btn>}
                 <Btn full variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>
