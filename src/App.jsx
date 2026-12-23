@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { COLORS } from "./constants/theme";
-import { GlowBG } from "./components/common/UIComponents";
+import {} from "./components/common/UIComponents";
 import EntryScreen from "./components/views/EntryScreen";
 import HostApp from "./components/views/HostView";
 import PlayerApp from "./components/views/PlayerView";
@@ -75,10 +75,10 @@ export default function App() {
       dir="rtl"
       lang="he"
       className="min-h-screen w-full"
-      style={{ background: COLORS.bg, fontFamily: "Heebo, Rubik, sans-serif" }}
+      style={{ background: COLORS.bg, fontFamily: "Heebo, sans-serif" }}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700;800;900&family=Karantina:wght@700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&family=Karantina:wght@700&display=swap');
         * { -webkit-tap-highlight-color: transparent; }
         input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 0.85; }
         /* Keyboard focus is always visible (TV remotes and keyboards move a focus ring, not a mouse). */
@@ -123,7 +123,6 @@ export default function App() {
       `}</style>
       <WarmStyle />
       <Fabrics />
-      <GlowBG />
 
       {showStats && <StatsScreen onBack={() => { setShowStats(false); window.history.replaceState(null, "", window.location.pathname); }} />}
       {!showStats && mode === "entry" && (

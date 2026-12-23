@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { person, INK, CLAY, CREAM, PETROL } from "../../art/people";
+import { person, INK, CLAY, CREAM, PETROL, MUSTARD } from "../../art/people";
 import { FABRICS } from "../../art/scenes";
 
 /* The building blocks of the "רטרו חם" look: the drawn people, the word "סלון", and the stage that fits a TV picture to any screen. */
@@ -91,14 +91,20 @@ export function WarmStyle() {
   return (
     <style>{`
       .salon-warm :focus-visible { outline: 5px solid ${PETROL} !important; outline-offset: 3px !important; }
+      .salon-phone label input:focus-visible { outline: none !important; }
+      .salon-phone label:focus-within { outline: 4px solid ${MUSTARD}; outline-offset: 2px; }
       .salon-warm button, .salon-warm a { transition: transform .12s; }
       .salon-warm button:not(:disabled):active, .salon-warm a:active { transform: scale(.97); }
       .salon-warm button:disabled { cursor: default; }
       @keyframes salonSit { 0% { transform: translateY(-190px); opacity: 0 } 30% { opacity: 1 } 55% { transform: translateY(16px) } 78% { transform: translateY(-5px) } 100% { transform: none } }
       @keyframes salonSlide { from { transform: translateX(-1500px) } 70% { transform: translateX(24px) } to { transform: none } }
+      @keyframes salonJump { 0%, 100% { transform: none } 45% { transform: translateY(-34px) } }
+      @keyframes salonPillow { 0% { transform: translateY(300px) rotate(-60deg); opacity: 0 } 25% { opacity: 1 } 55% { transform: translateY(-34px) rotate(14deg) } 100% { transform: none } }
+      .salon-jump { animation: salonJump .5s ease-in-out 4; }
+      .salon-pillow { animation: salonPillow .8s ease-out both; }
       .salon-sit { animation: salonSit .75s ease-in both; }
       .salon-slide { animation: salonSlide .8s ease-out both; }
-      @media (prefers-reduced-motion: reduce) { .salon-sit, .salon-slide { animation: none !important; } .salon-warm button, .salon-warm a { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { .salon-sit, .salon-slide, .salon-jump, .salon-pillow { animation: none !important; } .salon-warm button, .salon-warm a { transition: none; } }
     `}</style>
   );
 }

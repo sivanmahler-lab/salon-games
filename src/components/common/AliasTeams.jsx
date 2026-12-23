@@ -13,7 +13,7 @@ const teamColor = (t) => (t === 0 ? COLORS.sky : COLORS.coral);
 function Face({ p }) {
   const has = Number.isInteger(p.look);
   return (
-    <span aria-hidden="true" className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg font-black" style={{ width: "1.7em", height: "1.7em", background: has ? lookColor(p.look) : COLORS.purple, color: "#1F1613" }}>
+    <span aria-hidden="true" className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg font-black" style={{ width: "1.7em", height: "1.7em", background: has ? lookColor(p.look) : COLORS.purple, color: "#3B2318" }}>
       {has ? <PersonFace look={p.look} /> : (p.name || "?").trim()[0]}
     </span>
   );

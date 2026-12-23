@@ -6,8 +6,8 @@ import { Logo } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
 import { trackStart } from "../../utils/stats";
 import { soloGameOpened, soloLeft } from "../../utils/notify";
-import { useScrollTop, useWarm } from "../../utils/extras";
-import { GameTile, GameEdge, gameLook } from "../common/GameLook";
+import { useScrollTop } from "../../utils/extras";
+import { GameTile, gameLook } from "../common/GameLook";
 import AliasSolo from "./AliasSolo";
 import WhoSolo from "./WhoSolo";
 import PsySolo from "./PsySolo";
@@ -28,7 +28,6 @@ const ALONE = [
 
 /* The one-phone games: one phone in the middle of the room, and everyone around it. */
 export default function SoloApp({ onExit, practice }) {
-  useWarm(false);
   const [game, setGame] = useState(null); // null | alias | who | psy | lexquiz | boggle1
   const [help, setHelp] = useState(false);
   const backToHub = () => setGame(null);
@@ -53,7 +52,7 @@ export default function SoloApp({ onExit, practice }) {
         </button>
       </div>
 
-      <h1 className="mt-4 text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{practice ? "אימון" : "משחקי סלון"}</h1>
+      <h1 className="mt-4 text-5xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{practice ? "אימון" : "משחקי סלון"}</h1>
       <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>{practice ? "משחקים לבד ומנסים לשבור את השיא שלך." : "טלפון אחד לכולם. מעבירים אותו בין השחקנים."}</p>
 
       <div className="mt-6 space-y-3">
@@ -63,19 +62,18 @@ export default function SoloApp({ onExit, practice }) {
             <button
               key={g.id}
               onClick={() => { trackStart(g.id, "solo", null); soloGameOpened(); setGame(g.id); }}
-              className="relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border-2 p-4 pe-6 text-right transition-all active:scale-[0.98]"
-              style={{ borderColor: gameLook(g.id)?.color || COLORS.border, background: COLORS.surface }}
+              className="relative flex w-full items-center gap-4 rounded-xl border-2 p-3 text-right transition-all active:scale-[0.98]"
+              style={{ borderColor: COLORS.text, background: COLORS.surface }}
             >
-              <GameEdge id={g.id} side="left" />
               {gameLook(g.id) ? <GameTile id={g.id} size={48} /> : (
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: g.color }}>
                   <Icon size={22} color={COLORS.ink} strokeWidth={2.2} />
                 </div>
               )}
               <div className="flex-1">
-                <div className="text-lg font-bold" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</div>
-                <div className="text-xs leading-relaxed" style={{ color: COLORS.muted }}>{g.desc}</div>
-                <div className="mt-1 text-[11px]" style={{ color: g.color }}>{g.meta}</div>
+                <div className="text-3xl font-bold leading-none" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{g.title}</div>
+                <div className="text-sm leading-snug" style={{ color: COLORS.muted }}>{g.desc}</div>
+                <div className="mt-0.5 text-xs font-bold" style={{ color: COLORS.muted }}>{g.meta}</div>
               </div>
               <ChevronLeft size={20} color={COLORS.muted} />
             </button>

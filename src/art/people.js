@@ -23,6 +23,7 @@ const WHO = [[cloth(0),S1,K,1,""],
   [cloth(10),S1,"#C4623B",1,""],
   [cloth(11),S1,"#D99A3E",0,""]];
 export const PEOPLE = WHO.length;
+export const skinOf = (i) => WHO[((i % PEOPLE) + PEOPLE) % PEOPLE][1];
 // hair behind the head, and hair, hats, beards and glasses in front of it
 const BACK = {0:(h) => `<path d="M-47-148V-218A47 46 0 0 1 47-218V-148H28V-200H-28V-148z" fill="${h}"/>`,2:(h) => `<circle cx="0" cy="-212" r="60" fill="${h}"/>`,8:(h) => `<path d="M-42-84V-222A42 40 0 0 1 42-222V-84H22V-200H-22V-84z" fill="${h}"/>`,10:(h) => [[-38, -170],[-42, -202],[-30, -234],[0, -248],[30, -234],[42, -202],[38, -170]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="21" fill="${h}"/>`).join(""),6:(h) => `<path d="M-40-140V-240H40V-140H26V-200H-26V-140z" fill="${h}"/>`};
 const FRONT = {0:(h) => `<path d="M-34-250H34V-219H-34z" fill="${h}"/><circle cx="-39" cy="-140" r="8" fill="${R}"/><circle cx="39" cy="-140" r="8" fill="${R}"/>`,

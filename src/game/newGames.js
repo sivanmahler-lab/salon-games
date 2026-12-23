@@ -110,7 +110,7 @@ export function wordOnBoard(board, word) {
   return board.some((_, i) => go(i, 0));
 }
 
-export const BOGGLE_POINTS_TEXT = "ניקוד לפי אורך: 3–4 אותיות = נקודה · 5 = 2 · 6 = 3 · 7 = 5 · 8 ומעלה = 11";
+export const BOGGLE_POINTS_TEXT = "עד 4 אותיות נקודה, 5 אותיות שתיים, 6 שלוש, 7 חמש, 8 ומעלה 11";
 export const wordPoints = (w) => { const n = [...w].length; return n < 3 ? 0 : n <= 4 ? 1 : n === 5 ? 2 : n === 6 ? 3 : n === 7 ? 5 : 11; };
 
 export function newBoggleRound(prev = null) {

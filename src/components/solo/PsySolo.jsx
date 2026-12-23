@@ -61,7 +61,7 @@ export default function PsySolo({ onBack }) {
     return (
       <SoloScreen title="הפסיכולוג" onBack={onBack} center>
         <Lead color={COLOR()}>לפני שממשיכים</Lead>
-        <h2 className="text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>הפסיכולוג מחוץ לחדר?</h2>
+        <h2 className="text-5xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>הפסיכולוג מחוץ לחדר?</h2>
         <div className="max-w-[34ch]"><Note>שהוא לא יציץ. החוק יופיע במסך הבא.</Note></div>
         <div className="mt-6 w-full">
           <Btn full variant="success" onClick={() => { newRule(); setStage("rule"); }}>הצג את החוק</Btn>
@@ -88,7 +88,7 @@ export default function PsySolo({ onBack }) {
     return (
       <SoloScreen title="הפסיכולוג" onBack={onBack} center>
         <Lead color={COLOR()}>החוק מוסתר</Lead>
-        <h2 className="text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>קוראים לפסיכולוג</h2>
+        <h2 className="text-5xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>קוראים לפסיכולוג</h2>
         <div className="max-w-[34ch]"><Note>כולם זוכרים את החוק? אפשר להמשיך.</Note></div>
         <div className="mt-6 w-full">
           <Btn full variant="success" onClick={() => { setAsked(0); setClues(0); setMisses(0); setFound(false); setQuestions(sampleQuestions()); setStage("play"); }}>הפסיכולוג חזר</Btn>
@@ -103,7 +103,7 @@ export default function PsySolo({ onBack }) {
         <Section title="שאלות לדוגמה">
           <ul className="space-y-2">
             {questions.map((q) => (
-              <li key={q} className="rounded-2xl border px-4 py-3" style={{ borderColor: COLORS.border, background: "rgba(255,255,255,0.04)", color: COLORS.text }}>{q}</li>
+              <li key={q} className="rounded-2xl border px-4 py-3" style={{ borderColor: COLORS.border, background: "#FFFAEE", color: COLORS.text }}>{q}</li>
             ))}
           </ul>
           <div className="mt-3"><Btn full variant="ghost" onClick={() => setQuestions(sampleQuestions())}>שאלות אחרות</Btn></div>

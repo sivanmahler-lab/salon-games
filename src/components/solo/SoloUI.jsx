@@ -44,7 +44,7 @@ export function Stepper({ value, onMinus, onPlus, minusLabel = "פחות", plusL
       <button className={btn} style={{ borderColor: COLORS.border, background: COLORS.surfaceAlt, color: COLORS.text }} onClick={onMinus} aria-label={minusLabel}>
         <Minus size={18} />
       </button>
-      <output className="min-w-[2ch] text-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{value}</output>
+      <output className="min-w-[2ch] text-center text-5xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{value}</output>
       <button className={btn} style={{ borderColor: COLORS.border, background: COLORS.surfaceAlt, color: COLORS.text }} onClick={onPlus} aria-label={plusLabel}>
         <Plus size={18} />
       </button>
@@ -62,7 +62,7 @@ export function TextInput({ value, onChange, placeholder, ariaLabel, maxLength, 
       aria-label={ariaLabel}
       maxLength={maxLength}
       inputMode={inputMode}
-      className={`w-full rounded-xl border bg-transparent px-3.5 py-3 text-sm font-semibold outline-none focus:border-[#F2A93B] ${className}`}
+      className={`w-full rounded-xl border bg-transparent px-3.5 py-3 text-sm font-semibold outline-none focus:border-[#A8452F] ${className}`}
       style={{ borderColor: COLORS.border, color: COLORS.text }}
     />
   );
@@ -78,9 +78,9 @@ export function ScoreStrip({ items, now = -1, color }) {
           <div
             key={i}
             className="grid min-w-[90px] flex-1 gap-0.5 rounded-2xl border px-3 py-2.5"
-            style={{ borderColor: active ? color : COLORS.border, background: active ? `${color}33` : "rgba(255,255,255,0.04)" }}
+            style={{ borderColor: active ? color : COLORS.border, background: active ? `${color}33` : "#FFFAEE" }}
           >
-            <b dir="ltr" className="text-right text-2xl font-black tabular-nums" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif", unicodeBidi: "isolate" }}>{it.value}</b>
+            <b dir="ltr" className="text-right text-4xl font-black tabular-nums" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif", unicodeBidi: "isolate" }}>{it.value}</b>
             <span className="break-words text-xs" style={{ color: active ? COLORS.text : COLORS.muted }}>{it.label}</span>
           </div>
         );
@@ -94,7 +94,7 @@ export function Clock({ seconds }) {
     <div
       dir="ltr"
       className="text-5xl font-black tabular-nums leading-none"
-      style={{ color: seconds <= 10 ? COLORS.coral : COLORS.amber, fontFamily: "Fredoka, Rubik, sans-serif" }}
+      style={{ color: seconds <= 10 ? COLORS.coral : COLORS.amber, fontFamily: "Karantina, Heebo, sans-serif" }}
       aria-live="off"
     >
       <span className={seconds <= 10 && seconds > 0 ? "salon-urgent" : ""}>{seconds}</span>
@@ -104,7 +104,7 @@ export function Clock({ seconds }) {
 
 export function BigNumber({ children, color }) {
   return (
-    <div dir="ltr" className="text-6xl font-black tabular-nums leading-none" style={{ color, fontFamily: "Fredoka, Rubik, sans-serif", unicodeBidi: "isolate" }}>
+    <div dir="ltr" className="text-8xl font-black tabular-nums leading-none" style={{ color, fontFamily: "Karantina, Heebo, sans-serif", unicodeBidi: "isolate" }}>
       {children}
     </div>
   );

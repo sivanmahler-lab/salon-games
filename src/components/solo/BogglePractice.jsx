@@ -138,10 +138,10 @@ export default function BogglePractice({ onBack }) {
         <MyWords words={mine} onDelete={remove} busy={path.length > 0} unknown={(w) => notInDict(dict, w)} />
       </div>
       <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={board} mix={mix} size="min(78vw, 100cqh)" onTap={mix ? undefined : tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
-      <div className="flex h-10 shrink-0 items-center justify-center text-3xl font-black" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{showHeb(word) || <span key={msg} className={`text-sm font-bold ${msg.startsWith("✓") ? "salon-pop" : msg && !msg.endsWith("נמחקה") ? "salon-shake" : ""}`} style={{ color: msg.startsWith("✓") ? COLORS.emerald : msg && !msg.endsWith("נמחקה") ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
+      <div className="flex h-10 shrink-0 items-center justify-center text-5xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{showHeb(word) || <span key={msg} data-hint="" className={`px-2 text-center text-base font-bold leading-tight ${msg.startsWith("✓") ? "salon-pop" : msg && !msg.endsWith("נמחקה") ? "salon-shake" : ""}`} style={{ fontFamily: "Heebo, sans-serif", color: msg.startsWith("✓") ? COLORS.emerald : msg && !msg.endsWith("נמחקה") ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
       <div className="flex shrink-0 gap-2">
-        <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>נקה</Btn>
-        <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוסף</Btn>
+        <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>ניקוי</Btn>
+        <Btn full variant="primary" disabled={!word} onClick={() => add(path)}>הוספה</Btn>
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ export function ImposterWordsButton({ room, dispatch, trigger }) {
     <>
       {trigger(() => setOpen(true), `מילים משלנו${n ? ` (${n})` : ""}`)}
       {open && createPortal((
-        <div dir="rtl" className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" style={{ fontFamily: "Heebo, Rubik, sans-serif" }} onClick={() => setOpen(false)}>
+        <div dir="rtl" className="fixed inset-0 z-[90] flex items-end justify-center bg-[#2B1810]/60 md:items-center" style={{ fontFamily: "Heebo, sans-serif" }} onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col gap-3 rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
             <div className="font-black" style={{ color: COLORS.text }}>מילים משלנו ל"המתחזה"</div>
             <p className="text-xs" style={{ color: COLORS.muted }}>מילה בכל שורה: שמות של חברים, בדיחות פנימיות, מקומות משותפים. צריך לפחות 2. הן ייכנסו לסיבובים בקטגוריה "המילים שלנו".</p>
@@ -78,7 +78,7 @@ export function EventButton({ room, dispatch, trigger }) {
     <>
       {trigger(openIt, line || "ערב מיוחד")}
       {open && createPortal((
-        <div dir="rtl" className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" style={{ fontFamily: "Heebo, Rubik, sans-serif" }} onClick={() => setOpen(false)}>
+        <div dir="rtl" className="fixed inset-0 z-[90] flex items-end justify-center bg-[#2B1810]/60 md:items-center" style={{ fontFamily: "Heebo, sans-serif" }} onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
             <div className="text-lg font-black" style={{ color: COLORS.text }}>ערב מיוחד</div>
             <p className="text-xs" style={{ color: COLORS.muted }}>מה חוגגים הערב? המשחקים יתאימו את עצמם לאירוע.</p>

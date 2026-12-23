@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useScrollTop, useWarm } from "../../utils/extras";
+import { useScrollTop } from "../../utils/extras";
 import { INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE, SAGE_LIGHT } from "../../art/people";
 import { homeTvEvening, homeTvDay, homePhoneEvening, homePhoneDay } from "../../art/scenes";
 import { Stage, PhoneScene, Scene, Person, Face, Wordmark, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
@@ -21,7 +21,6 @@ const WAYS = [
 ];
 
 export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefillCode, prefillName = "", saved, onResume, onForget, light }) {
-  useWarm(true);
   const [sub, setSub] = useState(prefillCode ? "join" : "home"); // home | ways | join
   const [code, setCode] = useState(prefillCode || "");
   const [name, setName] = useState(prefillName); // the name this phone used last time in this room (same seat back)

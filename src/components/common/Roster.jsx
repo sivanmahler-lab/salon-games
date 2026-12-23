@@ -16,7 +16,7 @@ export default function Roster({ players, offline = [], myId, tv = false, classN
         const off = offline.includes(p.id);
         return (
           <li key={p.id} data-roster={p.name} className="salon-pop flex max-w-full items-center rounded-2xl border font-bold" style={{ gap: "0.4em", padding: "0.25em 0.7em 0.25em 0.3em", paddingInlineStart: "0.3em", paddingInlineEnd: "0.7em", borderColor: p.id === myId ? COLORS.amber : `${color}88`, background: COLORS.surface, color: COLORS.text }}>
-            <span aria-hidden="true" className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl font-black" style={{ width: "1.8em", height: "1.8em", background: color, color: "#1F1613", opacity: off ? 0.5 : 1 }}>
+            <span aria-hidden="true" className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl font-black" style={{ width: "1.8em", height: "1.8em", background: color, color: "#3B2318", opacity: off ? 0.5 : 1 }}>
               {has ? <Face look={p.look} /> : <span style={{ fontSize: "1.15em", lineHeight: 1 }}>{(p.name || "?").trim()[0]}</span>}
             </span>
             <span className="min-w-0 leading-tight" style={{ overflowWrap: "anywhere" }}>

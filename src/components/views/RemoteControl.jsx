@@ -2,7 +2,7 @@ import React from "react";
 import { Play, Pause, SkipForward, ThumbsUp, ArrowLeft, Home, Trophy, RefreshCw, Stethoscope, Check } from "lucide-react";
 import { COLORS, GAME_DEFS, playersNote } from "../../constants/theme";
 import { Btn, Avatar } from "../common/UIComponents";
-import { WarmBackground } from "../warm/Art";
+import { WarmBackground, DISPLAY } from "../warm/Art";
 import { cannotStart } from "./Lobby";
 import PlayersPanel from "../common/PlayersPanel";
 import { RemoteNewGame } from "./NewGameViews";
@@ -12,7 +12,7 @@ import { nextTurnIdx } from "../../game/turnOrder";
 import { TeamSetup, TeamScores, WhoPlays } from "../common/AliasTeams";
 import { TEAM_NAMES, activeTeam } from "../../game/aliasTeams";
 import CharacterPhoto from "../common/CharacterPhoto";
-import { GameTile, GameEdge, gameColor } from "../common/GameLook";
+import { GameTile, gameColor } from "../common/GameLook";
 
 /* Host remote: lets one phone press the host buttons (start the evening, pick a game, start a turn,
    "got it" / "skip", pause, next turn), so nobody has to walk up to the TV or use its remote.
@@ -21,7 +21,7 @@ import { GameTile, GameEdge, gameColor } from "../common/GameLook";
 const wrap = "relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col gap-3 overflow-hidden px-5 pb-16 pt-4 landscape:max-w-3xl";
 
 function Title({ children }) {
-  return <div className="shrink-0 text-center text-lg font-black" style={{ color: COLORS.text }}>{children}</div>;
+  return <div className="shrink-0 text-center" style={{ color: COLORS.text, fontFamily: DISPLAY, fontWeight: 700, fontSize: "2.8rem", lineHeight: 1 }}>{children}</div>;
 }
 
 export default function RemoteControl(props) {
@@ -42,7 +42,7 @@ function RemoteInner({ room, dispatch, onClose }) {
   const back = () => dispatch({ type: "BACK_TO_HUB" });
   const header = (
     <div className="flex shrink-0 items-center justify-between">
-      <div className="text-xs font-bold" style={{ color: COLORS.amber }}>🎛 שלט מנחה</div>
+      <div className="text-base font-extrabold" style={{ color: COLORS.amber }}>שלט מנחה</div>
       <div className="text-xs" style={{ color: COLORS.muted }}>{room.players.length} שחקנים</div>
     </div>
   );
@@ -57,13 +57,12 @@ function RemoteInner({ room, dispatch, onClose }) {
         <Title>בחרו משחק</Title>
         <div className="flex min-h-0 flex-1 flex-col justify-center gap-3">
           {GAME_DEFS.filter((g) => room.enabledGames.includes(g.id)).map((g) => { const why = cannotStart(g, room.players.length); return (
-            <button key={g.id} disabled={!!why} onClick={() => dispatch({ type: "START_GAME", game: g.id })} className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border-2 p-4 pe-6 text-right ${why ? "opacity-50" : ""}`} style={{ borderColor: g.color, background: `${g.color}1a` }}>
-              <GameEdge id={g.id} side="left" />
+            <button key={g.id} disabled={!!why} onClick={() => dispatch({ type: "START_GAME", game: g.id })} className={`flex items-center gap-3 rounded-xl border-2 p-2.5 text-right ${why ? "opacity-50" : ""}`} style={{ borderColor: COLORS.text, background: COLORS.surface }}>
               <GameTile id={g.id} size={44} />
               <div className="flex-1">
-                <div className="font-black" style={{ color: COLORS.text }}>{g.title}</div>
+                <div className="text-lg font-black leading-tight" style={{ color: COLORS.text }}>{g.title}</div>
                 <div className="text-xs" style={{ color: COLORS.muted }}>{why || g.desc}</div>
-                {(() => { const note = playersNote(g, room.players.length); return <div className="mt-0.5 text-xs font-bold" style={{ color: note.over ? COLORS.amber : COLORS.muted }}>{note.over ? "⚠ " : "👥 "}{note.text}</div>; })()}
+                {(() => { const note = playersNote(g, room.players.length); return <div className="mt-0.5 text-xs font-bold" style={{ color: note.over ? COLORS.amber : COLORS.muted }}>{note.over ? "⚠ " : ""}{note.text}</div>; })()}
               </div>
             </button>
           ); })}
@@ -102,7 +101,7 @@ function RemoteInner({ room, dispatch, onClose }) {
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
             {screen !== "whoami" && (
               <>
-                <div className="text-4xl font-black" style={{ color: gameColor("alias") }}>⏱ <bdi dir="ltr">{g.timeLeft}</bdi></div>
+                <div className="text-4xl font-black" style={{ color: gameColor("alias") }}><bdi dir="ltr">{g.timeLeft}</bdi></div>
                 <div className="flex gap-6 text-sm font-bold">
                   <span style={{ color: COLORS.emerald }}>נכונות: {g.correct}</span>
                   <span style={{ color: COLORS.coral }}>דילוגים: {g.skips}</span>
@@ -115,13 +114,13 @@ function RemoteInner({ room, dispatch, onClose }) {
               <>
                 {screen === "whoami" ? (
                   <div className="grid w-full flex-1 grid-cols-2 gap-3">
-                    <Btn variant="danger" className="!text-lg" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "skip", cursor: g.cursor })}><SkipForward size={20} /> לא הפעם</Btn>
+                    <Btn variant="ghost" className="!text-lg" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "skip", cursor: g.cursor })}><SkipForward size={20} /> לא הפעם</Btn>
                     <Btn variant="primary" className="!text-lg" onClick={() => dispatch({ type: "RESULT", game: "whoami", result: "correct", cursor: g.cursor })}><ThumbsUp size={20} /> ניחוש נכון!</Btn>
                   </div>
                 ) : (
                   <p className="text-center text-xs" style={{ color: COLORS.muted }}>{teams ? "המסביר מסמן בטלפון שלו כל מילה שנוחשה (\"דלג\" למילה אחרת)." : "ברמזים המסביר מסמן בטלפון שלו מי ניחש (\"דלג\" למילה אחרת)."}</p>
                 )}
-                {screen === "whoami" && <Btn full variant="ghost" onClick={() => dispatch({ type: "WHO_SWAP", cursor: g.cursor })}>🔄 החלפת דמות (אף אחד לא מכיר)</Btn>}
+                {screen === "whoami" && <Btn full variant="ghost" onClick={() => dispatch({ type: "WHO_SWAP", cursor: g.cursor })}>החלפת דמות (אף אחד לא מכיר)</Btn>}
                 <Btn full variant="subtle" onClick={() => dispatch({ type: "SET_PAUSED", value: true })}><Pause size={18} /> השהיה</Btn>
               </>
             )}
@@ -178,7 +177,7 @@ function RemoteInner({ room, dispatch, onClose }) {
               <Btn full variant="ghost" onClick={() => dispatch({ type: "LEX_BACK_WRITE" })}>↩ חזרה לכתיבת ההגדרות</Btn>
             </>
           )}
-          {["check", "write", "vote"].includes(L.phase) && <Btn full variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>🔄 החלפת מילה</Btn>}
+          {["check", "write", "vote"].includes(L.phase) && <Btn full variant="ghost" onClick={() => dispatch({ type: "LEX_SKIP" })}>החלפת מילה</Btn>}
           {L.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "LEX_NEXT" })}>סיבוב נוסף</Btn>}
         </div>
         <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
