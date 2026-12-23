@@ -17,7 +17,7 @@ export default function Phone({ name, right, clock, msg, quiet, peak, art, artTe
   return (
     <div className="salon-warm salon-phone relative z-10 mx-auto flex min-h-[100dvh] max-w-lg flex-col" style={{ color: INK, fontWeight: 700, paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 10px)" }}>
       <WarmBackground color={isLight() ? PAPER : CREAM} />
-      <header className="flex shrink-0 items-center justify-between gap-2 px-4" style={{ minHeight: 48, paddingLeft: "calc(3.4rem + 34px)" }}>
+      <header className="flex shrink-0 items-center justify-between gap-2 px-4" style={{ minHeight: 48, paddingLeft: "calc(4.6rem + 36px)" }}>
         <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: "min(2.9rem, 13.5vw)", lineHeight: 1, whiteSpace: "nowrap" }}>{name}</h1>
         <div data-right="" className="min-w-0 text-left text-base font-extrabold leading-tight" style={clock ? { fontFamily: DISPLAY, fontWeight: 700, fontSize: "min(2.9rem, 13.5vw)", lineHeight: 1 } : undefined}>{right}</div>
       </header>

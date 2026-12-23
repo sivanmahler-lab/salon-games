@@ -9,7 +9,7 @@ export default function Roster({ players, offline = [], myId, tv = false, classN
   const n = players.length;
   const rem = tv ? (n <= 6 ? 1.3 : n <= 12 ? 1.1 : 0.9) : n <= 8 ? 0.95 : 0.85;
   return (
-    <ul className={`flex flex-wrap ${tv ? "justify-start" : "justify-center"} ${tv && n <= 12 ? "gap-2" : "gap-1.5"} ${className}`} aria-label="המשתתפים בחדר" style={{ fontSize: tv ? `min(${rem}rem, 3.6vh)` : `min(${rem}rem, ${n <= 8 ? 2.8 : 2.3}vh)` }}>
+    <ul className={`flex flex-wrap ${tv ? "justify-start" : "justify-center"} ${tv && n <= 12 ? "gap-2" : "gap-1.5"} ${className}`} aria-label="המשתתפים בערב" style={{ fontSize: tv ? `min(${rem}rem, 3.6vh)` : `min(${rem}rem, ${n <= 8 ? 2.8 : 2.3}vh)` }}>
       {players.map((p) => {
         const has = Number.isInteger(p.look);
         const color = has ? lookColor(p.look) : COLORS.purple;

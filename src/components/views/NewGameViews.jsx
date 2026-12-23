@@ -183,7 +183,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
           {I.phase === "guess" && <Btn full variant="primary" onClick={() => dispatch({ type: "IMP_SKIP_GUESS" })}>בלי ניחוש</Btn>}
           {I.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "IMP_NEXT" })}>סבב הבא</Btn>}
         </div>
-        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> ללובי החברה</Btn>
       </div>
     );
   }
@@ -200,7 +200,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
           {F.phase === "match" && <Btn full variant="primary" onClick={() => dispatch({ type: "FIVE_REVEAL", host: true })}>סיום הסימון</Btn>}
           {F.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "FIVE_NEXT" })}>סבב הבא: {next?.name}</Btn>}
         </div>
-        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+        <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> ללובי החברה</Btn>
       </div>
     );
   }
@@ -215,7 +215,7 @@ export function RemoteNewGame({ room, dispatch, screen, back, wrap, header, Titl
         {B.phase === "review" && (<><p className="text-sm" style={{ color: COLORS.muted }}>בחרו שחקן כדי להציג את המילים שלו במסך הראשי. מילים לא תקינות מוחקים שם.</p><div className="flex flex-wrap justify-center gap-2">{room.players.map((p) => <Btn key={p.id} variant={B.show === p.id ? "gold" : "ghost"} onClick={() => dispatch({ type: "BOG_SHOW", id: p.id })}>{p.name}</Btn>)}</div><Btn full variant="primary" onClick={() => dispatch({ type: "BOG_FINISH" })}>סיום וחישוב ניקוד</Btn></>)}
         {B.phase === "result" && <Btn full variant="primary" onClick={() => dispatch({ type: "BOG_NEXT" })}>סבב חדש</Btn>}
       </div>
-      <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> מרכז המשחקים</Btn>
+      <Btn full variant="ghost" className="shrink-0" onClick={back}><Home size={18} /> ללובי החברה</Btn>
     </div>
   );
 }

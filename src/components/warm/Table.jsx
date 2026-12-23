@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useNav, TO_LOBBY, TO_HOME } from "../../utils/nav";
 import { createPortal } from "react-dom";
 import { person, skinOf, INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE } from "../../art/people";
 import { isLight } from "../../utils/extras";
@@ -71,7 +72,7 @@ export const TableBtn = ({ children, dark, z = 40, style, ...p }) => <button {..
 export const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /* Everything the host needs once in a while is behind one button, so the bar keeps only what is pressed now. */
-function More({ items, help, name, trigger }) {
+export function More({ items, help, name, trigger, players = true }) {
   const [open, setOpen] = useState(false);
   const [how, setHow] = useState(false);
   const full = useFullscreen();
@@ -83,9 +84,9 @@ function More({ items, help, name, trigger }) {
   }, [open]);
   const all = [
     ...items.filter(Boolean),
-    { label: "שחקנים וקוד הצטרפות", go: openPlayers },
+    players && { label: "שחקנים וקוד הערב", go: openPlayers },
     help && { label: "איך משחקים", go: () => setHow(true) },
-    full.supported && { label: full.label, go: full.press },
+    players && full.supported && { label: full.label, go: full.press },
   ].filter(Boolean);
   const paper = { background: PAPER, color: INK, border: `4px solid ${INK}` };
   return (
@@ -120,7 +121,7 @@ function More({ items, help, name, trigger }) {
 export default function Table({ game, name, status, time, urgent, msg, peak, pillows, act, acts = [], more = [], help, onBack, nav = true, players, seats = {}, turn, pick, pickLabel, deep, plain, children }) {
   const { w, h } = useViewport();
   const tall = w <= h;
-  const items = [...more];
+  const items = [...(nav ? [{ label: "ניקוד", go: openScores }] : []), ...more];
   const props = { game, name, status, time, urgent, msg, peak, pillows, act, acts: acts.filter(Boolean), more: items, help, onBack, nav, players, seats, turn, pick, pickLabel, deep, plain, children };
   return <Tall.Provider value={tall}>{tall ? <Upright {...props} /> : <Wide {...props} />}</Tall.Provider>;
 }
@@ -153,6 +154,7 @@ function nameZ(name, w, sub) {
 
 function Wide({ game, name, status, time, urgent, msg, peak, pillows, act, acts, more, help, onBack, nav, players, seats, turn, pick, pickLabel, deep, plain, children }) {
   const c = colors();
+  const { toHome } = useNav();
   const n = Math.max(1, players.length);
   const p = 1780 / n;
   const top = deep ? 396 : 494;
@@ -205,8 +207,8 @@ function Wide({ game, name, status, time, urgent, msg, peak, pillows, act, acts,
           {act && <button data-act="" onClick={act.go} disabled={act.disabled} style={{ ...barBtn(true), opacity: act.disabled ? 0.4 : 1 }}>{act.label}</button>}
           {acts.map((a) => <button key={a.label} onClick={a.go} disabled={a.disabled} style={barBtn(false)}>{a.label}</button>)}
           <More items={more} help={help} name={name} trigger={(open) => <button onClick={open} style={{ ...barBtn(false), flex: "none" }}>עוד</button>} />
-          {nav && <button onClick={openScores} style={{ ...barBtn(false), flex: "none" }}>ניקוד</button>}
-          {nav && <button onClick={onBack} style={{ ...barBtn(false), flex: "none" }}>ללובי</button>}
+          {nav && <button onClick={onBack} style={{ ...barBtn(false), flex: "none" }}>{TO_LOBBY}</button>}
+          {toHome && <button onClick={toHome} style={{ ...barBtn(false), flex: "none" }}>{TO_HOME}</button>}
         </div>
       </header>
       <div data-msg="" role="status" key={peak ? "peak" : "msg"} className={peak ? "salon-pop" : ""} style={{ ...at(460, 150, 1000, 72), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: Math.max(30, Math.min(48, Math.floor(960 / (0.55 * Math.max(1, String(msg).length))))), lineHeight: 1, whiteSpace: "nowrap", color: CREAM, background: peak ? CLAY_DARK : INK, borderRadius: 12, border: `5px solid ${INK}`, zIndex: 2 }}>{msg}</div>
@@ -238,6 +240,7 @@ function Wide({ game, name, status, time, urgent, msg, peak, pillows, act, acts,
 // The same screen on a phone or a tablet held upright that runs the evening: the sofa becomes the list of names.
 function Upright({ name, status, time, urgent, msg, peak, act, acts, more, help, onBack, nav, players, seats, turn, pick, pickLabel, plain, children }) {
   const c = colors();
+  const { toHome } = useNav();
   const box = useRef(null);
   const keep = useKeepFocus(box, players.map((x) => x.id).join());
   const line = { border: `2px solid ${INK}`, borderRadius: 12, color: INK, background: "transparent", fontWeight: 800, minHeight: 46, padding: "4px 10px", fontSize: "1rem", lineHeight: 1.15, flex: "1 1 auto" };
@@ -271,8 +274,8 @@ function Upright({ name, status, time, urgent, msg, peak, act, acts, more, help,
         <div className="flex flex-wrap gap-2">
           {acts.map((a) => <button key={a.label} onClick={a.go} disabled={a.disabled} style={line}>{a.label}</button>)}
           <More items={more} help={help} name={name} trigger={(open) => <button onClick={open} style={line}>עוד</button>} />
-          {nav && <button onClick={openScores} style={line}>ניקוד</button>}
-          {nav && <button onClick={onBack} style={line}>ללובי</button>}
+          {nav && <button onClick={onBack} style={line}>{TO_LOBBY}</button>}
+          {toHome && <button onClick={toHome} style={line}>{TO_HOME}</button>}
         </div>
       </div>
     </div>

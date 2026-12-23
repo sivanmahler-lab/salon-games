@@ -30,3 +30,7 @@ export function noteEvening(room, at) {
 
 export const eveningPending = (room) => !!(room?.evening?.start && !room.evening.sent);
 export const markEveningSent = (room) => (eveningPending(room) ? { ...room, evening: { ...room.evening, sent: true } } : room);
+
+// Is a round being played right now, so that leaving the game would cut it in the middle?
+const QUIET = { whoami: ["ready", "turnEnd"], alias: ["teams", "ready", "turnEnd"], boggle: ["ready", "result"], shrink: ["select", "result"], lexicon: ["level", "check", "result"], imposter: ["result"], five: ["result"] };
+export const inRound = (room) => { const g = QUIET[room.screen] && room[room.screen]; return !!g && !QUIET[room.screen].includes(g.phase); };

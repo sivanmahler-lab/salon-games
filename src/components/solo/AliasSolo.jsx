@@ -242,7 +242,7 @@ export default function AliasSolo({ onBack }) {
       <div className="mt-6"><ScoreStrip items={scores} color={COLOR()} /></div>
       <div className="mt-8 space-y-2.5">
         <Btn full variant="gold" onClick={newGame}>משחק חדש</Btn>
-        <Btn full variant="ghost" onClick={onBack}>חזרה למרכז המשחקים</Btn>
+        <Btn full variant="ghost" onClick={onBack}>ללובי החברה</Btn>
       </div>
     </SoloScreen>
   );

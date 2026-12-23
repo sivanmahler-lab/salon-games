@@ -563,7 +563,7 @@ function Guesses({ answers, name, rows, F, hit }) {
 }
 
 /* ============================ סוף הערב ============================ */
-export function HostPodium({ room, dispatch, onExit }) {
+export function HostPodium({ room, dispatch, onEnd }) {
   const sorted = useMemo(() => [...room.players].sort((a, b) => b.score - a.score), [room.players]);
   const top = sorted[0]?.score || 0;
   const win = sorted.filter((p) => p.score === top && top > 0);
@@ -575,7 +575,7 @@ export function HostPodium({ room, dispatch, onExit }) {
     <>
       <Table game="podium" name="סוף הערב" players={sorted} nav={false} peak={win.length > 0} pillows={win.length > 0} turn={win.length === 1 ? win[0].id : null}
         msg={win.length === 1 ? `מקום ראשון: ${win[0].name}!` : win.length > 3 ? "תיקו במקום הראשון!" : win.length ? `מקום ראשון: ${list(win.map((p) => p.name))}!` : "ערב נעים, בלי נקודות"}
-        act={{ label: "חזרה למשחקים", go: () => dispatch({ type: "BACK_TO_HUB" }) }} acts={[{ label: "שיתוף תמונה", go: () => shareScores(room.players) }, { label: "כל הערבים", go: () => setBoard(true) }, { label: "סגירת החדר", go: onExit }]}
+        act={{ label: "ללובי החברה", go: () => dispatch({ type: "BACK_TO_HUB" }) }} acts={[{ label: "שיתוף תמונה", go: () => shareScores(room.players) }, { label: "סיום הערב", go: onEnd }]} more={[{ label: "כל הערבים", go: () => setBoard(true) }]}
         seats={seatsOf(room, (p) => { const w = win.includes(p); return { sub: pts(p), lit: w, pose: w ? "yes" : "table", jump: w }; })}>
         <Winners three={sorted.slice(0, 3)} place={place} lines={lines} />
       </Table>

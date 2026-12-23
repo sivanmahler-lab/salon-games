@@ -1,25 +1,28 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { COLORS } from "./constants/theme";
 import {} from "./components/common/UIComponents";
 import EntryScreen from "./components/views/EntryScreen";
 import HostApp from "./components/views/HostView";
 import PlayerApp from "./components/views/PlayerView";
 import SoloApp from "./components/solo/SoloApp";
+import PartyFloor from "./components/views/PartyFloor";
+import AskSheet from "./components/common/AskSheet";
+import { NavContext } from "./utils/nav";
 import StatsScreen from "./components/views/StatsScreen";
 import { SettingsButton } from "./components/common/ScoreButton";
 import { Fabrics, WarmStyle } from "./components/warm/Art";
-import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost, takeAbandonedHost, markSavedHost, useScrollTop } from "./utils/extras";
+import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost, takeAbandonedHost, useScrollTop } from "./utils/extras";
 import { notifyRoomEvening } from "./utils/notify";
-import { eveningPending, markEveningSent } from "./game/evening";
+import { eveningPending } from "./game/evening";
 import { lsGet, lsSet } from "./utils/soloHelpers";
-import { tabSeat, deviceSeat, forgetTabSeat } from "./utils/seat";
+import { tabSeat, deviceSeat, forgetTabSeat, restingSeat, restSeat } from "./utils/seat";
 import { normalizeRoomCode } from "./utils/roomSync";
 
 // A player's tab that was refreshed (or reopened by the phone after a locked screen) goes straight back into its room.
 function resumeSeat() {
   if (typeof window === "undefined") return null;
   const seat = tabSeat();
-  if (!seat) return null;
+  if (!seat || seat.resting) return null;
   const join = new URLSearchParams(window.location.search).get("join");
   if (join && normalizeRoomCode(join) !== seat.code) return null; // a QR of a different room was scanned
   return { roomCode: seat.code, name: seat.name, traits: [] };
@@ -31,9 +34,13 @@ const sendLateSummary = (d) => { if (d && eveningPending(d.room)) notifyRoomEven
 export default function App() {
   useEffect(() => sendLateSummary(takeAbandonedHost()), []);
   const [joinInfo, setJoinInfo] = useState(resumeSeat);
-  const [mode, setMode] = useState(() => (joinInfo ? "player" : "entry")); // entry | host | player | solo
-  const [hostKind, setHostKind] = useState("tv"); // tv | mirror
-  const [resume, setResume] = useState(null); // a phone that takes over as host: { roomCode, room }
+  const [mode, setMode] = useState(() => (joinInfo ? "player" : "entry")); // entry (the home page) | party (the party floor on a phone) | host | player | solo
+  // The evening this device runs: { key, kind: "tv" | "mirror", resume: { roomCode, room } | null, pick }. It goes on
+  // while the home page (or anything else) is on the screen; only "סיום הערב" ends it.
+  const [host, setHost] = useState(null);
+  const [solo, setSolo] = useState(null); // which one-phone or practice game
+  const [floorGame, setFloorGame] = useState(null); // the room that is open on the party floor
+  const [askEnd, setAskEnd] = useState(false);
   const [prefs, setPrefs] = useState(() => { const p = loadPrefs(); applyLook(p.light); setSoundOn(p.sound); return p; });
   const changePref = (k, on) => {
     savePref(k, on);
@@ -47,8 +54,9 @@ export default function App() {
     document.documentElement.style.fontSize = prefs.large ? "125%" : "";
     return () => { document.documentElement.style.fontSize = ""; };
   }, [prefs.large, mode]);
-  const [prefillCode] = useState(() => {
-    if (typeof window === "undefined") return "";
+  // The code of a QR that was scanned. Used once: whoever joined and then went to the home page sees the home page.
+  const [prefillCode, setPrefillCode] = useState(() => {
+    if (typeof window === "undefined" || restingSeat()) return "";
     return new URLSearchParams(window.location.search).get("join") || "";
   });
 
@@ -59,16 +67,33 @@ export default function App() {
     if (new URLSearchParams(window.location.search).has("stats")) { lsSet("salon-owner", "1"); return true; }
     return lsGet("salon-owner") === "1";
   });
-  const [saved, setSaved] = useState(() => loadHost());
+  const [saved, setSaved] = useState(() => loadHost()); // an evening this device was hosting before the page was closed or refreshed
   // Every move to another screen starts at the top of the page, never half-scrolled.
-  useScrollTop(`${mode}|${showStats}`); // an evening this device was hosting and did not close
-  const exitToEntry = () => {
-    if (mode === "host") { clearHost(); setSaved(null); } // closing the room on purpose ends the saved evening
-    if (mode === "player") forgetTabSeat(); // back on the entry screen: a refresh should not jump into that room again
-    setMode("entry");
-    setJoinInfo(null);
-    setResume(null);
+  useScrollTop(`${mode}|${showStats}`);
+  const toHome = () => { setFloorGame(null); setMode("entry"); };
+  const openEvening = (kind, pick, resume = null) => { setSaved(null); setHost({ key: Date.now(), kind, pick, resume }); setMode("host"); };
+  // Into the party floor: an open evening is returned to. A TV or a computer opens one at once, with its code;
+  // a phone first shows the rooms.
+  const toParty = () => {
+    if (host) setMode("host");
+    else if (saved) openEvening(saved.kind || "tv", null, { roomCode: saved.roomCode, room: saved.room });
+    else if (window.innerWidth > window.innerHeight && window.innerHeight >= 480) openEvening("tv");
+    else setMode("party");
   };
+  const evening = useRef(null); // lets the home page end the evening with everything that belongs to it (the summary)
+  const endEvening = () => {
+    setAskEnd(false);
+    if (host) evening.current?.end();
+    else sendLateSummary(saved);
+    clearHost();
+    setHost(null);
+    setSaved(null);
+    toHome();
+  };
+  const leavePlayer = () => { setPrefillCode(""); forgetTabSeat(); setJoinInfo(null); toHome(); };
+  const seat = mode === "entry" ? restingSeat() : null;
+  const hosting = !!(host || saved);
+  const open = seat ? { host: false } : hosting ? { host: true } : null; // a player's seat first: it belongs to this very tab
 
   return (
     <div
@@ -130,23 +155,35 @@ export default function App() {
           light={prefs.light}
           prefillCode={prefillCode}
           prefillName={(() => { const d = deviceSeat(); return d && prefillCode && normalizeRoomCode(prefillCode) === d.code ? d.name : ""; })()}
-          saved={saved}
-          onResume={() => { setResume({ roomCode: saved.roomCode, room: saved.room }); setHostKind(saved.kind || "tv"); setMode("host"); }}
-          onForget={() => { sendLateSummary(saved); clearHost(); setSaved(null); }}
-          onHost={(kind) => { if (saved && eveningPending(saved.room)) { const room = markEveningSent(saved.room); sendLateSummary(saved); markSavedHost(room); setSaved({ ...saved, room }); } setHostKind(kind || "tv"); setMode("host"); }}
-          onSolo={() => setMode("solo")}
-          onPractice={() => setMode("practice")}
+          open={open}
+          onParty={toParty}
+          onBackIn={() => { if (!seat) toParty(); else { setJoinInfo({ roomCode: seat.code, name: seat.name, traits: [] }); setMode("player"); } }}
+          onEnd={() => setAskEnd(true)}
           onJoin={(info) => {
+            setPrefillCode("");
             setJoinInfo(info);
             setMode("player");
           }}
         />
       )}
-      {mode === "host" && <HostApp light={prefs.light} onExit={exitToEntry} kind={hostKind} resume={resume} />}
+      {mode === "party" && !showStats && <PartyFloor game={floorGame} setGame={setFloorGame} onHome={toHome} onOpen={(pick) => openEvening("mirror", pick)} onSolo={(id) => { setSolo(id); setMode("solo"); }} />}
+      {host && (
+        <HostApp key={host.key} ref={evening} light={prefs.light} away={mode !== "host"} kind={host.kind} setKind={(kind) => setHost((x) => ({ ...x, kind }))} resume={host.resume} pick={host.pick}
+          onHome={toHome} onEnd={() => setAskEnd(true)} onAlone={(id) => { setSolo(id); setMode("solo"); }} />
+      )}
       <SettingsButton prefs={prefs} onChange={changePref} showGear={false} onStats={isOwner ? () => setShowStats(true) : undefined} />
-      {mode === "solo" && <SoloApp onExit={exitToEntry} />}
-      {mode === "practice" && <SoloApp practice onExit={exitToEntry} />}
-      {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={exitToEntry} onTakeover={(r) => { setResume(r); setJoinInfo(null); setMode("host"); }} />}
+      {mode === "solo" && <NavContext.Provider value={{ toLobby: toParty, toHome }}><SoloApp game={solo} /></NavContext.Provider>}
+      {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={leavePlayer} onHome={() => { setPrefillCode(""); restSeat(); setJoinInfo(null); toHome(); }} onTakeover={(r) => { setJoinInfo(null); openEvening("tv", null, r); }} />}
+      {askEnd && (
+        <AskSheet
+          title="לסיים את הערב?"
+          text="הקוד ייסגר, ומי שמחובר מהטלפון יתנתק. כדי לצאת רק לרגע אפשר ללחוץ על ״לדף הבית״, והערב נשאר פתוח."
+          yes="סיום הערב"
+          no="הערב ממשיך"
+          onYes={endEvening}
+          onNo={() => setAskEnd(false)}
+        />
+      )}
     </div>
   );
 }

@@ -5,10 +5,10 @@ import { TEAM_NAMES, canTake } from "../../game/aliasTeams";
 import { Btn, Avatar, QRCode } from "./UIComponents";
 
 /* Players panel, available at any moment of the evening (host screen and host remote):
-   - the join QR + room code, so someone can join late
+   - the join QR + evening's code, so someone can join late
    - hand the turn to a specific player (turn games)
    - remove a player
-   - end the game / close the room */
+   - go to the lobby / end the evening */
 export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKey, onBack, onExit, hideButton = false }) {
   const [open, setOpen] = useState(false);
   // On the host screen the button lives in the top bar ("הצג QR לחדר"), which opens this panel with an event.
@@ -87,8 +87,8 @@ export default function PlayersPanel({ room, dispatch, joinUrl, roomCode, gameKe
                 מצטרפים מהסיבוב הבא: {room.waiting.map((p) => p.name).join(", ")}
               </div>
             )}
-            {onBack && <Btn full variant="ghost" onClick={() => { close(); onBack(); }}>סיום המשחק וחזרה למרכז</Btn>}
-            {onExit && <Btn full variant="ghost" onClick={onExit}><DoorOpen size={16} /> סגירת החדר</Btn>}
+            {onBack && <Btn full variant="ghost" onClick={() => { close(); onBack(); }}>ללובי החברה</Btn>}
+            {onExit && <Btn full variant="ghost" onClick={() => { close(); onExit(); }}><DoorOpen size={16} /> סיום הערב</Btn>}
           </div>
         </div>
       )}

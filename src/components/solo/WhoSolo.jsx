@@ -278,7 +278,7 @@ function WhoResults({ players, totals, history, onAgain, onBack }) {
       )}
       <div className="mt-8 space-y-2.5">
         <Btn full variant="primary" onClick={onAgain}>משחק חדש</Btn>
-        <Btn full variant="ghost" onClick={onBack}>חזרה למרכז המשחקים</Btn>
+        <Btn full variant="ghost" onClick={onBack}>ללובי החברה</Btn>
       </div>
     </SoloScreen>
   );
