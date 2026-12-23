@@ -7,6 +7,7 @@ import PlayerApp from "./components/views/PlayerView";
 import SoloApp from "./components/solo/SoloApp";
 import StatsScreen from "./components/views/StatsScreen";
 import { SettingsButton } from "./components/common/ScoreButton";
+import { Fabrics, WarmStyle } from "./components/warm/Art";
 import { loadPrefs, savePref, applyLook, setSoundOn, loadHost, clearHost, takeAbandonedHost, markSavedHost, useScrollTop } from "./utils/extras";
 import { notifyRoomEvening } from "./utils/notify";
 import { eveningPending, markEveningSent } from "./game/evening";
@@ -77,7 +78,7 @@ export default function App() {
       style={{ background: COLORS.bg, fontFamily: "Heebo, Rubik, sans-serif" }}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700;800;900&family=Karantina:wght@700&display=swap');
         * { -webkit-tap-highlight-color: transparent; }
         input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 0.85; }
         /* Keyboard focus is always visible (TV remotes and keyboards move a focus ring, not a mouse). */
@@ -120,11 +121,14 @@ export default function App() {
           padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 72px) !important;
         }
       `}</style>
+      <WarmStyle />
+      <Fabrics />
       <GlowBG />
 
       {showStats && <StatsScreen onBack={() => { setShowStats(false); window.history.replaceState(null, "", window.location.pathname); }} />}
       {!showStats && mode === "entry" && (
         <EntryScreen
+          light={prefs.light}
           prefillCode={prefillCode}
           prefillName={(() => { const d = deviceSeat(); return d && prefillCode && normalizeRoomCode(prefillCode) === d.code ? d.name : ""; })()}
           saved={saved}
@@ -139,7 +143,7 @@ export default function App() {
           }}
         />
       )}
-      {mode === "host" && <HostApp onExit={exitToEntry} kind={hostKind} resume={resume} />}
+      {mode === "host" && <HostApp light={prefs.light} onExit={exitToEntry} kind={hostKind} resume={resume} />}
       <SettingsButton prefs={prefs} onChange={changePref} showGear={false} onStats={isOwner ? () => setShowStats(true) : undefined} />
       {mode === "solo" && <SoloApp onExit={exitToEntry} />}
       {mode === "practice" && <SoloApp practice onExit={exitToEntry} />}

@@ -6,7 +6,7 @@ import { Logo } from "../common/UIComponents";
 import HowToPlay from "../common/HowToPlay";
 import { trackStart } from "../../utils/stats";
 import { soloGameOpened, soloLeft } from "../../utils/notify";
-import { useScrollTop } from "../../utils/extras";
+import { useScrollTop, useWarm } from "../../utils/extras";
 import { GameTile, GameEdge, gameLook } from "../common/GameLook";
 import AliasSolo from "./AliasSolo";
 import WhoSolo from "./WhoSolo";
@@ -28,6 +28,7 @@ const ALONE = [
 
 /* The one-phone games: one phone in the middle of the room, and everyone around it. */
 export default function SoloApp({ onExit, practice }) {
+  useWarm(false);
   const [game, setGame] = useState(null); // null | alias | who | psy | lexquiz | boggle1
   const [help, setHelp] = useState(false);
   const backToHub = () => setGame(null);

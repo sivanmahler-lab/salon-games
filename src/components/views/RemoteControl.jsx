@@ -1,7 +1,9 @@
 import React from "react";
-import { Play, Pause, SkipForward, ThumbsUp, ArrowLeft, Home, Trophy, Sparkles, RefreshCw, Stethoscope, Check } from "lucide-react";
+import { Play, Pause, SkipForward, ThumbsUp, ArrowLeft, Home, Trophy, RefreshCw, Stethoscope, Check } from "lucide-react";
 import { COLORS, GAME_DEFS, playersNote } from "../../constants/theme";
 import { Btn, Avatar } from "../common/UIComponents";
+import { WarmBackground } from "../warm/Art";
+import { cannotStart } from "./Lobby";
 import PlayersPanel from "../common/PlayersPanel";
 import { RemoteNewGame } from "./NewGameViews";
 import Roster from "../common/Roster";
@@ -26,11 +28,11 @@ export default function RemoteControl(props) {
   const { room, dispatch, roomCode } = props;
   const joinUrl = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomCode || "")}`;
   const turnKey = room.screen === "whoami" || room.screen === "alias" ? room.screen : null;
-  const showPanel = ["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen);
+  const showPanel = ["lobby", "hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen);
   return (
     <>
       <div key={room.screen} className="salon-in"><RemoteInner {...props} /></div>
-      {showPanel && <PlayersPanel hideButton room={room} dispatch={dispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={room.screen === "hub" ? null : () => dispatch({ type: "BACK_TO_HUB" })} />}
+      {showPanel && <PlayersPanel hideButton room={room} dispatch={dispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={["lobby", "hub"].includes(room.screen) ? null : () => dispatch({ type: "BACK_TO_HUB" })} />}
     </>
   );
 }
@@ -45,37 +47,22 @@ function RemoteInner({ room, dispatch, onClose }) {
     </div>
   );
 
-  if (screen === "lobby") {
-    const can = room.players.length >= 2;
-    return (
-      <div className={wrap}>
-        {header}
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <Sparkles size={40} color={COLORS.purple} />
-          <Title>מתחילים את הערב</Title>
-          <p className="text-sm" style={{ color: COLORS.muted }}>{can ? "כולם הצטרפו? אפשר להתחיל." : "נדרשים 2 שחקנים לפחות."}</p>
-          <Roster players={room.players} offline={room.offline} />
-          <Btn full variant="primary" disabled={!can} onClick={() => dispatch({ type: "START_HUB" })}><Sparkles size={18} /> התחילו את הערב</Btn>
-        </div>
-      </div>
-    );
-  }
-
-  if (screen === "hub") {
+  if (screen === "lobby" || screen === "hub") {
     const anyScore = room.players.some((p) => p.score > 0 || p.correct > 0 || p.skips > 0 || p.diagnosed > 0);
     return (
       <div className={wrap}>
         {header}
+        <WarmBackground />
         <Roster players={room.players} offline={room.offline} className="shrink-0" />
         <Title>בחרו משחק</Title>
         <div className="flex min-h-0 flex-1 flex-col justify-center gap-3">
-          {GAME_DEFS.filter((g) => room.enabledGames.includes(g.id)).map((g) => { const need3 = (g.id === "imposter" || g.id === "shrink") && room.players.length < 3; return (
-            <button key={g.id} disabled={need3} onClick={() => dispatch({ type: "START_GAME", game: g.id })} className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border-2 p-4 pe-6 text-right ${need3 ? "opacity-40" : ""}`} style={{ borderColor: g.color, background: `${g.color}1a` }}>
+          {GAME_DEFS.filter((g) => room.enabledGames.includes(g.id)).map((g) => { const why = cannotStart(g, room.players.length); return (
+            <button key={g.id} disabled={!!why} onClick={() => dispatch({ type: "START_GAME", game: g.id })} className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border-2 p-4 pe-6 text-right ${why ? "opacity-50" : ""}`} style={{ borderColor: g.color, background: `${g.color}1a` }}>
               <GameEdge id={g.id} side="left" />
               <GameTile id={g.id} size={44} />
               <div className="flex-1">
                 <div className="font-black" style={{ color: COLORS.text }}>{g.title}</div>
-                <div className="text-xs" style={{ color: COLORS.muted }}>{need3 ? "דרושים 3 שחקנים לפחות" : g.desc}</div>
+                <div className="text-xs" style={{ color: COLORS.muted }}>{why || g.desc}</div>
                 {(() => { const note = playersNote(g, room.players.length); return <div className="mt-0.5 text-xs font-bold" style={{ color: note.over ? COLORS.amber : COLORS.muted }}>{note.over ? "⚠ " : "👥 "}{note.text}</div>; })()}
               </div>
             </button>

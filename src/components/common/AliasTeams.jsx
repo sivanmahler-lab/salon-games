@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from "react";
 import { ArrowLeftRight, Play } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn } from "./UIComponents";
-import { LOOKS, lookColor } from "../../constants/looks";
+import { lookColor } from "../../constants/looks";
+import { Face as PersonFace } from "../warm/Art";
 import { TEAM_NAMES, members, canBegin, activeTeam, liveScores } from "../../game/aliasTeams";
 
 /* Alias in two teams: the split before the game, and the line that says which team plays now and who explains.
@@ -12,8 +13,8 @@ const teamColor = (t) => (t === 0 ? COLORS.sky : COLORS.coral);
 function Face({ p }) {
   const has = Number.isInteger(p.look);
   return (
-    <span aria-hidden="true" className="flex shrink-0 items-center justify-center rounded-lg font-black" style={{ width: "1.7em", height: "1.7em", background: has ? lookColor(p.look) : COLORS.purple, color: "#1F1613" }}>
-      {has ? LOOKS[p.look] : (p.name || "?").trim()[0]}
+    <span aria-hidden="true" className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg font-black" style={{ width: "1.7em", height: "1.7em", background: has ? lookColor(p.look) : COLORS.purple, color: "#1F1613" }}>
+      {has ? <PersonFace look={p.look} /> : (p.name || "?").trim()[0]}
     </span>
   );
 }

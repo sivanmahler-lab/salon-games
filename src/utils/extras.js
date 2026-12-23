@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { COLORS } from "../constants/theme";
 import { lsGet, lsSet } from "./soloHelpers";
 
@@ -12,13 +12,31 @@ export function loadPrefs() {
   try { return { light: lsGet("salon-light") === "1", large: lsGet("salon-large") === "1", sound: lsGet("salon-sound") !== "0" }; } catch (e) { return { light: false, large: false, sound: true }; }
 }
 export function savePref(key, on) { lsSet(`salon-${key}`, on ? "1" : "0"); }
-export function applyLook(light) {
-  Object.assign(COLORS, light ? LIGHT : DARK);
+/* The home page and the lobby are drawn in the "רטרו חם" look: everything on them, dialogs included, uses these colours,
+   in the evening and in the light mode alike (the drawings themselves change between the two). */
+const WARM = { bg: "#F5E6C9", bg2: "#EFDDBB", surface: "#FFFAEE", surfaceAlt: "#F0DFBE", border: "#C9B38B", emerald: "#1F6B52", amber: "#A8452F", purple: "#1F4F55", coral: "#A5322A", sky: "#1F4F55", lime: "#4E6B2C", butter: "#7F5A12", text: "#3B2318", muted: "#6A4C3A", ink: "#FFFAEE" };
+let light = false;
+let warm = false;
+export const isWarm = () => warm;
+const setColors = () => Object.assign(COLORS, warm ? WARM : light ? LIGHT : DARK);
+const paintPage = () => {
+  const bright = warm || light;
   document.body.style.background = COLORS.bg;
   // Tell the browser which look the page draws itself, so a phone's automatic "dark mode for websites"
   // does not repaint it on top (that turned light-mode texts grey on black and titles black on dark green).
-  document.documentElement.style.colorScheme = light ? "only light" : "only dark";
-  document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", light ? "only light" : "only dark");
+  document.documentElement.style.colorScheme = bright ? "only light" : "only dark";
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", bright ? "only light" : "only dark");
+};
+export function applyLook(on) {
+  light = on;
+  setColors();
+  paintPage();
+}
+/* Called at the top of a screen: true for the screens of the "רטרו חם" look, false for the rest. The colours change
+   before the screen is drawn, so there is no flash of the other look. */
+export function useWarm(on) {
+  if (warm !== on) { warm = on; setColors(); }
+  useLayoutEffect(paintPage, [on]);
 }
 let soundOn = loadPrefs().sound;
 export function setSoundOn(on) { soundOn = on; window.__salonMute = !on; }

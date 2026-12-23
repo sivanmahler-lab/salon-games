@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Timer, Trophy, ThumbsUp, SkipForward, Target, Stethoscope, Lightbulb, Award, Sparkles, Wifi, WifiOff, Pause } from "lucide-react";
 import { COLORS } from "../../constants/theme";
+import { INK, CREAM, CLAY_DARK } from "../../art/people";
+import { armchair } from "../../art/scenes";
+import { Scene, Face, Wordmark, WarmBackground, DISPLAY } from "../warm/Art";
 import { createRoomChannel, sayHere, generateId, normalizeRoomCode } from "../../utils/roomSync";
 import { unpackRoom, missingDeck, roomForHost, syncClock, withClock } from "../../utils/roomWire";
 import { Btn, GlassCard, Avatar, Logo, PartyCard, openScores, openPlayers } from "../common/UIComponents";
@@ -13,12 +16,11 @@ import { LEXICON, loadLexicon } from "../../data/lexiconStore";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
-import Roster from "../common/Roster";
 import { nextTurnIdx } from "../../game/turnOrder";
 import { TeamSplit, TeamScores, WhoPlays } from "../common/AliasTeams";
 import { TEAM_NAMES, activeTeam } from "../../game/aliasTeams";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
-import { shareScores, cheer, buzz, useScrollTop } from "../../utils/extras";
+import { shareScores, cheer, buzz, useScrollTop, useWarm } from "../../utils/extras";
 import { turnAlert, myTurn } from "../../utils/turnAlert";
 import { tabSeat, deviceSeat, saveSeat, forgetSeat } from "../../utils/seat";
 import { GameChip, CountUp, WaitRoster, Feedback, gameColor } from "../common/GameLook";
@@ -28,27 +30,41 @@ import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "
    PLAYER — views
 ============================================================================ */
 
-export function PlayerWaiting({ room, myName, label, myId, dispatch }) {
-  const me = room.players.find((p) => p.id === myId);
-  const hasLook = me && Number.isInteger(me.look);
+// The lobby on the phone: my character in the armchair, and everyone who is already here.
+export function PlayerWaiting({ room, myName, label, myId, dispatch, roomCode }) {
+  const idx = room.players.findIndex((p) => p.id === myId);
+  const me = room.players[idx];
+  const look = Number.isInteger(me?.look) ? me.look : Math.max(0, idx);
+  const others = room.players.filter((p) => p.id !== myId);
+  // The more people, the smaller the armchair: everyone in the room is seen without scrolling.
+  const many = others.length;
+  const chair = many > 10 ? "clamp(130px, 25dvh, 300px)" : many > 5 ? "clamp(150px, 31dvh, 340px)" : "clamp(190px, 40dvh, 400px)";
   return (
-    <div className={`relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 ${room.players.length > 4 ? "gap-2" : "gap-5"} landscape:gap-2 px-4 text-center`}>
-      <Logo />
-      {hasLook && dispatch ? (
-        <button onClick={() => dispatch({ type: "SET_LOOK", id: myId })} className="flex flex-col items-center gap-1.5" aria-label={`החלפת הדמות של ${myName}`}>
-          <Avatar player={me} big />
-          <span className="text-xs font-bold" style={{ color: COLORS.muted }}>לחיצה מחליפה דמות</span>
-        </button>
-      ) : (
-        <Sparkles size={36} color={COLORS.purple} />
-      )}
-      <div>
-        <div className="text-lg font-black" style={{ color: COLORS.text }}>מחוברים בתור {myName}!</div>
-        <p className="mt-2 text-sm" style={{ color: COLORS.muted }}>{label}</p>
+    <div className="salon-warm relative z-10 flex min-h-[100dvh] flex-col" style={{ color: INK, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 62px)" }}>
+      <WarmBackground />
+      <div className="relative w-full overflow-hidden" style={{ height: chair }}>
+        <Scene art={armchair} me={look} viewBox="0 74 390 372" preserveAspectRatio="xMidYMax meet" style={{ overflow: "visible", position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+        <div className="absolute w-20" style={{ right: 16, top: "calc(env(safe-area-inset-top, 0px) + 10px)" }}><Wordmark hole={CREAM} /></div>
       </div>
-      <div className="w-full">
-        <div className="mb-2 text-sm font-bold" style={{ color: COLORS.muted }}>מי בחדר ({room.players.length})</div>
-        <Roster players={room.players} offline={room.offline} myId={myId} />
+      <div className="relative mx-auto flex w-full max-w-md flex-col gap-1.5 px-4 pt-2">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="min-w-0" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: myName.length > 9 ? "2.2rem" : "3rem", lineHeight: 1, overflowWrap: "anywhere" }}>{myName}</h1>
+          {me && dispatch && <button onClick={() => dispatch({ type: "SET_LOOK", id: myId })} className="shrink-0 rounded-xl px-4 text-base font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 46 }}>להחליף דמות</button>}
+        </div>
+        <p className="text-base font-extrabold leading-tight" style={{ color: CLAY_DARK }}>{label}</p>
+        <div className="text-sm font-bold leading-tight">{others.length ? "כבר בסלון" : "הגעת ראשונים לסלון"}, חדר <bdi>{roomCode}</bdi></div>
+        <ul className="grid grid-cols-5 gap-x-0.5 gap-y-1.5 pt-1" aria-label="המשתתפים בחדר">
+          {others.map((p) => {
+            const off = room.offline?.includes(p.id);
+            return (
+              <li key={p.id} data-roster={p.name} className="salon-pop min-w-0 text-center" style={{ opacity: off ? 0.55 : 1 }}>
+                <span className={`mx-auto block ${many > 5 ? "w-11" : "w-14"}`}><Face look={Number.isInteger(p.look) ? p.look : room.players.indexOf(p)} /></span>
+                <span className="block text-xs font-extrabold leading-tight" style={{ overflowWrap: "anywhere" }}>{p.name}</span>
+                {off && <span className="block text-xs font-bold leading-tight">לא מחובר</span>}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );
@@ -603,9 +619,13 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
     };
   }, []);
 
+  // the look of the home page and the lobby, until a game starts
+  useWarm(!room || !room.players.some((p) => p.id === myId) && !room.waiting?.some((p) => p.id === myId) || ["lobby", "hub"].includes(room.screen));
+
   if (!room) {
     return (
       <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md landscape:max-w-3xl flex-col items-center justify-center overflow-hidden py-3 gap-4 landscape:gap-2 px-6 text-center">
+        <WarmBackground />
         <Logo />
         {connecting ? (
           <>
@@ -659,7 +679,7 @@ export default function PlayerApp({ roomCode, name, traits, onExit, onTakeover }
           <Trophy size={14} /> ניקוד
         </button>
       )}
-      {remote && room.screen !== "lobby" && room.screen !== "podium" ? (
+      {remote && room.screen !== "podium" ? (
         <button onClick={openPlayers} className="pointer-events-auto min-w-0 max-w-[38%] rounded-full border px-3 py-1 text-[11px] font-bold leading-tight" style={{ minHeight: 44, borderColor: COLORS.border, background: COLORS.surface, color: COLORS.text }}>
           שחקנים / QR
         </button>
@@ -837,8 +857,8 @@ export function PausedOverlay() {
 }
 
 function PlayerScreen({ room, dispatch, myId, name, roomCode, bar }) {
-  if (room.screen === "lobby") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="ממתינים שהמנחה יתחיל את הערב..." />;
-  if (room.screen === "hub") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} label="המנחה בוחר משחק..." />;
+  if (room.screen === "lobby") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} roomCode={roomCode} label="בוחרים משחק על המסך הגדול" />;
+  if (room.screen === "hub") return <PlayerWaiting room={room} myName={name} myId={myId} dispatch={dispatch} roomCode={roomCode} label="בוחרים משחק על המסך הגדול" />;
   if (room.screen === "whoami") return <PlayerWhoAmI room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "lexicon") return <PlayerLexicon room={room} dispatch={dispatch} myId={myId} />;
   if (room.screen === "imposter") return <PlayerImposter room={room} dispatch={dispatch} myId={myId} />;

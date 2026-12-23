@@ -1,132 +1,216 @@
 import React, { useState } from "react";
-import { Tv, Cast, Smartphone, Wifi, HelpCircle, Target, Settings } from "lucide-react";
-import { useScrollTop } from "../../utils/extras";
-import { COLORS } from "../../constants/theme";
-import { Logo, GlassCard, Btn } from "../common/UIComponents";
+import { useScrollTop, useWarm } from "../../utils/extras";
+import { INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE, SAGE_LIGHT } from "../../art/people";
+import { homeTvEvening, homeTvDay, homePhoneEvening, homePhoneDay } from "../../art/scenes";
+import { Stage, PhoneScene, Scene, Person, Face, Wordmark, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import HowToPlay from "../common/HowToPlay";
 
-export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefillCode, prefillName = "", saved, onResume, onForget }) {
-  const [sub, setSub] = useState(prefillCode ? "join" : "choose");
+/* The home page: a cut through a building, every room is a kind of evening. Then "how do we play tonight", or joining with a code. */
+
+const PARTY = ["מי אני?", "הפסיכולוג", "רמזים", "לקסיקון", "המתחזה", "קוביות", "החמישייה"];
+const CARDS_URL = "https://sivanmahler-lab.github.io/card-games/";
+const DAY_SKY = "#CFE2D6";
+const h2 = { margin: 0, fontFamily: DISPLAY, fontWeight: 700, lineHeight: 1 };
+const openLook = () => window.dispatchEvent(new Event("salon-settings"));
+
+const WAYS = [
+  { id: "tv", look: 1, color: MUSTARD, title: "דפדפן בטלוויזיה", desc: "פותחים את האתר בטלוויזיה החכמה, וכולם מצטרפים מהטלפונים." },
+  { id: "mirror", look: 3, color: SAGE, title: "שיקוף מסך", desc: "פותחים במחשב או בטלפון ומשקפים לטלוויזיה." },
+  { id: "solo", look: 2, color: CLAY, title: "טלפון אחד לכולם", desc: "בלי טלוויזיה. מעבירים טלפון אחד בין השחקנים." },
+  { id: "practice", look: 5, color: SAGE_LIGHT, title: "אימון", desc: "לבד: חידון לקסיקון ואימון קוביות, עם שיא אישי." },
+];
+
+export default function EntryScreen({ onHost, onJoin, onSolo, onPractice, prefillCode, prefillName = "", saved, onResume, onForget, light }) {
+  useWarm(true);
+  const [sub, setSub] = useState(prefillCode ? "join" : "home"); // home | ways | join
   const [code, setCode] = useState(prefillCode || "");
   const [name, setName] = useState(prefillName); // the name this phone used last time in this room (same seat back)
   const [help, setHelp] = useState(false);
-  // On a phone most visitors are guests who came to join, so joining comes first there. TVs and computers keep the host options first.
-  const [phone] = useState(() => {
-    try { return window.matchMedia("(pointer: coarse) and (max-width: 820px)").matches; } catch (e) { return false; }
-  });
-
-  const canJoin = code.trim().length > 0 && name.trim().length > 0;
+  const { w, h } = useViewport();
+  const wide = w > h && h >= 480;
   useScrollTop(sub);
-  // The look settings button sits in the page itself (not floating), so it never covers another button.
-  const gear = (
-    <button onClick={() => window.dispatchEvent(new Event("salon-settings"))} aria-label="הגדרות תצוגה" className="flex shrink-0 items-center justify-center rounded-2xl border px-3 py-3" style={{ borderColor: COLORS.border, background: COLORS.surface, color: COLORS.muted }}>
-      <Settings size={18} />
-    </button>
-  );
 
-  if (sub === "join") {
-    return (
-      <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-6 py-4">
-        <div className="mb-4 flex justify-center"><Logo size="text-3xl" /></div>
-        <GlassCard className="space-y-4">
-          <div className="text-center text-lg font-black" style={{ color: COLORS.text }}>הצטרפות מהטלפון שלכם</div>
-          <div>
-            <label htmlFor="player-name" className="mb-2 block text-center text-lg font-black" style={{ color: COLORS.text }}>
-              מה השם שלכם?
-            </label>
-            <input
-              id="player-name"
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="כתבו כאן את השם"
-              maxLength={16}
-              className="w-full rounded-2xl border-2 bg-transparent px-4 py-4 text-center text-2xl font-black outline-none focus:border-[#F2A93B]"
-              style={{ borderColor: name.trim() ? COLORS.emerald : COLORS.purple, color: COLORS.text, boxShadow: `0 0 0 4px ${COLORS.purple}33` }}
-            />
-          </div>
-          <div>
-            <div className="mb-1.5 text-xs font-bold" style={{ color: COLORS.muted }}>קוד החדר</div>
-            <input
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="לדוגמה: 48273"
-              inputMode="numeric"
-              className="w-full rounded-xl border bg-transparent px-3.5 py-3 text-center text-lg font-black tracking-widest outline-none focus:border-[#F2A93B]"
-              style={{ borderColor: COLORS.border, color: COLORS.text }}
-            />
-          </div>
-          {prefillName && name.trim() === prefillName && <p className="text-center text-xs font-bold" style={{ color: COLORS.emerald }}>הטלפון הזה כבר שיחק בחדר בשם הזה. ההצטרפות תחזיר אותך לאותו מקום עם הניקוד.</p>}
-          <Btn full variant="primary" disabled={!canJoin} onClick={() => onJoin({ roomCode: code.trim(), name: name.trim(), traits: [] })}>
-            <Wifi size={18} /> הצטרפות לחדר
-          </Btn>
-          <button onClick={() => setSub("choose")} className="w-full text-center text-xs font-bold" style={{ color: COLORS.muted }}>חזרה</button>
-        </GlassCard>
-        <div className="mt-3 flex justify-center">{gear}</div>
-      </div>
-    );
-  }
+  const start = (id) => (id === "solo" ? onSolo() : id === "practice" ? onPractice() : onHost(id));
+  const forget = () => { if (window.confirm("למחוק את הערב השמור?")) onForget(); };
+  const shared = { light, saved, onResume, forget, setSub, setHelp, code, setCode };
 
   return (
-    <div className={`relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col items-center gap-3 px-6 py-3 text-center landscape:max-w-3xl ${phone ? "justify-start" : "justify-center"}`} style={phone ? { paddingTop: "max(16px, env(safe-area-inset-top))" } : undefined}>
-      <Logo size="text-4xl" />
-      <div className="space-y-2">
-        <p className="text-lg font-black" style={{ color: COLORS.text }}>משחקי חברה לערב בסלון</p>
-        <p className="text-sm leading-relaxed [@media(max-height:760px)]:hidden" style={{ color: COLORS.muted }}>
-          מי אני, הפסיכולוג, רמזים, לקסיקון, המתחזה, קוביות והחמישייה. בוחרים איך להציג את המסך הראשי, וכל השחקנים מצטרפים מהטלפונים שלהם. בלי התקנות.
-        </p>
-      </div>
-      {saved && (
-        <div className="w-full rounded-2xl border p-3 text-right" style={{ borderColor: COLORS.emerald, background: `${COLORS.emerald}1a` }}>
-          <div className="text-sm font-black" style={{ color: COLORS.text }}>יש ערב שלא נסגר ({saved.room.players.length} שחקנים)</div>
-          <div className="mb-2 text-xs" style={{ color: COLORS.muted }}>אפשר להמשיך מאיפה שעצרתם. השחקנים מתחברים מחדש לבד.</div>
-          <div className="flex gap-2">
-            <Btn full variant="primary" onClick={onResume}>המשך את הערב</Btn>
-            <Btn variant="ghost" onClick={() => { if (window.confirm("למחוק את הערב השמור?")) onForget(); }}>מחיקה</Btn>
-          </div>
-        </div>
-      )}
-      {phone && (
-        <div className="w-full space-y-1.5 pb-1">
-          <div className="text-sm font-black" style={{ color: COLORS.text }}>הוזמנתם לערב? הצטרפו עם הקוד שעל המסך</div>
-          <Btn full variant="gold" onClick={() => setSub("join")}><Wifi size={20} /> הצטרפות למשחק</Btn>
-          <div className="text-xs" style={{ color: COLORS.muted }}>אפשר גם לסרוק במצלמה את ה-QR שעל המסך של המארחים</div>
-        </div>
-      )}
-      <div className="w-full">
-        <div className="mb-2 text-sm font-black" style={{ color: COLORS.text }}>{phone ? "או שאתם מארחים? איך רוצים לשחק הערב?" : "איך רוצים לשחק הערב?"}</div>
-        <div className="grid gap-2 landscape:grid-cols-4">
-        {[
-          { icon: Tv, color: COLORS.purple, title: "דפדפן בטלוויזיה", desc: "פותחים את האתר בדפדפן של הטלוויזיה החכמה. כולם מצטרפים מהטלפונים.", onClick: () => onHost("tv") },
-          { icon: Cast, color: COLORS.emerald, title: "שיקוף מסך", desc: "פותחים במחשב או בטלפון ומשקפים לטלוויזיה. כולם מצטרפים מהטלפונים.", onClick: () => onHost("mirror") },
-          { icon: Smartphone, color: COLORS.amber, title: "טלפון אחד לכולם", desc: "בלי טלוויזיה ובלי חיבורים. מעבירים טלפון אחד בין השחקנים.", onClick: onSolo },
-          { icon: Target, color: COLORS.sky, title: "אימון", desc: "משחקים לבד: חידון לקסיקון ואימון קוביות, עם שיא אישי.", onClick: onPractice },
-        ].map((o) => {
-          const Icon = o.icon;
-          return (
-            <button key={o.title} onClick={o.onClick} className="flex w-full items-center gap-3 rounded-2xl border p-3 text-right transition-all active:scale-[0.98] landscape:h-full landscape:flex-col landscape:text-center" style={{ borderColor: o.color, background: `${o.color}1a` }}>
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ background: `${o.color}33` }}><Icon size={22} color={o.color} /></div>
-              <div className="flex-1">
-                <div className="font-black" style={{ color: COLORS.text }}>{o.title}</div>
-                <div className="text-xs leading-snug" style={{ color: COLORS.muted }}>{o.desc}</div>
-              </div>
-            </button>
-          );
-        })}
-        </div>
-        {!phone && (
-          <div className="pt-2">
-            <Btn full variant="gold" onClick={() => setSub("join")}><Wifi size={18} /> הצטרפות מהטלפון שלי (יש לי קוד)</Btn>
-          </div>
-        )}
-      </div>
-      <div className="flex items-stretch gap-2 pb-2" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 8px)" }}>
-        <button onClick={() => setHelp(true)} className="flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-black" style={{ borderColor: COLORS.purple, color: COLORS.text, background: `${COLORS.purple}1a` }}>
-          <HelpCircle size={18} color={COLORS.purple} /> איך משחקים? הוראות לכל משחק
-        </button>
-        {gear}
-      </div>
+    <>
+      {sub === "join" ? <Join {...{ code, setCode, name, setName, prefillName, onJoin }} onBack={() => setSub("home")} />
+        : sub === "ways" ? <Ways wide={wide} start={start} onBack={() => setSub("home")} />
+        : wide ? <HomeWide {...shared} /> : <HomePhone {...shared} />}
       {help && <HowToPlay onClose={() => setHelp(false)} />}
+    </>
+  );
+}
+
+const big = (bg, fg, border) => ({ background: bg, color: fg, border: `4px solid ${border || (bg === "transparent" ? fg : bg)}`, borderRadius: 12, font: "800 44px Heebo, sans-serif", padding: "13px 52px", cursor: "pointer", whiteSpace: "nowrap" });
+const quiet = (fg) => ({ background: "transparent", border: 0, color: fg, font: "700 32px Heebo, sans-serif", padding: "12px 12px 16px", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 8, textDecorationThickness: 2, whiteSpace: "nowrap" });
+
+function HomeWide({ light, saved, onResume, forget, setSub, setHelp }) {
+  const sky = light ? DAY_SKY : PETROL;
+  const ground = light ? PAPER : INK;
+  const ink = light ? INK : CREAM;
+  return (
+    <Stage sides={(wider) => `linear-gradient(${sky} ${wider ? 82.5 : 50}%, ${ground} ${wider ? 82.5 : 50}%)`}>
+      <Scene art={light ? homeTvDay : homeTvEvening} width="1920" height="1080" viewBox="0 0 1920 1080" style={{ position: "absolute", inset: 0 }} />
+      <h1 style={{ ...at(1010, 16, 470), margin: 0 }}><Wordmark letters={ink} hole={sky} /></h1>
+      <button onClick={() => setSub("ways")} style={{ ...at(1000, 336, 840, 480), display: "block", padding: "14px 40px", textAlign: "right", verticalAlign: "top", background: "transparent", border: 0, color: INK, cursor: "pointer", font: "800 42px Heebo, sans-serif" }}>
+        <span style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+          <span role="heading" aria-level="2" style={{ ...h2, fontSize: 128 }}>סלון חברה</span>
+          <span style={{ display: "flex", flexWrap: "wrap", gap: "0 32px", lineHeight: 1.16 }}>{PARTY.map((g) => <span key={g}>{g}</span>)}</span>
+        </span>
+      </button>
+      <a href={CARDS_URL} style={{ ...at(540, 336, 440, 480), padding: "14px 32px", textDecoration: "none", color: CREAM }}>
+        <h2 style={{ ...h2, fontSize: 112 }}>סלון קלפים</h2>
+        <div style={{ fontSize: 42, lineHeight: 1.25 }}>וויסט, שישיות</div>
+      </a>
+      <div style={{ ...at(80, 336, 440, 170), padding: "14px 32px", color: INK }}>
+        <h2 style={{ ...h2, fontSize: 112 }}>סלון רגוע</h2>
+        <div style={{ fontSize: 40, lineHeight: 1.25 }}>בקרוב</div>
+      </div>
+      <div style={{ ...at(40, 904, 1840, 172), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0 }}>
+        <div style={{ display: "flex", justifyContent: "center", gap: 28 }}>
+          {saved && <button onClick={onResume} style={big(light ? CLAY : MUSTARD, light ? PAPER : INK)}>המשך את הערב ({saved.room.players.length} שחקנים)</button>}
+          <button onClick={() => setSub("ways")} style={saved ? big("transparent", ink, ink) : big(light ? CLAY : MUSTARD, light ? PAPER : INK)}>{saved ? "ערב חדש" : "פותחים ערב"}</button>
+          <button onClick={() => setSub("join")} style={big("transparent", ink, ink)}>יש לי קוד</button>
+        </div>
+        <div style={{ display: "flex", justifyContent: "center", gap: 36, marginTop: 2 }}>
+          <button onClick={() => setHelp(true)} style={quiet(ink)}>איך משחקים?</button>
+          <button onClick={openLook} style={quiet(ink)} aria-label="הגדרות תצוגה">תצוגה וצליל</button>
+          {saved && <button onClick={forget} style={quiet(ink)}>מחיקת הערב השמור</button>}
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
+const btn = (bg, fg, border) => ({ background: bg, color: fg, border: `2px solid ${border || (bg === "transparent" ? fg : bg)}`, borderRadius: 12, fontWeight: 800, minHeight: "3.1rem", padding: "0 1rem" });
+
+function HomePhone({ light, saved, onResume, forget, setSub, setHelp, code, setCode }) {
+  const sky = light ? DAY_SKY : PETROL;
+  const ground = light ? PAPER : INK;
+  const ink = light ? INK : CREAM;
+  const main = light ? btn(CLAY_DARK, PAPER) : btn(MUSTARD, INK);
+  const rooms = [
+    { y: 182, t: "סלון חברה", g: PARTY.join(", "), c: INK, onClick: () => setSub("ways") },
+    { y: 344, t: "סלון קלפים", g: "וויסט, שישיות", c: CREAM, href: CARDS_URL },
+    { y: 506, t: "סלון רגוע", g: "בקרוב", c: INK },
+  ];
+  return (
+    <div className="salon-warm relative z-10 flex min-h-[100dvh] flex-col">
+      <WarmBackground color={ground} />
+      <div className="fixed inset-x-0 top-0 h-1/2" aria-hidden="true" style={{ background: sky }} />
+      <div className="relative flex-1" style={{ background: `linear-gradient(${sky} 95%, ${ground} 95%)`, paddingTop: "env(safe-area-inset-top, 0px)" }}>
+        <PhoneScene height={668}>
+          <Scene art={light ? homePhoneDay : homePhoneEvening} width="390" height="844" viewBox="0 0 390 844" style={{ position: "absolute", left: 0, top: 0 }} />
+          <h1 style={{ ...at(178, 20, 196), margin: 0 }}><Wordmark letters={ink} hole={sky} /></h1>
+          {rooms.map((r) => {
+            const Tag = r.href ? "a" : r.onClick ? "button" : "div";
+            return (
+              <Tag key={r.t} {...(r.href ? { href: r.href } : r.onClick ? { onClick: r.onClick } : {})} style={{ ...at(22, r.y, 346, 152), display: "block", padding: "4px 12px 0 164px", border: 0, background: "transparent", textAlign: "right", textDecoration: "none", color: r.c, fontFamily: "Heebo, sans-serif" }}>
+                <span style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+                  <span role="heading" aria-level="2" style={{ ...h2, fontSize: 46 }}>{r.t}</span>
+                  <span style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.25 }}>{r.g}</span>
+                </span>
+              </Tag>
+            );
+          })}
+        </PhoneScene>
+      </div>
+      <div className="sticky bottom-0 z-20" style={{ background: ground, borderTop: `3px solid ${light ? INK : CREAM}` }}>
+        <div className="mx-auto flex max-w-[480px] flex-col gap-2.5 px-5 pt-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 10px)" }}>
+          <form className="flex gap-2.5" onSubmit={(e) => { e.preventDefault(); setSub("join"); }}>
+            <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" dir="ltr" aria-label="קוד החדר" placeholder="קוד החדר" className="min-w-0 flex-[3] text-center text-xl font-black outline-none" style={{ ...btn(PAPER, INK, INK), padding: "0 .5rem" }} />
+            <button type="submit" className="flex-[2] text-lg" style={main}>נכנסים</button>
+          </form>
+          {saved ? (
+            <div className="flex gap-2.5">
+              <button onClick={onResume} className="flex-[3] text-base" style={main}>המשך את הערב</button>
+              <button onClick={() => setSub("ways")} className="flex-[2] text-base" style={btn("transparent", ink, ink)}>ערב חדש</button>
+            </div>
+          ) : (
+            <button onClick={() => setSub("ways")} className="text-lg" style={btn("transparent", ink, ink)}>פותחים ערב חדש</button>
+          )}
+          <div className="flex justify-center gap-5 text-sm font-bold" style={{ color: ink }}>
+            <button onClick={() => setHelp(true)} className="min-h-[36px] underline underline-offset-4">איך משחקים?</button>
+            <button onClick={openLook} className="min-h-[36px] underline underline-offset-4" aria-label="הגדרות תצוגה">תצוגה וצליל</button>
+            {saved && <button onClick={forget} className="min-h-[36px] underline underline-offset-4">מחיקת הערב</button>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Ways({ wide, start, onBack }) {
+  if (wide) {
+    return (
+      <Stage sides={() => CREAM}>
+        <div style={{ ...at(60, 44, 1800), display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div role="heading" aria-level="1" style={{ ...h2, fontSize: 140 }}>איך משחקים הערב?</div>
+          <button onClick={onBack} style={{ ...big("transparent", INK), padding: "14px 40px", fontSize: 38 }}>חזרה</button>
+        </div>
+        {WAYS.map((o, k) => (
+          <button key={o.id} onClick={() => start(o.id)} style={{ ...at(1430 - k * 455, 230, 430, 800), padding: 0, border: `10px solid ${INK}`, borderRadius: 24, background: PAPER, color: INK, cursor: "pointer", overflow: "hidden", display: "block", textAlign: "center" }}>
+            <span style={{ display: "flex", flexDirection: "column", height: 780 }}>
+              <svg aria-hidden="true" width="410" height="410" viewBox="0 0 410 410" style={{ background: o.color, flex: "none" }}><circle cx="205" cy="210" r="165" fill={PAPER} opacity=".3" /><Person look={o.look} x={205} y={478} s={1.45} /></svg>
+              <span style={{ height: 10, background: INK, flex: "none" }} />
+              <span style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16, padding: "0 22px" }}>
+                <span style={{ ...h2, fontSize: o.title.length > 14 ? 72 : 84, whiteSpace: "nowrap" }}>{o.title}</span>
+                <span style={{ font: "700 35px Heebo, sans-serif", lineHeight: 1.3 }}>{o.desc}</span>
+              </span>
+            </span>
+          </button>
+        ))}
+      </Stage>
+    );
+  }
+  return (
+    <div className="salon-warm relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col gap-3 px-4 py-4" style={{ color: INK, paddingTop: "calc(env(safe-area-inset-top, 0px) + 16px)" }}>
+      <WarmBackground />
+      <div className="relative flex items-center justify-between gap-3">
+        <h1 style={{ ...h2, fontSize: "3rem" }}>איך משחקים הערב?</h1>
+        <button onClick={onBack} className="shrink-0 text-base" style={btn("transparent", INK)}>חזרה</button>
+      </div>
+      {WAYS.map((o) => (
+        <button key={o.id} onClick={() => start(o.id)} className="relative flex flex-1 items-stretch overflow-hidden text-right" style={{ border: `3px solid ${INK}`, borderRadius: 16, background: PAPER, minHeight: "7rem" }}>
+          <span className="flex w-28 shrink-0 items-end justify-center" style={{ background: o.color, borderLeft: `3px solid ${INK}` }}><Face look={o.look} size="6.6rem" /></span>
+          <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3.5 py-2">
+            <span style={{ ...h2, fontSize: "2.1rem" }}>{o.title}</span>
+            <span className="text-[0.95rem] font-semibold leading-snug">{o.desc}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Join({ code, setCode, name, setName, prefillName, onJoin, onBack }) {
+  const canJoin = code.trim().length > 0 && name.trim().length > 0;
+  const field = { width: "100%", boxSizing: "border-box", background: PAPER, color: INK, border: `3px solid ${INK}`, borderRadius: 14, textAlign: "center", fontWeight: 800, outlineOffset: 2 };
+  return (
+    <div className="salon-warm relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-5 py-4" style={{ color: INK }}>
+      <WarmBackground />
+      <div className="relative">
+        <div className="mx-auto mb-4 w-40"><Wordmark hole={CREAM} /></div>
+        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (canJoin) onJoin({ roomCode: code.trim(), name: name.trim(), traits: [] }); }}>
+          <div>
+            <label htmlFor="player-name" className="mb-3 block text-center" style={{ ...h2, fontSize: "2.6rem", lineHeight: 1.15 }}>מה השם שלכם?</label>
+            <input id="player-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="כתבו כאן את השם" maxLength={16} className="px-4 py-3.5 text-2xl" style={field} />
+          </div>
+          <div>
+            <label htmlFor="room-code" className="mb-1 block text-center text-base font-bold">קוד החדר, מהמסך הגדול</label>
+            <input id="room-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="לדוגמה: 48273" inputMode="numeric" className="px-3.5 py-3 text-xl tracking-widest" style={{ ...field, borderWidth: 2 }} />
+          </div>
+          {prefillName && name.trim() === prefillName && <p className="text-center text-sm font-bold">הטלפון הזה כבר שיחק בחדר בשם הזה. ההצטרפות תחזיר אותך לאותו מקום עם הניקוד.</p>}
+          <button type="submit" disabled={!canJoin} className="text-xl disabled:opacity-45" style={{ ...btn(CLAY_DARK, PAPER), minHeight: "4rem" }}>הצטרפות לחדר</button>
+          <div className="flex justify-center gap-6 text-base font-bold">
+            <button type="button" onClick={onBack} className="min-h-[44px] underline underline-offset-4">חזרה</button>
+            <button type="button" onClick={openLook} className="min-h-[44px] underline underline-offset-4" aria-label="הגדרות תצוגה">תצוגה וצליל</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

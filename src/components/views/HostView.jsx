@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef, useReducer } from "react";
 import {
-  Users, Sparkles, Timer, Trophy, RefreshCw, Home, ArrowLeft, LogOut,
-  ChevronLeft, Check, Copy, Stethoscope, DoorOpen, Eye, ExternalLink, Pause, Play, SkipForward, ThumbsUp, QrCode,
+  Sparkles, Timer, Trophy, RefreshCw, ArrowLeft, LogOut,
+  Check, Stethoscope, DoorOpen, Eye, Pause, Play, SkipForward, ThumbsUp,
 } from "lucide-react";
-import { COLORS, CATEGORIES, GAME_DEFS, playersNote } from "../../constants/theme";
+import { COLORS, GAME_DEFS } from "../../constants/theme";
 import { CUBES_MS } from "../../game/newGames";
 import { packRoom, decksOf, stateKey, runningGame } from "../../utils/roomWire";
 import { createRoomChannel, listenHere, generateRoomCode, normalizeRoomCode, roomReducer, createInitialRoom } from "../../utils/roomSync";
-import { Btn, GlassCard, Avatar, Logo, QRCode, TopBar, HostBarContext, openPlayers } from "../common/UIComponents";
+import { Btn, Avatar, Logo, TopBar, HostBarContext } from "../common/UIComponents";
 import { Podium } from "./Podium";
 import PlayersPanel from "../common/PlayersPanel";
 import { notifyGameStart, notifyRoomEvening, SUMMARY_WAIT } from "../../utils/notify";
@@ -15,333 +15,28 @@ import { gameBegan, eveningPending, markEveningSent } from "../../game/evening";
 import { useEndBeep, useBeepWhen } from "../../utils/soloHelpers";
 import { useLastTicks } from "../../utils/turnAlert";
 import { LEXICON, loadLexicon } from "../../data/lexiconStore";
+import Lobby from "./Lobby";
+import { WarmBackground } from "../warm/Art";
 import { HostImposter, HostBoggle, HostFive } from "./NewGameViews";
 import { TEAM_NAMES, activeTeam } from "../../game/aliasTeams";
 import { TeamSetup, TeamScores, WhoPlays } from "../common/AliasTeams";
 import CharacterPhoto from "../common/CharacterPhoto";
 import ScoreButton from "../common/ScoreButton";
 import FullscreenButton, { exitFullscreen } from "../common/FullscreenButton";
-import Roster from "../common/Roster";
 import SkipTurn from "../common/SkipTurn";
 import { nextTurnIdx } from "../../game/turnOrder";
 import JoinLeaveToasts from "../common/JoinLeaveToasts";
 import { trackStart } from "../../utils/stats";
-import { EVENT_PACKS } from "../../data/eventPacks";
-import { GameTile, GameEdge, CountUp, WaitRoster, Feedback, gameColor } from "../common/GameLook";
+import { CountUp, WaitRoster, Feedback, gameColor } from "../common/GameLook";
 import { shrinkHints, shrinkPoints, SHRINK_MAX_CLUES, SHRINK_SCORE_TEXT } from "../../data/shrinkHints";
-import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost , useScrollTop } from "../../utils/extras";
+import { saveNight, loadBoard, clearBoard, shareScores, cheer, saveHost, useScrollTop, useWarm } from "../../utils/extras";
 
 /* ============================================================================
    HOST — views
 ============================================================================ */
 
-export function HostLobby({ room, dispatch, roomCode, onExit, kind = "tv" }) {
-  const joinUrl = typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomCode)}` : roomCode;
-  const [copied, setCopied] = useState(false);
-  const canStart = room.players.length >= 2;
-
-  return (
-    <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-4 pt-4 landscape:max-w-6xl">
-      <div className="mb-3 [@media(max-height:600px)]:mb-1 flex shrink-0 items-center justify-between">
-        <button onClick={onExit} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>
-          <LogOut size={14} /> סגירת חדר
-        </button>
-        <Logo />
-        <div className="flex min-w-[92px] justify-end"><FullscreenButton /></div>
-      </div>
-
-      {/* everyone who joined, always in sight: held upright, the list sits above the QR; on a wide screen (TV) it is in the left column */}
-      <section className="mb-3 shrink-0 landscape:hidden">
-        <RosterTitle n={room.players.length} />
-        {room.players.length ? <Roster players={room.players} offline={room.offline} /> : <p className="text-xs" style={{ color: COLORS.muted }}>ממתינים שיצטרפו שחקנים מהטלפונים שלהם...</p>}
-      </section>
-
-      {/* on a phone the middle part scrolls; the room at its bottom lets the last card clear the start buttons below */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto pb-6 portrait:[scroll-padding-bottom:1.5rem] landscape:pb-0 landscape:grid-cols-[36fr_64fr] landscape:grid-rows-[minmax(0,1fr)] landscape:content-stretch landscape:overflow-hidden">
-        {/* Right side: how to join */}
-        <GlassCard className="flex flex-col items-center justify-center gap-2 text-center landscape:min-h-0 landscape:overflow-hidden">
-          <QRCode text={joinUrl} size={360} cssSize="clamp(120px, min(44vh, 34vw), 360px)" />
-          <div className="flex items-center gap-2">
-            <div className="rounded-xl border px-5 py-2 text-3xl font-black tracking-widest" style={{ borderColor: COLORS.border, color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>
-              {roomCode}
-            </div>
-            <button
-              onClick={() => { navigator.clipboard?.writeText(roomCode).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-              className="rounded-xl p-2.5"
-              style={{ background: COLORS.surfaceAlt, color: COLORS.muted }}
-            >
-              {copied ? <Check size={18} color={COLORS.emerald} /> : <Copy size={18} />}
-            </button>
-          </div>
-          <p className="text-sm landscape:[@media(max-height:600px)]:hidden" style={{ color: COLORS.muted }}>סרקו את הקוד או הזינו אותו ידנית בטלפון כדי להצטרף</p>
-          <p className="max-w-md text-xs leading-relaxed" style={{ color: COLORS.amber }}>
-            {kind === "mirror"
-              ? "משקפים: את הכפתורים של המנחה לוחצים כאן, במכשיר שמשקף."
-              : "דפדפן בטלוויזיה: כדי לא להשתמש בשלט, הצטרפו מהטלפון ולחצו שם על \"שלט מנחה\"."}
-          </p>
-        </GlassCard>
-
-        {/* Left side: the players (always whole) and the games */}
-        <div className="flex flex-col gap-3 landscape:min-h-0 landscape:overflow-hidden">
-          <section className="hidden shrink-0 landscape:block">
-            <RosterTitle n={room.players.length} />
-            {room.players.length ? <Roster tv players={room.players} offline={room.offline} /> : <p className="text-xs" style={{ color: COLORS.muted }}>ממתינים שיצטרפו שחקנים מהטלפונים שלהם...</p>}
-          </section>
-
-          {/* on a phone held sideways there is no room for both, and the players' names come first */}
-          <section className={`shrink-0 ${room.players.length ? "landscape:[@media(max-height:444px)]:hidden" : ""}`}>
-            <div className="mb-2 text-sm font-bold" style={{ color: COLORS.muted }}>המשחקים שישוחקו הערב</div>
-            {/* on a wide screen (TV) the games sit four in a row, so the players' names above always have room */}
-            <div className="grid gap-2 landscape:grid-cols-4 landscape:gap-1.5">
-              {GAME_DEFS.map((g) => {
-                const Icon = g.icon;
-                return (
-                  // the same identity as the big game cards: colour wash, pattern on the edge, tile with the corner sign
-                  <div key={g.id} className="relative flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border-2 py-2 pe-5 ps-3 text-right landscape:gap-2 landscape:py-1 landscape:pe-3 landscape:ps-2" style={{ borderColor: g.color, background: `linear-gradient(${g.color}1f, ${g.color}1f), ${COLORS.surface}` }}>
-                    <GameEdge id={g.id} side="left" width={8} />
-                    <GameTile id={g.id} size={32} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base font-bold leading-tight" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</span>
-                      <span className="block text-xs leading-snug" style={{ color: COLORS.muted }}>{g.desc}</span>
-                      <PlayersLine g={g} n={room.players.length} />
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <div className="mt-3 shrink-0">
-        {/* The join link is part of this fixed bar, so the list of players or a small screen never hides it.
-            It opens the join screen (code already filled in) in a NEW tab, so this host tab, which holds the room, stays open.
-            Going "back" in this same tab would close the room, because the room only lives in this tab.
-            Not shown in the TV browser: nobody plays from the TV itself. */}
-        <div className={kind === "mirror" ? "landscape:grid landscape:grid-cols-[auto_1fr] landscape:gap-3" : ""}>
-          {kind === "mirror" && (
-            <a
-              href={joinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mb-3 flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2 text-center text-xs font-bold"
-              style={{ minHeight: 44, color: COLORS.text, background: COLORS.surfaceAlt, border: `1px solid ${COLORS.border}` }}
-            >
-              <ExternalLink size={14} className="shrink-0" /> <span>הצטרפות כשחקן מהמכשיר הזה<span className="landscape:[@media(max-height:600px)]:hidden"> (נפתח בלשונית חדשה)</span></span>
-            </a>
-          )}
-          <EventButton room={room} dispatch={dispatch} />
-        </div>
-        <Btn full variant="primary" disabled={!canStart} onClick={() => dispatch({ type: "START_HUB" })}>
-          <Sparkles size={18} /> התחילו את הערב
-        </Btn>
-        {!canStart && <p className="mt-1 text-center text-[11px]" style={{ color: COLORS.muted }}>נדרשים 2 שחקנים מחוברים לפחות</p>}
-      </div>
-    </div>
-  );
-}
-
-function RosterTitle({ n }) {
-  return <div className="mb-2 flex items-center gap-2 text-sm font-bold" style={{ color: COLORS.muted }}><Users size={16} /> מי הצטרף עד עכשיו ({n})</div>;
-}
-
-function ImposterWordsButton({ room, dispatch }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState((room.impWords || []).join("\n"));
-  const n = (room.impWords || []).length;
-  return (
-    <>
-      <Btn full variant="ghost" onClick={() => setOpen(true)}>✍️ מילים משלנו למתחזה{n ? ` (${n})` : ""}</Btn>
-      {open && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" onClick={() => setOpen(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col gap-3 rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
-            <div className="font-black" style={{ color: COLORS.text }}>מילים משלנו ל"המתחזה"</div>
-            <p className="text-xs" style={{ color: COLORS.muted }}>מילה בכל שורה: שמות של חברים, בדיחות פנימיות, מקומות משותפים. צריך לפחות 2. הן ייכנסו לסיבובים בקטגוריה "המילים שלנו".</p>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} className="w-full rounded-xl border bg-transparent p-3 text-sm outline-none" style={{ borderColor: COLORS.border, color: COLORS.text }} placeholder={"למשל:\nהטיול לאילת\nהחתול של דנה"} />
-            <div className="flex gap-2">
-              <Btn full variant="primary" onClick={() => { dispatch({ type: "SET_IMP_WORDS", words: text.split("\n") }); setOpen(false); }}>שמירה</Btn>
-              <Btn variant="ghost" onClick={() => setOpen(false)}>ביטול</Btn>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
-/* "ערב מיוחד": the host fits the evening to an event. A birthday puts the person celebrating in the spotlight of
-   "החמישייה" every round; a company evening or a holiday brings its own questions; the group's own words go into
-   Alias, Who Am I and the imposter game, next to the usual words. */
-const EVENT_KINDS = [
-  { id: "birthday", label: "יום הולדת", icon: "🎂" },
-  { id: "company", label: "ערב חברה", icon: "💼" },
-  { id: "holiday", label: "חג", icon: "🕯️" },
-  { id: "friends", label: "ערב חברים", icon: "🍕" },
-];
-function eventLine(room) {
-  const ev = room.event;
-  const pk = EVENT_PACKS.find((p) => p.id === ev?.pack && p.kind === ev?.type);
-  const k = EVENT_KINDS.find((x) => x.id === ev?.type);
-  const n = (ev?.words || []).length;
-  if (!k) return n ? `🎉 ${n} מילים משלכם בערב הזה` : "";
-  const who = ev.type === "birthday" ? room.players.find((p) => p.id === ev.honoreeId)?.name : "";
-  const name = who ? `${k.label} ${/^[א-ת]/.test(who) ? "ל" : "ל-"}${who}` : ev.label ? `${k.label}: ${ev.label}` : k.label;
-  return `${k.icon} ${name}${pk && pk.label !== ev.label ? ` · ${pk.label}` : ""}${n ? ` · ${n} מילים משלכם` : ""}`;
-}
-function EventButton({ room, dispatch }) {
-  const ev = room.event || {};
-  const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState(ev.type || null);
-  const [honoree, setHonoree] = useState(ev.honoreeId || null);
-  const [label, setLabel] = useState(ev.label || "");
-  const [pack, setPack] = useState(ev.pack || null);
-  const [text, setText] = useState((ev.words || room.impWords || []).join("\n"));
-  const line = eventLine(room);
-  const openIt = () => {
-    const e = room.event || {};
-    setKind(e.type || null); setHonoree(e.honoreeId || null); setLabel(e.label || ""); setPack(e.pack || null); setText((e.words || room.impWords || []).join("\n"));
-    setOpen(true);
-  };
-  const packs = EVENT_PACKS.filter((p) => p.kind === kind);
-  const pickKind = (id) => { const next = kind === id ? null : id; setKind(next); if (!EVENT_PACKS.some((p) => p.id === pack && p.kind === next)) setPack(null); };
-  const pickPack = (p) => {
-    if (pack === p.id) { setPack(null); return; }
-    if (p.kind === "holiday" && (!label || EVENT_PACKS.some((x) => x.label === label))) setLabel(p.label);
-    setPack(p.id);
-  };
-  const needHonoree = kind === "birthday" && !room.players.some((p) => p.id === honoree);
-  const save = () => { dispatch({ type: "SET_EVENT", kind, honoreeId: honoree, label, pack, words: text.split("\n") }); setOpen(false); };
-  const chip = (on) => ({ borderColor: on ? COLORS.amber : COLORS.border, background: on ? COLORS.surfaceAlt : "transparent", color: COLORS.text });
-  return (
-    <>
-      <button onClick={openIt} className="mb-3 flex w-full shrink-0 items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-right transition-all active:scale-[0.98]" style={{ borderColor: line ? COLORS.amber : COLORS.border, background: COLORS.surface }}>
-        <span className="text-sm font-bold" style={{ color: COLORS.text }}>{line || "🎉 ערב מיוחד? התאימו את המשחקים לאירוע"}</span>
-        <span className="shrink-0 text-xs font-bold" style={{ color: COLORS.amber }}>{line ? "שינוי" : "התאמה"}</span>
-      </button>
-      {open && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" onClick={() => setOpen(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-t-3xl border p-5 md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
-            <div className="text-lg font-black" style={{ color: COLORS.text }}>ערב מיוחד</div>
-            <p className="text-xs" style={{ color: COLORS.muted }}>מה חוגגים הערב? המשחקים יתאימו את עצמם לאירוע.</p>
-            <div className="grid grid-cols-2 gap-2">
-              {EVENT_KINDS.map((k) => (
-                <button key={k.id} onClick={() => pickKind(k.id)} className="rounded-xl border px-3 py-2.5 text-sm font-bold" style={chip(kind === k.id)}>{k.icon} {k.label}</button>
-              ))}
-            </div>
-            {packs.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <div className="text-sm font-bold" style={{ color: COLORS.text }}>חבילת מילים מוכנה</div>
-                <div className="flex flex-wrap gap-2">
-                  {packs.map((p) => (
-                    <button key={p.id} onClick={() => pickPack(p)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={chip(pack === p.id)}>{p.icon} {p.label}</button>
-                  ))}
-                </div>
-                <p className="text-xs" style={{ color: COLORS.muted }}>{packs.some((p) => p.who.length) ? "מילים מתאימות לרמזים ולמתחזה, ודמויות למי אני." : "מילים מתאימות לרמזים ולמתחזה."} אפשר גם בלי.</p>
-              </div>
-            )}
-            {kind === "birthday" && (
-              <div className="flex flex-col gap-2">
-                <div className="text-sm font-bold" style={{ color: COLORS.text }}>מי חוגג?</div>
-                <div className="flex flex-wrap gap-2">
-                  {room.players.map((p) => (
-                    <button key={p.id} onClick={() => setHonoree(p.id)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={chip(honoree === p.id)}>{p.name}</button>
-                  ))}
-                </div>
-                {room.players.length === 0 && <p className="text-xs font-bold" style={{ color: COLORS.amber }}>עוד אין שחקנים מחוברים. אפשר לבחור את החוגג כשהוא מצטרף.</p>}
-                <p className="text-xs" style={{ color: COLORS.muted }}>בחמישייה כל השאלות יהיו על מי שחוגג, וכל השאר ינסו לקלוע לתשובות. החוגג צריך להיות מחובר כשחקן.</p>
-              </div>
-            )}
-            {(kind === "company" || kind === "holiday") && (
-              <div className="flex flex-col gap-1">
-                <div className="text-sm font-bold" style={{ color: COLORS.text }}>{kind === "company" ? "שם החברה או הצוות (לא חובה)" : "איזה חג? (לא חובה)"}</div>
-                <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={30} className="w-full rounded-xl border bg-transparent p-3 text-sm outline-none" style={{ borderColor: COLORS.border, color: COLORS.text }} placeholder={kind === "company" ? "למשל: צוות המכירות" : "למשל: חנוכה"} />
-                <p className="text-xs" style={{ color: COLORS.muted }}>{kind === "company" ? "בחמישייה יופיעו קודם שאלות על העבודה ועל הצוות." : "בחמישייה יופיעו קודם שאלות על החג, האוכל והמסורות."}</p>
-              </div>
-            )}
-            <div className="flex flex-col gap-1">
-              <div className="text-sm font-bold" style={{ color: COLORS.text }}>מילים משלכם (לא חובה)</div>
-              <p className="text-xs" style={{ color: COLORS.muted }}>מילה בכל שורה: שמות של חברים או עובדים, בדיחות פנימיות, מקומות משותפים. הן ייכנסו לרמזים, למי אני ולמתחזה, לצד המילים הרגילות.</p>
-              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} className="w-full rounded-xl border bg-transparent p-3 text-sm outline-none" style={{ borderColor: COLORS.border, color: COLORS.text }} placeholder={"למשל:\nהטיול לגליל\nהמנגל של אבא\nדנה"} />
-            </div>
-            <div className="flex gap-2">
-              <Btn full variant="primary" disabled={needHonoree} onClick={save}>שמירה</Btn>
-              <Btn variant="ghost" onClick={() => setOpen(false)}>ביטול</Btn>
-            </div>
-            {needHonoree && <p className="-mt-1 text-center text-[11px]" style={{ color: COLORS.muted }}>בחרו מי חוגג</p>}
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
-export function HostHub({ room, dispatch, onPodium, onLobby }) {
-  const games = GAME_DEFS.filter((g) => room.enabledGames.includes(g.id));
-  const anyScore = room.players.some((p) => p.score > 0 || p.correct > 0 || p.skips > 0 || p.diagnosed > 0);
-  const [impAsk, setImpAsk] = useState(false);
-  return (
-    <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-4 pt-4 landscape:max-w-5xl">
-      <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
-        <button onClick={openPlayers} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.text, background: COLORS.surfaceAlt }}><QrCode size={16} /> הצג QR לחדר</button>
-        <Logo />
-        <div className="flex min-w-[92px] justify-end"><FullscreenButton /></div>
-      </div>
-      <GlassCard className="mb-3 shrink-0 !px-3 !py-2 text-center text-xs font-bold [@media(max-height:600px)]:hidden" style={{ color: COLORS.muted }}>
-        {room.players.length} שחקנים מחוברים — המסך הזה הוא מסך המנחה, בלי סודות עליו 🙈
-        <Roster className="mt-1.5" players={room.players} offline={room.offline} />
-      </GlassCard>
-      <EventButton room={room} dispatch={dispatch} />
-      <div className="mb-2 shrink-0 text-sm font-bold" style={{ color: COLORS.muted }}>בחרו משחק</div>
-      <div className={`grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-auto [grid-auto-rows:max-content] landscape:content-stretch landscape:overflow-y-auto landscape:[grid-auto-rows:minmax(6rem,1fr)] ${games.length >= 7 ? "landscape:grid-cols-4" : games.length >= 4 ? "landscape:grid-cols-3" : "landscape:grid-cols-3"}`}>
-        {games.map((g) => {
-          const Icon = g.icon;
-          const need3 = (g.id === "imposter" || g.id === "shrink") && room.players.length < 3;
-          return (
-            <button
-              key={g.id}
-              disabled={need3}
-              onClick={() => (g.id === "imposter" ? setImpAsk(true) : dispatch({ type: "START_GAME", game: g.id }))}
-              className={`relative flex w-full overflow-hidden ${need3 ? "opacity-40" : ""} items-center gap-4 rounded-2xl border-2 p-4 pe-6 text-right landscape:[@media(max-height:600px)]:gap-1 landscape:[@media(max-height:600px)]:py-1 transition-all active:scale-[0.98] landscape:flex-col landscape:justify-center landscape:text-center`}
-              style={{ borderColor: g.color, background: COLORS.surface }}
-            >
-              <GameEdge id={g.id} side="left" />
-              <GameTile id={g.id} size={48} />
-              <div className="flex-1">
-                <div className="text-lg font-bold" style={{ color: COLORS.text, fontFamily: "Fredoka, Rubik, sans-serif" }}>{g.title}</div>
-                <div className="text-xs" style={{ color: COLORS.muted }}>{need3 ? "דרושים 3 שחקנים לפחות" : g.desc}</div>
-                <PlayersLine g={g} n={room.players.length} />
-              </div>
-              <ChevronLeft size={20} color={COLORS.muted} className="landscape:hidden" />
-            </button>
-          );
-        })}
-      </div>
-      {/* "המתחזה" was chosen: start right away, or first add the group's own secret words */}
-      {impAsk && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center" onClick={() => setImpAsk(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col gap-3 rounded-t-3xl border p-5 text-center md:rounded-3xl" style={{ background: COLORS.surface, borderColor: COLORS.border }}>
-            <div className="text-lg font-black" style={{ color: COLORS.text }}>המתחזה</div>
-            <Btn full variant="primary" onClick={() => { setImpAsk(false); dispatch({ type: "START_GAME", game: "imposter" }); }}><Play size={18} /> מתחילים</Btn>
-            <ImposterWordsButton room={room} dispatch={dispatch} />
-            <Btn full variant="ghost" onClick={() => setImpAsk(false)}>ביטול</Btn>
-          </div>
-        </div>
-      )}
-      {/* side by side on a wide screen, so the names above do not take height from the games */}
-      <div className="mt-3 grid shrink-0 gap-2 landscape:grid-cols-2">
-        <Btn full variant="gold" disabled={!anyScore} onClick={onPodium}><Trophy size={18} /> לוח התוצאות</Btn>
-        <Btn full variant="ghost" onClick={onLobby}>חזרה להגדרות הערב (להוסיף או להסיר משחקים)</Btn>
-      </div>
-    </div>
-  );
-}
-
 const DISPLAY = "Fredoka, Rubik, sans-serif";
 
-function PlayersLine({ g, n }) {
-  const note = playersNote(g, n);
-  return <span className="mt-0.5 block text-xs font-bold leading-snug" style={{ color: note.over ? COLORS.amber : COLORS.muted }}>{note.over ? "⚠ " : "👥 "}{note.text}</span>;
-}
 /* cream in the dark look, near-white in the light look */
 const creamCard = () => (COLORS.ink === "#FFFFFF" ? "#FFFBF3" : "#F6EEDF");
 
@@ -855,6 +550,7 @@ function HostSetup({ kind, onContinue, onBack }) {
   const info = SETUP[kind] || SETUP.tv;
   return (
     <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center gap-5 px-6 py-6 landscape:max-w-2xl">
+      <WarmBackground />
       <div className="flex justify-center"><Logo /></div>
       <div className="text-center text-xl font-black" style={{ color: COLORS.text }}>{info.title}</div>
       <ol className="list-decimal space-y-2 pr-5 text-sm leading-relaxed" style={{ color: COLORS.muted }}>
@@ -866,7 +562,7 @@ function HostSetup({ kind, onContinue, onBack }) {
   );
 }
 
-export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }) {
+export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null, light = false }) {
   const [setupDone, setSetupDone] = useState(!!resume || kind === "tv"); // a phone taking over, and the TV browser (its tips are in the lobby), skip the setup steps
   const [roomCode] = useState(() => resume?.roomCode || generateRoomCode());
   const [room, rawDispatch] = useReducer(roomReducer, null, () => (resume?.room ? { ...resume.room, paused: false } : createInitialRoom()));
@@ -1033,6 +729,7 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }
     if (room.screen === "podium") { saveNight(roomCode, room.players); cheer(); }
   }, [room.screen]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useWarm(!setupDone || ["lobby", "hub"].includes(room.screen));
   if (!setupDone) return <HostSetup kind={kind} onContinue={() => setSetupDone(true)} onBack={onExit} />;
 
   const joinUrl = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomCode)}`;
@@ -1046,13 +743,12 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }
         @media (min-width: 900px) and (min-height: 445px) and (max-height: 695px) { html { font-size: max(10px, 2.3vh) !important; } }`}</style>
       {/* in the lobby the list of players itself shows who came and who left, and nothing covers it */}
       {!["lobby", "hub"].includes(room.screen) && <JoinLeaveToasts players={room.players} />}
-      {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five", "podium"].includes(room.screen) && (
-        <PlayersPanel room={room} dispatch={localDispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={room.screen === "hub" ? null : backToHub} onExit={onExit} hideButton={room.screen !== "podium"} />
+      {["lobby", "hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five", "podium"].includes(room.screen) && (
+        <PlayersPanel room={room} dispatch={localDispatch} joinUrl={joinUrl} roomCode={roomCode} gameKey={turnKey} onBack={["lobby", "hub"].includes(room.screen) ? null : backToHub} onExit={onExit} hideButton={room.screen !== "podium"} />
       )}
       {["hub", "whoami", "alias", "lexicon", "shrink", "imposter", "boggle", "five"].includes(room.screen) && <ScoreButton hideButton title="לוח התוצאות" rows={room.players.map((p) => ({ name: p.name, score: p.score || 0 }))} />}
-      <div key={room.screen} className="salon-in">
-      {room.screen === "lobby" && <HostLobby room={room} dispatch={localDispatch} roomCode={roomCode} onExit={onExit} kind={kind} />}
-      {room.screen === "hub" && <HostHub room={room} dispatch={localDispatch} onPodium={() => localDispatch({ type: "GO_PODIUM" })} onLobby={() => localDispatch({ type: "BACK_TO_LOBBY" })} />}
+      <div key={room.screen === "lobby" ? "hub" : room.screen} className="salon-in">
+      {["lobby", "hub"].includes(room.screen) && <Lobby room={room} dispatch={localDispatch} roomCode={roomCode} joinUrl={joinUrl} onExit={onExit} kind={kind} light={light} />}
       {room.screen === "whoami" && <HostWhoAmI room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "imposter" && <HostImposter room={room} dispatch={localDispatch} onBack={backToHub} />}
       {room.screen === "boggle" && <HostBoggle room={room} dispatch={localDispatch} onBack={backToHub} />}

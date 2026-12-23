@@ -2,7 +2,9 @@ import React, { useState, useRef, useEffect, useContext } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { HelpCircle, Home, LogOut, Trophy, QrCode } from "lucide-react";
 import { COLORS, AVATAR_COLORS } from "../../constants/theme";
-import { LOOKS, lookColor } from "../../constants/looks";
+import { lookColor } from "../../constants/looks";
+import { isWarm } from "../../utils/extras";
+import { Face, Wordmark } from "../warm/Art";
 import { GameChip } from "./GameLook";
 import FullscreenButton from "./FullscreenButton";
 
@@ -86,8 +88,8 @@ export function Avatar({ index, name, player, big = false }) {
   const look = player && Number.isInteger(player.look) ? player.look : null;
   if (look !== null) {
     return (
-      <div role="img" aria-label={name || player?.name ? `הדמות של ${name || player.name}` : "דמות"} className={`relative flex shrink-0 items-center justify-center ${big ? "h-20 w-20 rounded-3xl text-5xl" : "h-11 w-11 rounded-2xl text-2xl"}`} style={{ background: lookColor(look) }}>
-        <span style={{ lineHeight: 1 }}>{LOOKS[look]}</span>
+      <div role="img" aria-label={name || player?.name ? `הדמות של ${name || player.name}` : "דמות"} className={`relative flex shrink-0 items-center justify-center overflow-hidden ${big ? "h-20 w-20 rounded-3xl" : "h-11 w-11 rounded-2xl"}`} style={{ background: lookColor(look) }}>
+        <Face look={look} />
       </div>
     );
   }
@@ -205,6 +207,7 @@ export function TopBar({ title, onBack, backLabel, right, helpTitle, helpSteps, 
 }
 
 export function Logo({ size = "text-xl" }) {
+  if (isWarm()) return <Wordmark hole={COLORS.bg} style={{ width: "7rem" }} />;
   return (
     <div className="flex flex-col items-center gap-1">
       {/* Hebrew first (on the right, read first), then the Latin name; each word isolated so the order never flips */}
@@ -217,7 +220,8 @@ export function Logo({ size = "text-xl" }) {
 
 // Renders a REAL, scannable QR code (via the `qrcode` package — client-side,
 // no network call at runtime). Requires: npm install qrcode
-export function QRCode({ text, size = 160, cssSize }) {
+// `plain`: on a card that already leaves a quiet white edge around it.
+export function QRCode({ text, size = 160, cssSize, plain = false }) {
   const canvasRef = useRef(null);
   const [failed, setFailed] = useState(false);
 
@@ -229,8 +233,8 @@ export function QRCode({ text, size = 160, cssSize }) {
         if (cancelled || !canvasRef.current) return;
         return QRCodeLib.toCanvas(canvasRef.current, text, {
           width: size,
-          margin: 1,
-          color: { dark: "#1F1613", light: "#ffffff" },
+          margin: plain ? 2 : 1,
+          color: plain ? { dark: "#3B2318", light: "#FFFAEE" } : { dark: "#1F1613", light: "#ffffff" },
         }).then(() => {
           // the library writes its own pixel size on the canvas; put back the size that fits the screen
           if (canvasRef.current) {
@@ -243,7 +247,7 @@ export function QRCode({ text, size = 160, cssSize }) {
         if (!cancelled) setFailed(true);
       });
     return () => { cancelled = true; };
-  }, [text, size, cssSize]);
+  }, [text, size, cssSize, plain]);
 
   if (failed) {
     return (
@@ -256,7 +260,7 @@ export function QRCode({ text, size = 160, cssSize }) {
     );
   }
 
-  return <canvas ref={canvasRef} className="rounded-lg bg-white p-3" style={{ width: cssSize || size, height: cssSize || size }} />;
+  return <canvas ref={canvasRef} className={plain ? "" : "rounded-lg bg-white p-3"} style={{ width: cssSize || size, height: cssSize || size }} />;
 }
 
 /* Victory banner for Who Am I: shows the character that was just guessed, for a few seconds. */
