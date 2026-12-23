@@ -11,7 +11,7 @@ import { CARDS_URL, TO_HOME, isCardCode } from "../../utils/nav";
    code comes inside it. Someone who already has a code presses the small button under the house. */
 
 // The games of סלון רגוע: each name is a button of two lines on its floor.
-const CALM_GAMES = [["proverbs", "משלימים", "פתגם"], ["songs", "ממשיכים", "את השיר"]];
+const CALM_GAMES = [["proverbs", "משלימים", "פתגם"], ["songs", "ממשיכים", "את השיר"], ["then", "אז", "והיום"]];
 const DAY_SKY = "#CFE2D6";
 const h2 = { margin: 0, fontFamily: DISPLAY, fontWeight: 700, lineHeight: 1 };
 const raw = (html) => ({ dangerouslySetInnerHTML: { __html: html } });
@@ -36,7 +36,7 @@ export default function EntryScreen({ onParty, onCalm, onJoin, onBackIn, onEnd, 
   const floors = [
     { id: "party", title: "סלון חברה", note: open ? "ערב פתוח" : "7 משחקים", ids: PARTY_ROOMS, bg: MUSTARD, fg: INK, onClick: onParty },
     { id: "cards", title: "סלון קלפים", note: "2 משחקים", ids: CARD_ROOMS, bg: CLAY, fg: CREAM, href: CARDS_URL },
-    { id: "calm", title: "סלון רגוע", note: "2 משחקים", games: CALM_GAMES, bg: SAGE, fg: INK, onGame: onCalm },
+    { id: "calm", title: "סלון רגוע", note: "3 משחקים", games: CALM_GAMES, bg: SAGE, fg: INK, onGame: onCalm },
   ];
   const shared = { light, floors, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true) };
 
@@ -56,14 +56,15 @@ function Floor({ f, children, ...rest }) {
   return <Tag data-floor={f.id} aria-label={f.onClick || f.href ? `${f.title}, ${f.note}` : undefined} {...(f.href ? { href: f.href } : f.onClick ? { onClick: f.onClick } : {})} {...rest}>{children}</Tag>;
 }
 
-function CalmRoom({ f, w, h, art, font, margin = 0 }) {
+// With no room for the cat (`art` 0, on a phone) the buttons take the whole floor.
+function CalmRoom({ f, w, h, art = 0, font, margin = 0 }) {
   const pad = h * 0.1;
   return (
-    <div style={{ width: w, height: h, margin, flex: "none", boxSizing: "border-box", display: "flex", gap: pad, padding: `${pad}px ${pad}px ${pad}px 0`, background: SAGE }}>
+    <div style={{ width: w, height: h, margin, flex: "none", boxSizing: "border-box", display: "flex", gap: pad, padding: `${pad}px ${pad}px ${pad}px ${art ? 0 : pad}px`, background: SAGE }}>
       {f.games.map(([id, one, two]) => (
         <button key={id} data-calm={id} onClick={() => f.onGame(id)} style={{ flex: 1, minWidth: 0, padding: 0, cursor: "pointer", background: CLAY_DARK, color: PAPER, border: `${Math.max(3, h * 0.02)}px solid ${INK}`, borderRadius: h * 0.1, fontFamily: DISPLAY, fontWeight: 700, fontSize: font, lineHeight: 0.98, whiteSpace: "nowrap" }}>{one}<br />{two}</button>
       ))}
-      <svg aria-hidden="true" width={art} height={h} viewBox={`0 0 ${art} ${h}`} style={{ flex: "none", margin: `${-pad}px 0` }} {...raw(calmFloor(art, h))} />
+      {art > 0 && <svg aria-hidden="true" width={art} height={h} viewBox={`0 0 ${art} ${h}`} style={{ flex: "none", margin: `${-pad}px 0` }} {...raw(calmFloor(art, h))} />}
     </div>
   );
 }
@@ -92,7 +93,7 @@ function HomeWide({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
           </span>
           {f.ids
             ? <svg aria-hidden="true" width="1000" height="278" viewBox="0 0 1000 278" style={{ margin: 6, flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 1000, 278, { name: f.id === "cards" ? 62 : 42, fg: f.fg }))} />
-            : <CalmRoom f={f} w={1000} h={278} art={370} margin={6} font={84} />}
+            : <CalmRoom f={f} w={1000} h={278} art={270} margin={6} font={66} />}
         </Floor>
       ))}
       <div style={{ ...at(28, 972, 1364, 96), display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
@@ -131,7 +132,7 @@ function HomePhone({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
               </span>
               {f.ids
                 ? <svg aria-hidden="true" width="342" height="120" viewBox="0 0 342 120" style={{ flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 342, 120, { fg: f.fg, gap: 4 }))} />
-                : <CalmRoom f={f} w={342} h={120} art={116} font={30} />}
+                : <CalmRoom f={f} w={342} h={120} font={29} />}
             </Floor>
           ))}
         </PhoneScene>

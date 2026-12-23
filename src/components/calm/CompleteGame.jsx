@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PROVERBS } from "../../data/proverbs";
 import { SONGS } from "../../data/songs";
+import { THEN } from "../../data/thenCards";
+import { THINGS } from "../../art/things";
 import { INK, CREAM, PAPER, MUSTARD, SAGE, SAGE_LIGHT, CLAY, CLAY_DARK } from "../../art/people";
 import { Stage, Person, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import { colors, frieze, fit, fitText } from "../warm/Table";
 import { useScrollTop } from "../../utils/extras";
 import { TO_HOME } from "../../utils/nav";
 
-/* The completing games of סלון רגוע (for older adults): "משלימים פתגם" and "ממשיכים את השיר". One shared screen: no code,
+/* The games of סלון רגוע (for older adults): "משלימים פתגם", "ממשיכים את השיר" and "אז והיום". One shared screen: no code,
    no names, no clock and no score. A beginning and three endings; whatever is pressed, the whole is shown with a sentence.
    The room is the one of every other game (a band with the name, one line that says what happens now, people on the
    sofa, a table with a cloth), painted in the sage of this salon. */
@@ -28,6 +30,11 @@ const GAMES = {
     title: "ממשיכים את השיר", cards: SONGS, count: ["אוספים שירים יחד", "אספנו יחד שיר אחד", (n) => `אספנו יחד ${n} שירים`],
     ask: "איך זה ממשיך? בחרו אחת משלוש האפשרויות.", read: "מכירים? שירו יחד, ולחצו על ״עוד אחד״ לשיר הבא.",
     other: ["גם זה יפה! והשיר הוא:", "רעיון נחמד! והשיר הוא:", "אפשר גם כך! והשיר הוא:"],
+  },
+  then: { // a question instead of a beginning, sometimes with a drawing of a thing
+    title: "אז והיום", cards: THEN, question: true, count: ["אוספים זיכרונות יחד", "אספנו יחד זיכרון אחד", (n) => `אספנו יחד ${n} זיכרונות`],
+    ask: "מה התשובה? בחרו אחת משלוש האפשרויות.", read: "ספרו זה לזה, ולחצו על ״עוד אחד״ לכרטיס הבא.",
+    other: ["גם זה יפה! והתשובה היא:", "רעיון נחמד! והתשובה היא:", "אפשר היה לחשוב! והתשובה היא:"],
   },
 };
 const PAUSE = 800; // a double press must not also press the button that takes the place of the first one
@@ -52,7 +59,7 @@ export default function CompleteGame({ game, light, onHome }) {
   const since = useRef(0); // when the screen last changed
   const box = useRef(null);
   const { p, options, picked } = round;
-  useScrollTop(`${p.start}|${picked}`);
+  useScrollTop(`${p.start}|${p.why}|${picked}`);
 
   // The TV remote and the keyboard always start from the first big button of the screen.
   useEffect(() => {
@@ -92,7 +99,13 @@ export default function CompleteGame({ game, light, onHome }) {
   );
 }
 
+const Thing = ({ id, ...rest }) => <svg aria-hidden="true" viewBox="-104 -104 208 208" {...rest} {...raw(THINGS[id])} />;
 const Whole = ({ p, c }) => <>{p.start} <span style={{ color: c.mark }}>{p.end}</span></>;
+
+const Words = ({ g, p, c, ask }) => {
+  if (g.question) return ask ? p.start : <span style={{ color: c.mark }}>{p.end}</span>;
+  return ask ? <>{p.start} <span style={{ color: c.mark }}>…</span></> : <Whole p={p} c={c} />;
+};
 
 /* The people on the sofa smile at every answer, and lift their arms when it is the one in the saying. */
 const SMILE = `<path d="M-16-173Q0-168 16-173Q13-151 0-151Q-13-151-16-173z" fill="#7C2A22"/><path d="M-13-171Q0-167 13-171L11-165Q0-162-11-165z" fill="${PAPER}"/>`;
@@ -113,7 +126,7 @@ const WAVES = `<pattern id="calmwall" width="80" height="80" patternUnits="userS
 /* A TV, a computer or a phone held sideways: one picture that always fits, without scrolling. */
 function Wide({ c, g, p, options, picked, right, say, count, choose, next, onHome }) {
   const ask = picked === null;
-  const text = ask ? `${p.start} …` : `${p.start} ${p.end}`;
+  const text = g.question ? (ask ? p.start : p.end) : ask ? `${p.start} …` : `${p.start} ${p.end}`;
   const z = Math.min(...options.map((o) => optionSize(o, 520, 250, 100)));
   const card = { border: `5px solid ${INK}`, borderRadius: 18, color: INK, fontFamily: "Heebo, sans-serif", fontWeight: 800, cursor: "pointer", textAlign: "center" };
   const paper = { borderRadius: 18, background: PAPER, color: INK, boxShadow: "0 8px 0 rgba(27,16,10,.35)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" };
@@ -137,8 +150,12 @@ function Wide({ c, g, p, options, picked, right, say, count, choose, next, onHom
       </header>
       <div data-say="" role="status" key={say || "ask"} className={ask ? "" : "salon-pop"} style={{ ...at(400, 150, 1120, 76), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 46, lineHeight: 1, whiteSpace: "nowrap", color: CREAM, background: ask ? INK : CLAY_DARK, borderRadius: 12, border: `5px solid ${INK}` }}>{ask ? g.ask : say}</div>
 
-      <div data-card="" role="status" style={{ ...paper, ...at(400, 244, 1120, 300), padding: "0 30px" }}>
-        <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: fit(text, 1000, 230, 276), lineHeight: 1, textWrap: "balance" }}>{ask ? <>{p.start} <span style={{ color: c.mark }}>…</span></> : <Whole p={p} c={c} />}</h2>
+      <div data-card="" role="status" style={{ ...paper, ...at(400, 244, 1120, 300), padding: "0 30px", gap: 40 }}>
+        {p.pic && <Thing id={p.pic} width="280" height="280" style={{ flex: "none" }} />}
+        <div>
+        {g.question && !ask && !p.pic && <div style={{ fontWeight: 800, fontSize: Math.min(46, fit(p.start, 640, 46)), lineHeight: 1.2, marginBottom: 14 }}>{p.start}</div>}
+        <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: p.pic ? fit(text, 690, 200, 260) : g.question && !ask ? fit(text, 1000, 190, 200) : fit(text, 1000, 230, 276), lineHeight: 1, textWrap: "balance" }}><Words {...{ g, p, c, ask }} /></h2>
+        </div>
       </div>
 
       {ask ? options.map((o, k) => (
@@ -171,11 +188,12 @@ function Tall({ c, g, p, options, picked, right, say, count, choose, next, onHom
   const { w, h } = useViewport();
   const roomy = h >= 740; // on a short phone the words come before the picture
   const card = { border: `3px solid ${INK}`, borderRadius: 16, color: INK, fontWeight: 800, width: "100%" };
-  const text = ask ? `${p.start} …` : `${p.start} ${p.end}`;
-  const cw = Math.min(w, 672) - 64;
+  const text = g.question ? (ask ? p.start : p.end) : ask ? `${p.start} …` : `${p.start} ${p.end}`;
+  const cw = Math.min(w, 672) - 64 - (p.pic ? Math.min(w * 0.38, h * 0.24, 260) + 12 : 0);
   const max = Math.min(w * (roomy ? 0.21 : 0.17), 150);
   const lines = text.length > 30 ? 3 : 2;
-  const z = Math.min(max, Math.max(fit(text, cw, max), cw / (0.365 * (text.length / lines + 3))));
+  const longest = Math.max(...text.split(" ").map((x) => x.length));
+  const z = Math.min(max, p.pic ? (cw - 12) / (0.5 * longest) : max, Math.max(fit(text, cw, max), cw / (0.365 * (text.length / lines + 3))));
   return (
     <div className="salon-warm relative z-10 mx-auto flex min-h-[100dvh] max-w-2xl flex-col" style={{ color: INK }}>
       <WarmBackground color={c.wall} />
@@ -195,8 +213,12 @@ function Tall({ c, g, p, options, picked, right, say, count, choose, next, onHom
       <section className="flex flex-1 flex-col" style={{ background: c.cloth, borderTop: `6px solid ${INK}`, borderBottom: `6px solid ${INK}` }}>
         <Edge />
         <div className="flex flex-1 flex-col gap-2.5 px-4 py-2">
-          <div data-card="" role="status" className="flex flex-1 items-center justify-center rounded-2xl px-3 py-2 text-center" style={{ background: PAPER, minHeight: "6rem" }}>
-            <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: z, lineHeight: 1, textWrap: "balance" }}>{ask ? <>{p.start} <span style={{ color: c.mark }}>…</span></> : <Whole p={p} c={c} />}</h2>
+          <div data-card="" role="status" className="flex flex-1 items-center justify-center gap-3 rounded-2xl px-3 py-2 text-center" style={{ background: PAPER, minHeight: "6rem" }}>
+            {p.pic && <Thing id={p.pic} style={{ flex: "none", width: "min(38vw, 24dvh, 260px)" }} />}
+            <div className="min-w-0">
+            {g.question && !ask && !p.pic && <div className="mb-2 font-extrabold" style={{ fontSize: "min(1.2rem, 5vw)", lineHeight: 1.25, textWrap: "balance" }}>{p.start}</div>}
+            <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: z, lineHeight: 1, textWrap: "balance" }}><Words {...{ g, p, c, ask }} /></h2>
+            </div>
           </div>
           {ask ? options.map((o, k) => (
             <button key={o} data-main={k === 0 ? "" : undefined} data-option="" onClick={() => choose(o)} className="salon-in px-3 py-1.5" style={{ ...card, background: PAPER, minHeight: "clamp(3.8rem, 10.5dvh, 5.4rem)", fontSize: "min(1.9rem, 7.8vw)", lineHeight: 1.12 }}>{o}</button>
