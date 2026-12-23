@@ -496,8 +496,8 @@ export function HostFive({ room, dispatch, onBack }) {
     const skip = { label: `${name} לא כאן? התור עובר ל${skipTo}`, note: "עם שאלה חדשה.", go: () => { setStuck(false); dispatch({ type: "FIVE_SKIP", from: F.targetId }); } };
     const swap = { label: "שאלה אחרת", go: () => { setStuck(false); dispatch({ type: "FIVE_SWAP" }); } };
     return (
-      <Table {...base} status={`נשלחו ${done} מתוך ${n}`} msg={wait ? `אי אפשר לסמן לפני שמגיעות 5 התשובות של ${name}` : done === n ? "כולם שלחו" : `${name} במרכז, כל השאר מנחשים`} act={{ label: done === n ? "לסימון" : "לסימון בלי לחכות", go: () => (ready ? dispatch({ type: "FIVE_TO_MATCH" }) : setStuck(true)) }}
-        acts={[wait ? { ...skip, label: `דילוג ל${skipTo}` } : swap]} more={wait ? [swap] : [skip]} seats={seatsOf(room, (p) => waiting(F.lists[p.id], "נשלח"))}>
+      <Table {...base} status={`נשלחו ${done} מתוך ${n}`} msg={wait ? `אי אפשר לסמן לפני שמגיעות 5 התשובות של ${name}` : done === n ? "כולם שלחו" : `${name} במרכז, כל השאר מנחשים`} act={wait ? { ...skip, label: `דילוג ל${skipTo}` } : { label: done === n ? "לסימון" : "לסימון בלי לחכות", go: () => (ready ? dispatch({ type: "FIVE_TO_MATCH" }) : setStuck(true)) }}
+        more={wait ? [swap] : [swap, skip]} seats={seatsOf(room, (p) => waiting(F.lists[p.id], "נשלח"))}>
         <div style={column}>{question()}<Fifth items={[1, 2, 3, 4, 5]} closed /></div>
       </Table>
     );
