@@ -32,6 +32,27 @@ const SUPABASE_ANON_KEY = "sb_publishable_alsSqoA6sGOTUzG7HRCwqA_9MVgNxpK";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+/* "I am still here" from a phone. On the room's own channel every such message also reaches all the other phones, which
+   have no use for it, and it was most of the traffic. So it goes to a second channel that only the host listens to;
+   the phone sends to it without joining it. Resolves to false when it could not be sent. */
+const hereTopic = (roomCode) => `salon-here-${roomCode}`;
+export function listenHere(roomCode, onHere) {
+  const channel = supabase.channel(hereTopic(roomCode));
+  channel.on("broadcast", { event: "here" }, ({ payload }) => { if (payload?.id) onHere(payload.id); });
+  channel.subscribe();
+  return () => supabase.removeChannel(channel);
+}
+export async function sayHere(roomCode, id) {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ messages: [{ topic: hereTopic(roomCode), event: "here", payload: { id }, private: false }] }),
+    });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
 export function createRoomChannel(roomCode) {
   const channel = supabase.channel(`salon-room-${roomCode}`, { config: { broadcast: { self: false } } });
   let ready = false;

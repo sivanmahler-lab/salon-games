@@ -4,7 +4,8 @@ import {
   ChevronLeft, Check, Copy, Stethoscope, DoorOpen, Eye, ExternalLink, Pause, Play, SkipForward, ThumbsUp, QrCode,
 } from "lucide-react";
 import { COLORS, CATEGORIES, GAME_DEFS, playersNote } from "../../constants/theme";
-import { createRoomChannel, generateRoomCode, normalizeRoomCode, roomReducer, createInitialRoom } from "../../utils/roomSync";
+import { packRoom, decksOf, stateKey, runningGame } from "../../utils/roomWire";
+import { createRoomChannel, listenHere, generateRoomCode, normalizeRoomCode, roomReducer, createInitialRoom } from "../../utils/roomSync";
 import { Btn, GlassCard, Avatar, Logo, QRCode, TopBar, HostBarContext, openPlayers } from "../common/UIComponents";
 import { Podium } from "./Podium";
 import PlayersPanel from "../common/PlayersPanel";
@@ -880,27 +881,48 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }
   };
   useEffect(() => { loadLexicon().then(() => bump((n) => n + 1)).catch(() => {}); }, []);
 
+  // `here` tells the phones that this host listens on the separate "I am still here" channel.
+  const wireRef = useRef({ key: "", decks: new Set(), asked: null });
+  const sendState = () => channelRef.current?.send({ type: "STATE", room: packRoom(roomRef.current), here: 1 });
+  const sendDecks = (onlyNew) => {
+    const decks = Object.fromEntries(Object.entries(decksOf(roomRef.current)).filter(([id]) => !onlyNew || !wireRef.current.decks.has(id)));
+    Object.keys(decks).forEach((id) => wireRef.current.decks.add(id));
+    if (Object.keys(decks).length) channelRef.current?.send({ type: "DECKS", decks });
+  };
+
   useEffect(() => {
     const ch = createRoomChannel(normalizeRoomCode(roomCode));
     channelRef.current = ch;
+    const unHere = listenHere(normalizeRoomCode(roomCode), (id) => { seenRef.current[id] = Date.now(); });
     const unsub = ch.subscribe((msg) => {
       if (msg.type !== "ACTION") return;
       if (msg.action.id && ["PING", "JOIN", "SYNC"].includes(msg.action.type)) seenRef.current[msg.action.id] = Date.now(); // the phone says it is connected
       if (msg.action.type === "PING") return;
-      if (msg.action.type === "SYNC") ch.send({ type: "STATE", room: roomRef.current }); // a phone came back and wants to catch up
+      if (msg.action.type === "DECKS") { // a phone is missing a deck: one answer for everyone who asks at the same time
+        if (!wireRef.current.asked) wireRef.current.asked = setTimeout(() => { wireRef.current.asked = null; sendDecks(); }, 600);
+        return;
+      }
+      if (msg.action.type === "SYNC") sendState(); // a phone came back and wants to catch up
       else localDispatch(msg.action);
       if (msg.action.type === "JOIN") {
-        setTimeout(() => {
-          ch.send({ type: "STATE", room: roomRef.current });
-        }, 300);
+        setTimeout(sendState, 300);
       }
     });
-    return () => { unsub(); ch.close(); };
-  }, [roomCode]);
+    return () => { clearTimeout(wireRef.current.asked); wireRef.current.asked = null; unHere(); unsub(); ch.close(); };
+  }, [roomCode]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Every change goes to the phones at once, except a second passing on the clock (they count by themselves).
+  // It is sent again shortly after, once, for a phone that missed it.
   useEffect(() => {
-    channelRef.current?.send({ type: "STATE", room });
-  }, [room]);
+    const key = stateKey(packRoom(room));
+    if (key === wireRef.current.key) return;
+    wireRef.current.key = key;
+    sendState();
+    sendDecks(true);
+    clearTimeout(wireRef.current.again);
+    wireRef.current.again = setTimeout(sendState, 2500);
+  }, [room]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(wireRef.current.again), []);
 
   // One notification per room, when the first game actually starts (the screen moves into a game).
   // The room remembers it was sent (it is saved with the room), so a refresh, a phone taking over,
@@ -952,7 +974,7 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }
     const born = Date.now();
     const t = setInterval(() => {
       const now = Date.now();
-      const ids = roomRef.current.players.filter((p) => now - (seenRef.current[p.id] || born) > 30000).map((p) => p.id);
+      const ids = roomRef.current.players.filter((p) => now - (seenRef.current[p.id] || born) > 45000).map((p) => p.id);
       rawDispatch({ type: "SET_OFFLINE", ids });
     }, 5000);
     return () => clearInterval(t);
@@ -960,16 +982,18 @@ export default function HostApp({ onExit: exitRoom, kind = "tv", resume = null }
 
   // Heartbeat: repeat the current state every few seconds, so a phone that missed an update catches up by itself.
   useEffect(() => {
-    const t = setInterval(() => channelRef.current?.send({ type: "STATE", room: roomRef.current }), 4000);
+    const t = setInterval(sendState, 8000);
     return () => clearInterval(t);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The clock depends only on the game that is running, so what the players do (a word in Boggle, a correct guess)
+  // does not restart the second that is being counted.
+  const running = runningGame(room);
   useEffect(() => {
-    const activeKey = ["whoami", "alias"].find((k) => room.screen === k && room[k]?.phase === "playing") || (room.screen === "boggle" && room.boggle?.phase === "play" ? "boggle" : null);
-    if (!activeKey || room.paused) return;
-    const t = setTimeout(() => localDispatch(activeKey === "boggle" ? { type: "BOG_TICK" } : { type: "TICK", game: activeKey }), 1000);
-    return () => clearTimeout(t);
-  }, [room]);
+    if (!running) return undefined;
+    const t = setInterval(() => localDispatch(running === "boggle" ? { type: "BOG_TICK" } : { type: "TICK", game: running }), 1000);
+    return () => clearInterval(t);
+  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Closing the room goes back to the entry screen, which has no such button: leave full screen with it.
   useEffect(() => exitFullscreen, []);
