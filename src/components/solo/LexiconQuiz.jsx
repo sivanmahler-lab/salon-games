@@ -3,6 +3,7 @@ import { RefreshCw, ArrowLeft } from "lucide-react";
 import { COLORS } from "../../constants/theme";
 import { Btn } from "../common/UIComponents";
 import { loadLexicon } from "../../data/lexiconStore";
+import { practiceStarted } from "../../utils/notify";
 import { lsGet, lsSet } from "../../utils/soloHelpers";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
 import { Feedback, CountUp, gameColor } from "../common/GameLook";
@@ -138,6 +139,7 @@ export default function LexiconQuiz({ onBack }) {
   const q = qs[i];
   const pick = (opt) => {
     if (chosen) return;
+    practiceStarted("lexquiz");
     setChosen(opt);
     if (opt === q.answer) setScore((s) => s + 1);
   };
