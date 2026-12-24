@@ -587,6 +587,7 @@ function updateTopbarMode(){
 // device disconnects/refreshes, whoever is left can immediately see and resend the code
 // instead of the game just looking "stuck".
 function goLobby(){
+  if(UI.SOLO){ goHub(); return; } // there is no choice of a way to play to go back to
   if(isOnline && roomRef) roomRef.child('players/'+myOnlineSeat+'/present').set(false).catch(()=>{});
   if(window.HostHandoff) HostHandoff.stop();
   cleanupOnlineListeners();
@@ -607,7 +608,7 @@ function goLobby(){
 function leaveToHub(){ closeRoundEnd(); if(!isOnline) clearSavedGame(); goHub(); }
 function goHub(){
   cleanupOnlineListeners();
-  window.location.href = './index.html';
+  window.location.href = UI.HUB;
 }
 function goHome(){
   cleanupOnlineListeners();
@@ -942,7 +943,7 @@ async function chooseMode(mode){
       <h2>מול המחשב</h2>
       ${UI.setupFields({name:getSavedNameSync()})}
       <button class="btn-primary" onclick="startComputerGame()">מתחילים</button>
-      <button class="btn-secondary" onclick="goLobby()">חזרה</button>`;
+      ${UI.setupOut()}`;
   }
   // Note: 'friends' (pass-device) and 'mixed' local modes have been superseded by the
   // 'online' mode above — real device-to-device play with auto-filled bot seats covers
@@ -2903,6 +2904,8 @@ const SplashScreen = {
   start(){
     if(this._startedAt!==null) return;
     if(openedForRules()){ this._done = true; this._startedAt = 0; document.getElementById('splash-screen').remove(); openInstructions(()=>offerOnlineRejoin(showResumeGamePrompt)); return; }
+    // From "השירותים": straight to the game against the computer, or to the one that was left in the middle.
+    if(UI.SOLO){ this._done = true; this._startedAt = 0; document.getElementById('splash-screen').remove(); chooseMode('computer'); showResumeGamePrompt(); return; }
     this._startedAt = performance.now();
     const fill = document.getElementById('splash-bar-fill');
     const status = document.getElementById('splash-status');

@@ -171,7 +171,7 @@ export function TopBar({ title, right, helpTitle, helpSteps, game }) {
           )}
         </div>
         <div className="flex gap-2 text-sm font-extrabold">
-          {nav.toLobby && <button onClick={nav.toLobby} className="rounded-xl px-2.5" style={out}>{TO_LOBBY}</button>}
+          {nav.toLobby && <button onClick={nav.toLobby} className="rounded-xl px-2.5" style={out}>{nav.lobbyName || TO_LOBBY}</button>}
           {nav.toHome && <button onClick={nav.toHome} className="rounded-xl px-2.5" style={out}>{TO_HOME}</button>}
         </div>
       </div>

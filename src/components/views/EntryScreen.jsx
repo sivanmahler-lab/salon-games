@@ -3,6 +3,7 @@ import { useScrollTop } from "../../utils/extras";
 import { INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE } from "../../art/people";
 import { PARTY_ROOMS, CARD_ROOMS, CALM_ROOMS, WALLS, floor, sun } from "../../art/house";
 import { kitchen, bell } from "../../art/kitchen";
+import { washroom, AQUA } from "../../art/washroom";
 import { storeroom, openSign, WOOD } from "../../art/storeroom";
 import { DOOR_NOTE, STORE_LINE } from "../../utils/storeroom";
 import { isWaiting } from "../../utils/riddle";
@@ -23,7 +24,7 @@ const COG = "M-2.12 -7.92L-1.85 -11.05L1.85 -11.05L2.12 -7.92L4.10 -7.10L6.50 -9
 export const LookButton = ({ size = 24, ...rest }) => <button type="button" onClick={openLook} aria-label="הגדרות תצוגה וצליל" {...rest}><svg aria-hidden="true" width={size} height={size} viewBox="-12 -12 24 24"><path fillRule="evenodd" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" d={COG} /></svg></button>;
 const openLook = () => window.dispatchEvent(new Event("salon-settings"));
 
-export default function EntryScreen({ onParty, onCalm, onKitchen, riddle, onStore, store, onJoin, onBackIn, onEnd, open, prefillCode, prefillName = "", light }) {
+export default function EntryScreen({ onParty, onCalm, onKitchen, riddle, onStore, store, onWashroom, onJoin, onBackIn, onEnd, open, prefillCode, prefillName = "", light }) {
   const [sub, setSub] = useState(prefillCode ? "join" : "home"); // home | join
   const [code, setCode] = useState(prefillCode || "");
   const [name, setName] = useState(prefillName); // the name this phone used last time in this evening (same seat back)
@@ -52,7 +53,9 @@ export default function EntryScreen({ onParty, onCalm, onKitchen, riddle, onStor
     { id: "kitchen", title: "המטבח", ...cook, sign: cook.waiting && bell, bg: PETROL, art: kitchen },
     { id: "store", title: "המחסן", line: STORE_LINE, onClick: onStore, note: DOOR_NOTE[store.state], sign: store.state === "open" && openSign, bg: WOOD, art: (w, h) => storeroom(w, h, { open: store.state === "open" }) },
   ];
-  const shared = { light, floors, annex, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true), onNote: () => setNoting(true) };
+  // On the floor of the cards, a third of it: the games to play alone.
+  const wc = { id: "washroom", title: "השירותים", note: "משחקים לבד", onClick: onWashroom, bg: AQUA, fg: INK, art: washroom };
+  const shared = { light, floors, wc, annex, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true), onNote: () => setNoting(true) };
 
   if (sub === "join") return <Join {...{ code, setCode, name, setName, prefillName, onJoin }} onBack={() => setSub("home")} />;
   return (
@@ -75,7 +78,7 @@ function Floor({ f, children, ...rest }) {
 // this device) and the storeroom (games for one evening; the sign is on it while it is open).
 function SideRoom({ room, w, h, band, sign, style }) {
   return (
-    <button data-floor={room.id} onClick={room.onClick} aria-label={[room.title, room.line, room.note].filter(Boolean).join(", ")} style={{ display: "flex", border: 0, ...style, background: INK, color: CREAM, cursor: "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
+    <button data-floor={room.id} onClick={room.onClick} aria-label={[room.title, room.line, room.note].filter(Boolean).join(", ")} style={{ display: "flex", border: 0, ...style, background: INK, color: room.fg || CREAM, cursor: "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
       {band}
       <svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ flex: "none" }} {...raw(room.art(w, h))} />
       {room.sign && <svg data-sign={room.id} aria-hidden="true" viewBox="-34 -34 68 68" width={sign} height={sign} className="salon-urgent" style={{ position: "absolute", left: -sign * 0.2, top: -sign * 0.3 }} {...raw(room.sign)} />}
@@ -83,7 +86,7 @@ function SideRoom({ room, w, h, band, sign, style }) {
   );
 }
 
-function HomeWide({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp, onNote }) {
+function HomeWide({ light, floors, wc, annex, open, onBackIn, onEnd, onCode, onHelp, onNote }) {
   const sky = light ? DAY_SKY : PETROL;
   const ground = light ? PAPER : INK;
   const ink = light ? INK : CREAM;
@@ -100,14 +103,19 @@ function HomeWide({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp,
         <div style={{ fontWeight: 700, fontSize: 34, lineHeight: 1.25, marginTop: 16 }}>כל קומה היא סלון.<br />כל חדר הוא משחק.</div>
       </div>
       {floors.map((f, k) => (
-        <Floor key={f.id} f={f} style={{ ...at(40, 70 + k * 296, 1340, 290), display: "flex", padding: 0, border: 0, background: INK, color: f.fg, textDecoration: "none", cursor: "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
+        <Floor key={f.id} f={f} style={{ ...at(f.id === "cards" ? 490 : 40, 70 + k * 296, f.id === "cards" ? 890 : 1340, 290), display: "flex", padding: 0, border: 0, background: INK, color: f.fg, textDecoration: "none", cursor: "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
           <span style={{ width: 328, height: 278, margin: "6px 6px 6px 0", background: f.bg, display: "flex", flexDirection: "column", justifyContent: "center", gap: 8, paddingRight: 26, flex: "none" }}>
             <span role="heading" aria-level="2" style={{ ...h2, fontSize: 92, whiteSpace: "nowrap" }}>{f.title}</span>
             <span style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2 }}>{f.note}</span>
           </span>
-          <svg aria-hidden="true" width="1000" height="278" viewBox="0 0 1000 278" style={{ margin: 6, flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 1000, 278, { name: { cards: 62, calm: 34 }[f.id] || 42, fg: f.fg }))} />
+          <svg aria-hidden="true" width={f.id === "cards" ? 550 : 1000} height="278" viewBox={`0 0 ${f.id === "cards" ? 550 : 1000} 278`} style={{ margin: 6, flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], f.id === "cards" ? 550 : 1000, 278, { name: { cards: 62, calm: 34 }[f.id] || 42, fg: f.fg }))} />
         </Floor>
       ))}
+      <SideRoom room={wc} w={432} h={186} style={{ ...at(40, 366, 444, 290), flexDirection: "column", gap: 6, padding: 6 }} band={
+        <span style={{ height: 86, width: 432, boxSizing: "border-box", padding: "0 20px", background: wc.bg, display: "flex", alignItems: "center", justifyContent: "space-between", flex: "none" }}>
+          <span role="heading" aria-level="2" style={{ ...h2, fontSize: 72, whiteSpace: "nowrap" }}>{wc.title}</span>
+          <span style={{ fontWeight: 800, fontSize: 29, whiteSpace: "nowrap" }}>{wc.note}</span>
+        </span>} />
       {annex.map((room, k) => (
         <SideRoom key={room.id} room={room} w={438} h={room.line ? 64 : 80} sign={78} style={{ ...at(1436, 614 + k * 158, 450, room.line ? 184 : 152), flexDirection: "column", gap: 6, padding: 6 }} band={
           <span style={{ height: room.line ? 102 : 54, width: 438, flexWrap: "wrap", alignContent: "center", boxSizing: "border-box", padding: `0 20px 0 ${room.sign ? 66 : 20}px`, background: room.bg, display: "flex", alignItems: "center", justifyContent: "space-between", flex: "none" }}>
@@ -135,7 +143,7 @@ const btn = (bg, fg, border) => ({ background: bg, color: fg, border: `2px solid
 /* The whole house is always seen without scrolling: the floors and the small rooms share whatever height the phone leaves
    (a browser takes a part of it for its own bars). The measures are of a 390-wide drawing. */
 const LEAST = 460, MOST = 800;
-function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp, onNote }) {
+function HomePhone({ light, floors, wc, annex, open, onBackIn, onEnd, onCode, onHelp, onNote }) {
   const sky = light ? DAY_SKY : PETROL;
   const ground = light ? PAPER : INK;
   const ink = light ? INK : CREAM;
@@ -160,6 +168,7 @@ function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp
   const name = Math.min(42, strip - 2);
   const tops = [0, 1, 2].map((n) => roof + 18 + side + gap + n * (tall + gap));
   const logo = Math.round((roof - 8) * 1.4);
+  const third = 116, cards = 350 - third - 5; // the washroom, and what is left to the cards
   const small = { color: ink, minHeight: 44, fontSize: ".84rem" };
   return (
     <div className="salon-warm relative z-10 flex h-[100dvh] flex-col">
@@ -180,15 +189,19 @@ function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp
                 {x.line && <span style={{ fontWeight: 800, fontSize: Math.min(16, (side - 8) * 0.29), lineHeight: 1.35, whiteSpace: "nowrap" }}>{x.line}</span>}
               </span>} />
           ))}
-          {floors.map((f, n) => (
-            <Floor key={f.id} f={f} style={{ ...at(20, tops[n], 350, tall), display: "flex", flexDirection: "column", gap: 4, padding: 4, border: 0, background: INK, color: f.fg, textDecoration: "none", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
-              <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: f.bg, height: strip, padding: "0 12px", flex: "none" }}>
-                <span role="heading" aria-level="2" style={{ ...h2, fontSize: name }}>{f.title}</span>
-                <span style={{ fontWeight: 800, fontSize: 17 }}>{f.note}</span>
+          {floors.map((f, n) => { const fw = f.id === "cards" ? cards : 350; return (
+            <Floor key={f.id} f={f} style={{ ...at(370 - fw, tops[n], fw, tall), display: "flex", flexDirection: "column", gap: 4, padding: 4, border: 0, background: INK, color: f.fg, textDecoration: "none", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
+              <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: f.bg, height: strip, padding: "0 12px", flex: "none", whiteSpace: "nowrap" }}>
+                <span role="heading" aria-level="2" style={{ ...h2, fontSize: fw < 350 ? Math.min(36, name) : name }}>{f.title}</span>
+                <span style={{ fontWeight: 800, fontSize: fw < 350 ? 15 : 17 }}>{f.note}</span>
               </span>
-              <svg aria-hidden="true" width="342" height={art} viewBox={`0 0 342 ${art}`} style={{ flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 342, art, { fg: f.fg, gap: 4 }))} />
+              <svg aria-hidden="true" width={fw - 8} height={art} viewBox={`0 0 ${fw - 8} ${art}`} style={{ flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], fw - 8, art, { fg: f.fg, gap: 4 }))} />
             </Floor>
-          ))}
+          ); })}
+          <SideRoom room={wc} w={third - 8} h={art} style={{ ...at(20, tops[1], third, tall), flexDirection: "column", gap: 4, padding: 4 }} band={
+            <span style={{ width: third - 8, height: strip, background: wc.bg, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+              <span role="heading" aria-level="2" style={{ ...h2, fontSize: Math.min(37, name), whiteSpace: "nowrap" }}>{wc.title}</span>
+            </span>} />
         </PhoneScene>
       </div>
       <nav data-foot="" className="shrink-0" style={{ background: ground, borderTop: `3px solid ${light ? INK : CREAM}`, paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
