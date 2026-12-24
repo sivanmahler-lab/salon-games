@@ -1,0 +1,92 @@
+name: Daily riddle (חידת היום)
+
+# The form for the riddle of "מה מתבשל". It runs only when someone fills it in and clicks "Run workflow".
+# Without the approval box it only shows what was written. With it, the riddle goes to the site.
+# It changes one file, daily/riddles.json, and does not build or publish anything else.
+on:
+  workflow_dispatch:
+    inputs:
+      clue1:
+        description: "רמז 1 (הכי קשה)"
+        required: true
+      clue2:
+        description: "רמז 2"
+        required: true
+      clue3:
+        description: "רמז 3 (הכי קל)"
+        required: true
+      clue4:
+        description: "רמז 4 (לא חובה)"
+        required: false
+      clue5:
+        description: "רמז 5 (לא חובה)"
+        required: false
+      answer:
+        description: "התשובה"
+        required: true
+      also:
+        description: "עוד תשובות שמתקבלות, עם פסיק ביניהן. למשל שם המשפחה לבד (לא חובה)"
+        required: false
+      date:
+        description: "תאריך, למשל 25.12. ריק = היום"
+        required: false
+      approved:
+        description: "קראתי ואני מאשרת לפרסם"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+jobs:
+  riddle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Read the riddle
+        id: riddle
+        env:
+          CLUE1: ${{ inputs.clue1 }}
+          CLUE2: ${{ inputs.clue2 }}
+          CLUE3: ${{ inputs.clue3 }}
+          CLUE4: ${{ inputs.clue4 }}
+          CLUE5: ${{ inputs.clue5 }}
+          ANSWER: ${{ inputs.answer }}
+          ALSO: ${{ inputs.also }}
+          DATE: ${{ inputs.date }}
+          APPROVED: ${{ inputs.approved }}
+        run: node .github/scripts/daily-riddle.mjs
+
+      - name: Save it in main
+        if: steps.riddle.outputs.publish == 'yes'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/daily/riddles.json
+          git diff --cached --quiet || { git commit -m "Daily riddle"; git pull --rebase origin main; git push origin HEAD:main; }
+
+      - name: Get the site
+        if: steps.riddle.outputs.publish == 'yes'
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: pages-branch
+
+      - name: Put it on the site
+        if: steps.riddle.outputs.publish == 'yes'
+        run: |
+          mkdir -p pages-branch/daily
+          cp public/daily/riddles.json pages-branch/daily/riddles.json
+          cd pages-branch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add daily/riddles.json
+          git diff --cached --quiet || { git commit -m "Daily riddle"; git push origin gh-pages; }

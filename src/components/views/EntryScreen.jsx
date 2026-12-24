@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useScrollTop } from "../../utils/extras";
 import { INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE } from "../../art/people";
 import { PARTY_ROOMS, CARD_ROOMS, CALM_ROOMS, WALLS, floor, sun } from "../../art/house";
+import { kitchen, bell } from "../../art/kitchen";
+import { isWaiting, loadPlay } from "../../utils/riddle";
 import { Stage, PhoneScene, Wordmark, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import HowToPlay from "../common/HowToPlay";
 import { normalizeRoomCode } from "../../utils/roomSync";
@@ -15,7 +17,7 @@ const h2 = { margin: 0, fontFamily: DISPLAY, fontWeight: 700, lineHeight: 1 };
 const raw = (html) => ({ dangerouslySetInnerHTML: { __html: html } });
 const openLook = () => window.dispatchEvent(new Event("salon-settings"));
 
-export default function EntryScreen({ onParty, onCalm, onJoin, onBackIn, onEnd, open, prefillCode, prefillName = "", light }) {
+export default function EntryScreen({ onParty, onCalm, onKitchen, riddle, onJoin, onBackIn, onEnd, open, prefillCode, prefillName = "", light }) {
   const [sub, setSub] = useState(prefillCode ? "join" : "home"); // home | join
   const [code, setCode] = useState(prefillCode || "");
   const [name, setName] = useState(prefillName); // the name this phone used last time in this evening (same seat back)
@@ -36,7 +38,9 @@ export default function EntryScreen({ onParty, onCalm, onJoin, onBackIn, onEnd, 
     { id: "cards", title: "סלון קלפים", note: "2 משחקים", ids: CARD_ROOMS, bg: CLAY, fg: CREAM, href: CARDS_URL },
     { id: "calm", title: "סלון רגוע", note: "5 משחקים", ids: CALM_ROOMS, bg: SAGE, fg: INK, onClick: onCalm },
   ];
-  const shared = { light, floors, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true) };
+  const waiting = isWaiting(riddle);
+  const cook = { onClick: onKitchen, waiting, note: waiting ? "חידה חדשה" : riddle?.isToday && loadPlay(riddle.date).end ? "להיום פתרנו" : "מה מתבשל?" };
+  const shared = { light, floors, cook, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true) };
 
   if (sub === "join") return <Join {...{ code, setCode, name, setName, prefillName, onJoin }} onBack={() => setSub("home")} />;
   return (
@@ -54,7 +58,18 @@ function Floor({ f, children, ...rest }) {
   return <Tag data-floor={f.id} aria-label={`${f.title}, ${f.note}`} {...(f.href ? { href: f.href } : { onClick: f.onClick })} {...rest}>{children}</Tag>;
 }
 
-function HomeWide({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
+// The kitchen: one riddle a day. The sign is on it as long as today's riddle was not answered on this device.
+function KitchenDoor({ cook, w, h, band, sign, style }) {
+  return (
+    <button data-floor="kitchen" onClick={cook.onClick} aria-label={`המטבח, ${cook.note}`} style={{ display: "flex", border: 0, ...style, background: INK, color: CREAM, cursor: "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
+      {band}
+      <svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ flex: "none" }} {...raw(kitchen(w, h))} />
+      {cook.waiting && <svg data-sign="" aria-hidden="true" viewBox="-34 -34 68 68" width={sign} height={sign} className="salon-urgent" style={{ position: "absolute", left: -sign * 0.2, top: -sign * 0.3 }} {...raw(bell)} />}
+    </button>
+  );
+}
+
+function HomeWide({ light, floors, cook, open, onBackIn, onEnd, onCode, onHelp }) {
   const sky = light ? DAY_SKY : PETROL;
   const ground = light ? PAPER : INK;
   const ink = light ? INK : CREAM;
@@ -64,7 +79,7 @@ function HomeWide({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
   return (
     <Stage sides={(wider) => `linear-gradient(${sky} ${wider ? 89 : 50}%, ${ground} ${wider ? 89 : 50}%)`}>
       <svg aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" style={{ position: "absolute", inset: 0 }}
-        {...raw(`<rect width="1920" height="1080" fill="${sky}"/><rect y="962" width="1920" height="118" fill="${ground}"/><rect x="28" y="50" width="1364" height="912" fill="${wall}"/><rect x="8" y="34" width="1404" height="24" fill="${INK}"/>${light ? sun(1500, 860, 74) : ""}`)} />
+        {...raw(`<rect width="1920" height="1080" fill="${sky}"/><rect y="962" width="1920" height="118" fill="${ground}"/><rect x="28" y="50" width="1364" height="912" fill="${wall}"/><rect x="8" y="34" width="1404" height="24" fill="${INK}"/>${light ? sun(1490, 704, 52) : ""}<rect x="1430" y="706" width="462" height="256" fill="${wall}"/><rect x="1414" y="692" width="494" height="20" fill="${INK}"/>`)} />
       <h1 style={{ ...at(1462, 70, 410), margin: 0 }}><Wordmark letters={ink} hole={sky} /></h1>
       <div style={{ ...at(1430, 420, 442), color: ink }}>
         <div style={{ fontSize: 54, lineHeight: 1.2 }}>לאיזה סלון נכנסים הערב?</div>
@@ -79,6 +94,11 @@ function HomeWide({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
           <svg aria-hidden="true" width="1000" height="278" viewBox="0 0 1000 278" style={{ margin: 6, flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 1000, 278, { name: { cards: 62, calm: 34 }[f.id] || 42, fg: f.fg }))} />
         </Floor>
       ))}
+      <KitchenDoor cook={cook} w={438} h={158} sign={92} style={{ ...at(1436, 720, 450, 236), flexDirection: "column", gap: 6, padding: 6 }} band={
+        <span style={{ height: 60, width: 438, boxSizing: "border-box", padding: `0 20px 0 ${cook.waiting ? 70 : 20}px`, background: PETROL, display: "flex", alignItems: "center", justifyContent: "space-between", flex: "none" }}>
+          <span role="heading" aria-level="2" style={{ ...h2, fontSize: 66, whiteSpace: "nowrap" }}>המטבח</span>
+          <span style={{ fontWeight: 800, fontSize: 31, whiteSpace: "nowrap" }}>{cook.note}</span>
+        </span>} />
       <div style={{ ...at(28, 972, 1364, 96), display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
         {open && <button onClick={onBackIn} style={line(light ? CLAY_DARK : MUSTARD, light ? PAPER : INK)}>חזרה לערב</button>}
         <button onClick={onCode} style={line("transparent", ink)}>יש לי קוד</button>
@@ -93,7 +113,7 @@ function HomeWide({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
 
 const btn = (bg, fg, border) => ({ background: bg, color: fg, border: `2px solid ${border || (bg === "transparent" ? fg : bg)}`, borderRadius: 12, fontWeight: 800, minHeight: "3.1rem", padding: "0 1rem" });
 
-function HomePhone({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
+function HomePhone({ light, floors, cook, open, onBackIn, onEnd, onCode, onHelp }) {
   const sky = light ? DAY_SKY : PETROL;
   const ground = light ? PAPER : INK;
   const ink = light ? INK : CREAM;
@@ -103,17 +123,22 @@ function HomePhone({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
       <WarmBackground color={ground} />
       <div className="fixed inset-x-0 top-0 h-1/2" aria-hidden="true" style={{ background: sky }} />
       <div className="relative flex-1" style={{ background: `linear-gradient(${sky} 95%, ${ground} 95%)`, paddingTop: "env(safe-area-inset-top, 0px)" }}>
-        <PhoneScene height={708}>
-          <svg aria-hidden="true" width="390" height="708" viewBox="0 0 390 708" style={{ position: "absolute", left: 0, top: 0 }}
-            {...raw(`${sun(66, 66, 44)}<rect x="12" y="112" width="366" height="596" fill="${wall}"/><rect x="4" y="104" width="382" height="10" fill="${INK}"/>`)} />
+        <PhoneScene height={722}>
+          <svg aria-hidden="true" width="390" height="722" viewBox="0 0 390 722" style={{ position: "absolute", left: 0, top: 0 }}
+            {...raw(`${sun(66, 66, 44)}<rect x="12" y="112" width="366" height="610" fill="${wall}"/><rect x="4" y="104" width="382" height="10" fill="${INK}"/>`)} />
           <h1 style={{ ...at(226, 12, 134), margin: 0 }}><Wordmark letters={ink} hole={sky} /></h1>
+          <KitchenDoor cook={cook} w={196} h={80} sign={46} style={{ ...at(20, 122, 350, 88), gap: 4, padding: 4 }} band={
+            <span style={{ width: 142, height: 80, boxSizing: "border-box", padding: "0 12px", background: PETROL, display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, flex: "none" }}>
+              <span role="heading" aria-level="2" style={{ ...h2, fontSize: 42 }}>המטבח</span>
+              <span style={{ fontWeight: 800, fontSize: 17, lineHeight: 1.2 }}>{cook.note}</span>
+            </span>} />
           {floors.map((f, k) => (
-            <Floor key={f.id} f={f} style={{ ...at(20, 122 + k * 194, 350, 186), display: "flex", flexDirection: "column", gap: 4, padding: 4, border: 0, background: INK, color: f.fg, textDecoration: "none", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
-              <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: f.bg, height: 54, padding: "0 12px", flex: "none" }}>
-                <span role="heading" aria-level="2" style={{ ...h2, fontSize: 44 }}>{f.title}</span>
+            <Floor key={f.id} f={f} style={{ ...at(20, 218 + k * 168, 350, 160), display: "flex", flexDirection: "column", gap: 4, padding: 4, border: 0, background: INK, color: f.fg, textDecoration: "none", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
+              <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: f.bg, height: 48, padding: "0 12px", flex: "none" }}>
+                <span role="heading" aria-level="2" style={{ ...h2, fontSize: 42 }}>{f.title}</span>
                 <span style={{ fontWeight: 800, fontSize: 17 }}>{f.note}</span>
               </span>
-              <svg aria-hidden="true" width="342" height="120" viewBox="0 0 342 120" style={{ flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 342, 120, { fg: f.fg, gap: 4 }))} />
+              <svg aria-hidden="true" width="342" height="100" viewBox="0 0 342 100" style={{ flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 342, 100, { fg: f.fg, gap: 4 }))} />
             </Floor>
           ))}
         </PhoneScene>
