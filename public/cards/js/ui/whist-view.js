@@ -1,4 +1,4 @@
-/* How a whist game looks on a player's own screen: the seats, the four places for the thrown cards, the hand and the
+/* How a whist game looks on a player's own screen: the table with the four seats around it, the card in front of each, the hand and the
    buttons. The rules and the flow of the game stay in whist.html; everything here only reads S and draws it.
    Loaded before the main script of whist.html, and uses its globals (S, SUITS, selectedCard ...) when called. */
 
@@ -13,6 +13,7 @@ const lookOf = p => Salon.lookFor(p, S.names[p], S.isHuman[p], LOOKS);
 /* ---------- the whole table ---------- */
 function renderTable(){
   paintInfo();
+  sizeTable();
   for(let p=0;p<4;p++) paintSeat(p);
   updateTurnBanner();
   renderTrickArea();
@@ -20,6 +21,14 @@ function renderTable(){
   paintMain();
   if(isOnline && isHost) pushStateToFirebase();
   saveGame();
+}
+// The cards on the table are as big as the table allows: one above the other in the middle, one on each side, never touching.
+function sizeTable(){
+  const t = document.getElementById('table'), W = t.clientWidth, H = t.clientHeight;
+  if(!W || !H) return;
+  const seat = d => document.getElementById('seat-'+d), gap = parseFloat(getComputedStyle(t).getPropertyValue('--gap'));
+  const tall = (H-seat(2).offsetHeight-seat(0).offsetHeight-gap*5)/2.84, wide = (W-2*seat(1).offsetWidth-gap*4)/3;
+  t.style.setProperty('--cw', Math.floor(Math.max(40, Math.min(tall, wide, 170)))+'px');
 }
 function paintInfo(){
   const t = document.getElementById('tb-trump');
@@ -46,12 +55,12 @@ function paintSeat(p){
   if(S.phase==='trump-bidding') h = bidHTML(S.playerLastBid[p]);
   else if(!known) h = '';
   else if(S.phase==='trick-bidding') h = 'הכרזה '+bid;
-  else h = '<span class="narrow-only">'+S.tricksWon[p]+' מתוך '+bid+'</span><span class="wide-only">הכרזה '+bid+', לקיחות '+S.tricksWon[p]+'</span>';
+  else h = S.tricksWon[p]+' מתוך '+bid;
   const el = document.getElementById('bid-'+d);
   if(el.dataset.h!==h){ el.dataset.h = h; el.innerHTML = h; }
 }
 
-/* ---------- the thrown cards, each under the player who threw it ---------- */
+/* ---------- the thrown cards, each in front of the player who threw it ---------- */
 function renderTrickArea(){
   const area = document.getElementById('trick-area');
   const actor = S.phase==='playing' && S.currentTrick.length<4 ? currentTrickPlayer() : -1;
@@ -233,7 +242,7 @@ function pressMain(){
   else throwPicked();
 }
 
-/* ---------- bidding: over the four empty places of the table ---------- */
+/* ---------- bidding: in the middle of the empty table ---------- */
 function showControlPanel(){
   document.getElementById('control-panel').classList.add('show');
   document.getElementById('trick-area').classList.add('hidden');
@@ -255,8 +264,9 @@ function paintTrumpBid(){
   const can = s => minCountForSuit(s)<=13;
   document.getElementById('cp-inner').innerHTML =
     '<div class="bid-suits">'+[3,2,1,0].map(s=>'<button type="button" class="opt-btn" '+(can(s)?'':'disabled ')+'aria-pressed="'+(_bid.suit===s)+'" aria-label="'+SUITS[s].name+', מינימום '+minCountForSuit(s)+'" onclick="selectBidSuit('+s+')">'+suitIcon(s)+'<small>מ־'+minCountForSuit(s)+'</small></button>').join('')
-    + '<button type="button" class="opt-btn pass" onclick="humanTrumpPass('+p+')">פס</button></div>'
-    + '<div class="bid-count'+(_bid.suit===null?' off':'')+'"><button type="button" class="opt-btn" aria-label="לקיחה אחת פחות" onclick="stepBid(-1)">−</button><output aria-live="polite">'+(_bid.suit===null?'':_bid.count)+'</output><button type="button" class="opt-btn" aria-label="לקיחה אחת יותר" onclick="stepBid(1)">+</button></div>';
+    + '</div>'
+    + '<div class="bid-count'+(_bid.suit===null?' off':'')+'"><button type="button" class="opt-btn" aria-label="לקיחה אחת פחות" onclick="stepBid(-1)">−</button><output aria-live="polite">'+(_bid.suit===null?'':_bid.count)+'</output><button type="button" class="opt-btn" aria-label="לקיחה אחת יותר" onclick="stepBid(1)">+</button></div>'
+    + '<button type="button" class="opt-btn pass" onclick="humanTrumpPass('+p+')">פס</button>';
 }
 function selectBidSuit(s){
   const min = minCountForSuit(s);
@@ -375,4 +385,4 @@ function openScoreboard(){
   document.getElementById('scoreboard-modal').classList.add('show');
 }
 
-window.addEventListener('resize', ()=>{ if(typeof S!=='undefined' && S && document.body.classList.contains('in-game')) renderHand(); });
+window.addEventListener('resize', ()=>{ if(typeof S!=='undefined' && S && document.body.classList.contains('in-game')){ sizeTable(); renderHand(); } });

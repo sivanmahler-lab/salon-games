@@ -1,10 +1,12 @@
 /* The house: every floor is a salon, every room on it is one game. Drawn in code, on the same people as everywhere.
    Everything here returns the inside of an <svg>. */
 import { person, INK as K, CLAY as R, MUSTARD as Y, CREAM as C, PAPER as P, PETROL as T, SAGE as G, SAGE_LIGHT as GL, CARD_RED as CRED } from "./people";
+import { THINGS as OLD } from "./things";
 
 export const PARTY_ROOMS = ["whoami", "shrink", "alias", "lexicon", "imposter", "boggle", "five"];
 export const CARD_ROOMS = ["whist", "sheshiyot"];
-const NAMES = { whoami: "מי אני?", shrink: "הפסיכולוג", alias: "רמזים", lexicon: "לקסיקון", imposter: "המתחזה", boggle: "קוביות", five: "החמישייה", whist: "וויסט", sheshiyot: "שישיות" };
+export const CALM_ROOMS = ["proverbs", "songs", "then"];
+const NAMES = { proverbs: "משלימים פתגם", songs: "ממשיכים את השיר", then: "אז והיום", whoami: "מי אני?", shrink: "הפסיכולוג", alias: "רמזים", lexicon: "לקסיקון", imposter: "המתחזה", boggle: "קוביות", five: "החמישייה", whist: "וויסט", sheshiyot: "שישיות" };
 export const WALLS = { party: [Y, "#EFC476"], cards: [R, "#D06B4E"], calm: [G, GL] };
 
 const txt = (x, y, t, z, c = K, font = "Karantina", w = 700) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${font}, sans-serif" font-weight="${w}" font-size="${z}" fill="${c}">${t}</text>`;
@@ -24,6 +26,9 @@ const THINGS = {
   five: `<circle cy="-74" r="58" fill="${P}" stroke="${K}" stroke-width="3"/><circle cy="-74" r="42" fill="${R}"/><circle cy="-74" r="27" fill="${P}"/>${txt(0, -57, "5", 46)}<path d="M-22-18L-34 0M22-18L34 0" stroke="${K}" stroke-width="7"/>`,
   whist: fan([["♠", K], ["♥", CRED], ["♣", K], ["♦", CRED]]),
   sheshiyot: fan([["6", K], ["6", CRED], ["6", K]]),
+  proverbs: who(5, -24, 0.5) + `<path d="M4-152H72V-104H32L18-90V-104H4z" fill="${P}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>${txt(38, -94, "״ ״", 58, R)}` + desk,
+  songs: `<g transform="translate(0 -56) scale(.74)">${OLD.record}</g><path d="M34-118V-146L62-152V-124" fill="none" stroke="${K}" stroke-width="5"/><circle cx="28" cy="-117" r="7" fill="${K}"/><circle cx="56" cy="-123" r="7" fill="${K}"/>`,
+  then: `<g transform="translate(0 -60) scale(.76)">${OLD.dial}</g>`,
 };
 
 /* One room, w by h. `name`: the size of the name on the wall (0 = none), `side`: the name stands beside the thing. */
@@ -41,9 +46,4 @@ export function floor(ids, walls, w, h, { name = 0, fg = K, gap = 6 } = {}) {
   return `<rect width="${w}" height="${h}" fill="${K}"/>${ids.map((id, k) => `<svg x="${(w - cw * (k + 1) - gap * k).toFixed(1)}" width="${cw.toFixed(1)}" height="${h}">${room(id, cw, h, { wall: walls[k % 2], name, fg })}</svg>`).join("")}`;
 }
 
-const leaves = [-70, -112, -154].map((b) => [-50, 50].map((a) => `<path d="M0 ${b}Q${a * 0.1} ${b - 44} ${a} ${b - 50}Q${a * 0.95} ${b - 6} 0 ${b}z" fill="${T}"/>`).join("")).join("");
-export function calmFloor(w, h) {
-  const k = h / 290, y = h * 0.93, r = 50 * k, lx = w * 0.42, ly = 70 * k;
-  return `<rect width="${w}" height="${h}" fill="${G}"/><g transform="translate(${w * 0.2} ${y}) scale(${(0.9 * k).toFixed(3)})"><path d="M0-60V-200" stroke="${T}" stroke-width="6"/>${leaves}<path d="M0-246Q18-214 0-184Q-18-214 0-246z" fill="${T}"/><path d="M-34-66H34L26-6Q25 0 18 0H-18Q-25 0-26-6z" fill="#A8452F"/><path d="M-37-70H37V-52H-37z" fill="${K}"/></g><g transform="translate(${w * 0.62} ${y}) scale(${(1.3 * k).toFixed(3)})"><path d="M-46 0V-22Q-46-46-10-46H12Q46-46 46 0z" fill="${K}"/><path d="M-58-18V-66L-44-54H-30L-16-66V-30L-28-16H-48z" fill="${K}"/><path d="M40-6H66V-40" stroke="${K}" stroke-width="10" fill="none"/><path d="M-50-40H-42M-32-40H-24" stroke="${Y}" stroke-width="4"/></g><path d="M${lx} 0V${ly}" stroke="${K}" stroke-width="${5 * k}"/><path d="M${lx - r} ${ly + r}A${r} ${r} 0 0 1 ${lx + r} ${ly + r}z" fill="${R}"/><path d="M${lx - r * 0.4} ${ly + r}A${r * 0.4} ${r * 0.4} 0 0 0 ${lx + r * 0.4} ${ly + r}z" fill="${Y}"/><rect y="${y}" width="${w}" height="${h * 0.07}" fill="${K}"/>`;
-}
 export const sun = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${Y}"/><circle cx="${x}" cy="${y}" r="${r * 0.78}" fill="#EDBB62"/><circle cx="${x}" cy="${y}" r="${r * 0.55}" fill="#F3CC84"/>`;

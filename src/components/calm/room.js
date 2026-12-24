@@ -1,0 +1,17 @@
+import { CREAM, INK, SAGE, SAGE_LIGHT, CLAY_DARK, MUSTARD } from "../../art/people";
+import { colors } from "../warm/Table";
+
+/* What the screens of סלון רגוע share: the sage room, and moving between the buttons with the arrows of a TV remote. */
+
+// The wood and the cloth are the same as in every game; the band and the wall are sage.
+export const look = (light) => ({ ...colors(), ...(light ? { band: SAGE_LIGHT, wall: "#EEF2E4", waves: 0.35, mark: CLAY_DARK, onCloth: INK, ring: CLAY_DARK } : { band: SAGE, wall: "#D5E0C8", waves: 0.65, mark: CLAY_DARK, onCloth: CREAM, ring: MUSTARD }) });
+export const WAVES = `<pattern id="calmwall" width="80" height="80" patternUnits="userSpaceOnUse"><g fill="none" stroke="${SAGE}" stroke-width="5"><path d="M0 40A40 40 0 0 1 80 40M16 40A24 24 0 0 1 64 40M-40 80A40 40 0 0 1 40 80M-24 80A24 24 0 0 1 24 80M40 80A40 40 0 0 1 120 80M56 80A24 24 0 0 1 104 80"/></g></pattern>`;
+
+export function moveByArrows(e, box) {
+  const step = { ArrowDown: 1, ArrowLeft: 1, ArrowUp: -1, ArrowRight: -1 }[e.key];
+  if (!step || !box) return;
+  const all = [...box.querySelectorAll("button")];
+  const k = all.indexOf(document.activeElement);
+  e.preventDefault();
+  all[k < 0 ? 0 : (k + step + all.length) % all.length].focus();
+}
