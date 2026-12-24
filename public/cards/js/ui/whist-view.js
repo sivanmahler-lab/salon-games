@@ -352,7 +352,7 @@ function showRoundEndModal(results){
     + (voided ? '<p class="note-p">כולם פספסו את ההכרזה, אז הסיבוב לא נספר.</p>' : '')
     + '<div class="standings">'+byTotal(S.totals).map(p=>{ const r = results[p]; return facesRow(p, S.totals[p], (r.made?'בול! ':'')+r.won+' מתוך '+r.bid+', <bdi dir="ltr">'+(voided?0:signed(r.pts))+'</bdi>', S.totals[p]===best); }).join('')+'</div>'
     + '<details class="match-history"><summary>כל הסיבובים</summary>'+whistScoreHTML()+'</details>'
-    + (host ? '<div class="sticky-actions"><button class="btn-primary" onclick="closeRoundEnd(); nextRound();">הסיבוב הבא</button><button class="btn-secondary" onclick="leaveToHub()">ללובי הקלפים</button></div>'
+    + (host ? '<div class="sticky-actions"><button class="btn-primary" onclick="closeRoundEnd(); nextRound();">הסיבוב הבא</button><button class="btn-secondary" onclick="leaveToHub()">'+UI.HUB_NAME+'</button></div>'
             : '<p class="note-p">מחכים שמי שפתח את השולחן יתחיל את הסיבוב הבא</p>');
   document.getElementById('round-end-modal').classList.add('show');
 }
@@ -371,7 +371,7 @@ function showMatchEndModal(results, isHostOrLocal){
     + (S.carry && S.carry.games ? overallStandingsHTML('ניקוד מצטבר, '+(S.carry.games+1)+' משחקים') : '')
     + '<details class="match-history"><summary>כל הסיבובים</summary>'+whistScoreHTML()+'</details>'
     + (S.carry && S.carry.games ? '' : '<p class="note-p">במשחק הבא יופיע גם ניקוד מצטבר משני המשחקים</p>')
-    + '<div class="sticky-actions"><button class="btn-primary" onclick="startAnotherMatch()">עוד משחק</button><button class="btn-secondary" onclick="leaveToHub()">ללובי הקלפים</button></div>';
+    + '<div class="sticky-actions"><button class="btn-primary" onclick="startAnotherMatch()">עוד משחק</button><button class="btn-secondary" onclick="leaveToHub()">'+UI.HUB_NAME+'</button></div>';
   document.getElementById('round-end-modal').classList.add('show');
   if(!isOnline) clearSavedGame();
 }

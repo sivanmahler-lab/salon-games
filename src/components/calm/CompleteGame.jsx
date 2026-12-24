@@ -73,7 +73,7 @@ const newDeck = (game, level, last) => {
 const deal = (deck) => ({ deck, p: deck[0], options: shuffle([deck[0].end, ...deck[0].wrong]), picked: null });
 const together = ([none, one, many], n) => (n === 0 ? none : n === 1 ? one : many(n));
 
-export default function CompleteGame({ game, level, light, onLobby, onHome, onDone }) {
+export default function CompleteGame({ game, level, light, onLobby, lobbyName, onHome, onDone }) {
   const [round, setRound] = useState(() => deal(newDeck(game, level)));
   const [count, setCount] = useState(0);
   const [hits, setHits] = useState(0); // how many were remembered; said only in "מה קרה השנה"
@@ -106,7 +106,7 @@ export default function CompleteGame({ game, level, light, onLobby, onHome, onDo
   const c = (g.look || look)(light);
   const right = picked === p.end;
   const say = picked === null ? "" : (right ? RIGHT : g.other)[count % 3];
-  const shared = { c, g, p, options, picked, right, say, count: typeof g.count === "function" ? g.count(count, hits, p) : together(g.count, count), lobby: g.lobby || TO_CALM, choose, next, onLobby, onHome };
+  const shared = { c, g, p, options, picked, right, say, count: typeof g.count === "function" ? g.count(count, hits, p) : together(g.count, count), lobby: lobbyName || g.lobby || TO_CALM, choose, next, onLobby, onHome };
   return (
     <div ref={box} onKeyDown={(e) => moveByArrows(e, box.current)} className="salon-calm">
       <style>{`.salon-calm .salon-warm :focus-visible { outline: 8px solid ${c.ring} !important; outline-offset: 4px !important; } .salon-calm .salon-warm header :focus-visible { outline-color: ${CLAY_DARK} !important; }`}</style>

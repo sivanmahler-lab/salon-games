@@ -20,7 +20,7 @@ export default function SoloApp({ game }) {
   const toLobby = out(nav.toLobby);
   const Game = GAMES[game];
   return (
-    <NavContext.Provider value={{ toLobby, toHome: out(nav.toHome) }}>
+    <NavContext.Provider value={{ toLobby, lobbyName: nav.lobbyName, toHome: out(nav.toHome) }}>
       <div className="salon-in"><Game onBack={toLobby} /></div>
     </NavContext.Provider>
   );

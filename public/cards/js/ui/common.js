@@ -11,6 +11,12 @@
   const iso = s => '\u2068'+String(s==null?'':s)+'\u2069';
   const ltr = s => '\u2066'+String(s==null?'':s)+'\u2069';
 
+  // Opened from "השירותים" of the site (?solo=1): only against the computer, and the way back leads there.
+  let SOLO = false;
+  try{ SOLO = new URLSearchParams(location.search).get('solo')==='1'; }catch(e){}
+  const HUB = SOLO ? '../?alone' : './index.html', HUB_NAME = SOLO ? 'לשירותים' : 'ללובי הקלפים';
+  if(SOLO) document.addEventListener('DOMContentLoaded', ()=>document.querySelectorAll('button').forEach(b=>{ if(b.textContent==='ללובי הקלפים') b.textContent = HUB_NAME; }));
+
   function net(promise, ms){
     let t;
     const limit = new Promise((_, rej)=>{ t = setTimeout(()=>{ const e = new Error('timeout'); e.code = 'TIMEOUT'; rej(e); }, ms||12000); });
@@ -120,5 +126,10 @@
     return {name:document.getElementById('inp-name').value.trim(), bots:bots ? +bots : 3, level};
   }
 
-  window.UI = {HOME:'https://salongames.co.il/', lookRow, changeLook, waitingSeats, looksOf, savedName, setupFields, readSetup, pick, botLevel:()=>pref('cards_bot_level','normal'), esc, iso, ltr, net, netError, onlineMsg, busy, resetScroll};
+  // The ways out of the "against the computer" setup.
+  const setupOut = ()=> SOLO
+    ? '<div class="ways-out"><button class="btn-secondary" onclick="goHub()">'+HUB_NAME+'</button><button class="btn-secondary" onclick="goHome()">לדף הבית</button></div>'
+    : '<button class="btn-secondary" onclick="goLobby()">חזרה</button>';
+
+  window.UI = {setupOut, SOLO, HUB, HUB_NAME, HOME:'https://salongames.co.il/', lookRow, changeLook, waitingSeats, looksOf, savedName, setupFields, readSetup, pick, botLevel:()=>pref('cards_bot_level','normal'), esc, iso, ltr, net, netError, onlineMsg, busy, resetScroll};
 })();
