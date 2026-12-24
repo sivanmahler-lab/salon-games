@@ -116,7 +116,7 @@ function LobbyWide({ room, dispatch, roomCode, joinUrl, onHome, onEnd, kind, lig
   const two = n > 7; // a second sofa: the rooms above become lower
   const seat = two ? 632 : 826;
   const line = two ? 760 : 888; // where the floor begins
-  const [rw, rh] = [Math.floor((1368 - 6 * (games.length - 1)) / games.length), two ? 210 : 330];
+  const [rw, rh] = [Math.floor((1368 - 6 * (games.length - 1)) / games.length), two ? 166 : 330];
   const band = light ? "#F2CB80" : MUSTARD;
   const bar = { font: "800 36px Heebo, sans-serif", lineHeight: "44px", whiteSpace: "nowrap", color: INK, background: "transparent", border: `4px solid ${INK}`, borderRadius: 12, padding: "10px 28px", cursor: "pointer" };
   return (
@@ -136,13 +136,19 @@ function LobbyWide({ room, dispatch, roomCode, joinUrl, onHome, onEnd, kind, lig
         </div>
       </header>
 
+      {/* who this floor suits, first of all, as in every lobby */}
+      <section data-who="" style={{ ...at(40, 154, 1380, two ? 84 : 104), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 34, padding: "0 30px", background: PAPER, color: INK, border: `4px solid ${INK}`, borderRadius: 16 }}>
+        <h2 style={{ ...h2, flex: "none", fontSize: two ? 54 : 62, whiteSpace: "nowrap" }}>{WHO_TITLE}</h2>
+        <p style={{ margin: 0, fontWeight: 800, fontSize: two ? 28 : 32, lineHeight: 1.25, textWrap: "balance" }}>{WHO.party}</p>
+      </section>
+
       {/* the rooms of this floor */}
-      <div style={{ ...at(40, 154, 1380, rh + 12), background: INK, display: "flex", gap: 6, padding: 6, boxSizing: "border-box" }}>
+      <div style={{ ...at(40, two ? 248 : 270, 1380, rh + 12), background: INK, display: "flex", gap: 6, padding: 6, boxSizing: "border-box" }}>
         {games.map((g, k) => {
           const on = g.id === game.id;
           return (
             <button key={g.id} data-game={g.id} aria-pressed={on} aria-label={g.title} onClick={() => setPick(g.id)} style={{ width: rw, height: rh, padding: 0, border: 0, background: "transparent", cursor: "pointer", flex: "1 1 0", overflow: "hidden", outlineOffset: -8 }}>
-              <svg aria-hidden="true" width="100%" height={rh} viewBox={`0 0 ${rw} ${rh}`} preserveAspectRatio="xMidYMid slice" style={{ display: "block" }} {...raw(roomArt(g.id, rw, rh, { wall: WALLS.party[k % 2], name: two ? 50 : 58, on }))} />
+              <svg aria-hidden="true" width="100%" height={rh} viewBox={`0 0 ${rw} ${rh}`} preserveAspectRatio="xMidYMid slice" style={{ display: "block" }} {...raw(roomArt(g.id, rw, rh, { wall: WALLS.party[k % 2], name: two ? 46 : 58, on }))} />
             </button>
           );
         })}
@@ -154,14 +160,6 @@ function LobbyWide({ room, dispatch, roomCode, joinUrl, onHome, onEnd, kind, lig
         <div style={{ fontSize: 30, lineHeight: 1.2, marginTop: 6 }}>קוד הערב</div>
         <button onClick={copy} aria-label={`קוד הערב ${roomCode}, לחיצה מעתיקה`} dir="ltr" style={{ border: 0, background: "transparent", color: INK, cursor: "pointer", fontFamily: DISPLAY, fontWeight: 700, fontSize: copied ? 76 : 132, lineHeight: 0.9, height: 118, letterSpacing: copied ? 0 : 4, padding: 0 }}>{copied ? "הועתק" : roomCode}</button>
       </div>
-
-      {/* who this floor suits, as long as one sofa is enough */}
-      {!two && (
-        <section data-who="" style={{ ...at(40, 508, 1380, 104), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 34, padding: "0 30px", background: PAPER, color: INK, border: `4px solid ${INK}`, borderRadius: 16 }}>
-          <h2 style={{ ...h2, flex: "none", fontSize: 62, whiteSpace: "nowrap" }}>{WHO_TITLE}</h2>
-          <p style={{ margin: 0, fontWeight: 800, fontSize: 32, lineHeight: 1.25, textWrap: "balance" }}>{WHO.party}</p>
-        </section>
-      )}
 
       {/* who is here */}
       <div role="list" aria-label="המשתתפים בערב" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -219,6 +217,7 @@ function LobbyTall({ room, dispatch, roomCode, joinUrl, onHome, onEnd, kind, gam
         <BarBtn onClick={onHome}>{TO_HOME}</BarBtn>
       </FloorBar>
       <div className="relative flex flex-col gap-4 px-4 pb-6 pt-3">
+        <WhoFor id="party" />
         <section className="flex items-center gap-4 rounded-2xl p-3" style={{ border: `4px solid ${INK}`, background: PAPER }}>
           <div data-qr="" className="shrink-0"><QRCode text={joinUrl} size={300} cssSize="min(36vw, 150px)" plain /></div>
           <div className="min-w-0 flex-1 text-center">
@@ -226,7 +225,6 @@ function LobbyTall({ room, dispatch, roomCode, joinUrl, onHome, onEnd, kind, gam
             <button onClick={copy} dir="ltr" aria-label={`קוד הערב ${roomCode}, לחיצה מעתיקה`} style={{ ...h2, fontSize: "3.9rem", letterSpacing: 2, color: INK }}>{copied ? <span style={{ fontSize: "2.2rem" }}>הועתק</span> : roomCode}</button>
           </div>
         </section>
-        {!players.length && <WhoFor id="party" />}
         {!players.length && <p className="text-sm font-bold leading-snug">את המסך הזה משקפים לטלוויזיה. יש בטלוויזיה דפדפן? פשוט יותר לפתוח בו את {window.location.host}, לבחור ״סלון חברה״, ולהצטרף מהטלפון עם הקוד שיופיע שם.</p>}
         <section>
           <h2 style={{ ...h2, fontSize: "2.2rem" }}>מי בסלון ({players.length})</h2>
