@@ -1,0 +1,66 @@
+/* טאצ׳: the other player's three piles, the board (four rows on each side of the middle), and my three piles.
+   The size of the cards on the board (--cw) is set by touch-view.js from the room that is left. The rest is in salon.css. */
+#screen-game{--oh:clamp(50px,9.4svh,92px);--mh:clamp(72px,14.5svh,132px);}
+#screen-game.active{grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"line" "them" "board" "me" "act";}
+#them{grid-area:them;} #me{grid-area:me;} #board{grid-area:board;}
+.side{display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,3.4vw,26px);padding:0 var(--sidepad) 7px;min-width:0;}
+#me{padding-top:7px;padding-bottom:0;}
+.who-am{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:76px;min-width:0;border-radius:11px;padding:3px 1px 4px;background:var(--paper);}
+.who-am .nm{font-size:14px;} .who-am.on{background:var(--mustard);}
+.who-am .face-ic{height:calc(var(--oh) - 20px);} #me .who-am .face-ic{height:calc(var(--mh) - 14px);max-height:84px;}
+.heap{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;border:0;background:none;font-weight:800;font-size:14px;line-height:1.25;white-space:nowrap;}
+#them .heap{flex-direction:row;gap:5px;} #them .heap>span:last-child{display:flex;flex-direction:column;font-size:13px;line-height:1.15;text-align:start;}
+.heap .slot{height:var(--oh);} #me .heap .slot{height:var(--mh);}
+.slot{position:relative;display:block;aspect-ratio:100/142;border-radius:9% / 6.4%;}
+.slot.empty{border:3px dashed var(--line);}
+.slot .card,.slot .back{position:absolute;inset:0;}
+.slot .under{transform:translate(-4px,-3px);}
+.card,.slot .back{box-shadow:0 0 0 1.5px var(--ink),0 2px 0 1px rgba(27,16,10,.45);}
+#board{position:relative;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;gap:var(--g);background:var(--petrol);border-top:5px solid var(--ink);border-bottom:5px solid var(--ink);padding:0 6px;overflow:hidden;--g:5px;--cw:44px;}
+.rows{display:grid;grid-template-rows:repeat(4,calc(var(--cw)*1.42));gap:var(--g);flex:1 1 0;min-width:0;}
+.row{position:relative;padding:0;border:0;background:rgba(255,250,238,.09);border-radius:7px;width:100%;}
+.row .card{position:absolute;top:0;width:var(--cw);height:100%;}
+.row .slot{position:absolute;top:0;width:var(--cw);height:100%;aspect-ratio:auto;border-color:rgba(245,230,201,.4);}
+#rows-l .slot{right:0;} #rows-r .slot{left:0;}
+#middle{flex:none;display:grid;grid-template-columns:repeat(2,var(--cw));grid-template-rows:repeat(4,calc(var(--cw)*1.42));gap:var(--g);padding:0;margin:0 3px;border:0;background:none;}
+#middle .slot{width:var(--cw);height:100%;aspect-ratio:auto;}
+#middle .slot.empty{border:2px dashed rgba(245,230,201,.55);display:flex;align-items:center;justify-content:center;}
+#middle .slot.empty svg{width:46%;height:auto;opacity:.75;}
+/* what is chosen, and where it can go */
+.sel .card.top{transform:translateY(-6%);box-shadow:0 0 0 4px var(--mustard),0 0 0 6px var(--ink);z-index:40 !important;}
+.goal{cursor:pointer;} .row.goal{box-shadow:0 0 0 3px var(--mustard);background:rgba(242,182,50,.3);}
+.heap.goal .slot,#middle .slot.goal{box-shadow:0 0 0 4px var(--mustard),0 0 0 6px var(--ink);}
+.card.last{box-shadow:0 0 0 3px var(--mustard),0 0 0 4.5px var(--ink);}
+.card.missed{box-shadow:0 0 0 5px var(--clay),0 0 0 7px var(--paper);z-index:41 !important;animation:pop .4s ease-out 3;}
+#touch-btn{background:var(--clay-dark) !important;color:var(--paper) !important;font-family:var(--display);font-weight:700;font-size:40px !important;}
+#shout{position:fixed;inset:0;z-index:600;display:none;align-items:center;justify-content:center;pointer-events:none;}
+#shout.show{display:flex;}
+#shout span{font-family:var(--display);font-weight:700;font-size:min(34vw,30vh);line-height:.9;padding:.1em .3em .16em;color:var(--paper);background:var(--clay-dark);border:.05em solid var(--ink);border-radius:.22em;transform:rotate(-6deg);animation:shout .45s ease-out;}
+@keyframes shout{0%{transform:rotate(-6deg) scale(.3);}60%{transform:rotate(-6deg) scale(1.12);}}
+#end-box .face-ic{height:150px;margin:0 auto;}
+@media(min-width:700px) and (min-height:560px){
+  .heap{font-size:18px;} #them .heap>span:last-child{font-size:17px;} .who-am{width:112px;} #board{--g:9px;padding:0 14px;} .side{gap:28px;padding-bottom:10px;}
+}
+/* a phone on its side, a computer, a television: the board at full height on one side, everything else beside it */
+@media(orientation:landscape) and (max-height:559px),(orientation:landscape) and (min-width:900px){
+  #screen-game.active{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"board line" "board them" "board me" "board act";}
+  #board{border-top:0;border-bottom:0;border-inline-end:5px solid var(--ink);}
+  #screen-game{--oh:clamp(50px,14svh,170px);--mh:clamp(84px,21svh,250px);}
+  .side{gap:clamp(8px,1.4vw,28px);align-items:center;} #me{padding:0 var(--sidepad);}
+  #actions{flex-wrap:wrap;} .table-line{width:auto;justify-self:stretch;}
+}
+@media(orientation:landscape) and (min-width:900px) and (min-height:560px){
+  #screen-game{--oh:min(14svh,7.6vw);--mh:min(21svh,9.4vw);}
+  .table-line{height:92px;font-size:clamp(20px,1.7vw,34px);} .who-am{width:auto;min-width:92px;}
+  .heap,#them .heap>span:last-child{font-size:clamp(15px,1.25vw,24px);} .nm{font-size:clamp(16px,1.3vw,24px);}
+  #actions button{height:clamp(58px,9vh,96px);font-size:clamp(17px,1.4vw,28px);} #touch-btn{font-size:clamp(44px,8vh,84px) !important;}
+}
+@media(orientation:landscape) and (max-height:559px){
+  .who-am{display:none;} #them .heap>span:last-child{font-size:12px;} .heap{font-size:13px;} #touch-btn{font-size:32px !important;} .table-line{height:44px;font-size:15px;}
+}
+/* a short phone: the cards of the board get the room */
+@media(orientation:portrait) and (max-height:619px){
+  .in-game #topbar{height:36px;} .in-game #topbar h1{font-size:30px;}
+  #screen-game{--oh:44px;--mh:64px;} .table-line{height:40px;margin:4px var(--sidepad) 4px;font-size:16px;} .side{padding-bottom:4px;} #me{padding-top:4px;}
+  #actions{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px));} #actions button{height:46px;} #touch-btn{font-size:32px !important;}
+}

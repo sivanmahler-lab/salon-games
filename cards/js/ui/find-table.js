@@ -20,7 +20,7 @@ window.findTable = async code => {
   }
   for(const [page, path] of [['whist.html','rooms/'], ['sheshiyot.html','sheshiyot_rooms/']]){
     const m = (await UI.net(db.ref(path+code+'/meta').once('value'))).val();
-    if(m && m.status!=='closed') return page+'?room='+encodeURIComponent(code);
+    if(m && m.status!=='closed') return (m.game==='touch' ? 'touch.html' : page)+'?room='+encodeURIComponent(code);
   }
   return '';
 };

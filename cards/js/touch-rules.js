@@ -1,0 +1,165 @@
+/* The rules of טאצ׳, and the computer that plays it. No screen here, so whole games can be run in Node.
+   Two players, a whole pack each. For each: a small pile (12 closed and the 13th open), a big closed pile (35), a trash pile,
+   and four rows on the table. In the middle, eight suits are built from the ace to the king.
+   Decided by the owner: the small pile comes first, then the big one; a card of the big pile that has no place goes to the
+   trash and the turn passes; the trash is played only to the middle. The middle is a must, the sides are free: "טאצ׳" is said
+   only when a card that could go to the middle was missed, and then the turn passes.
+   Taken from "Russian Bank": building down in changing colours, loading the other player's piles, turning the trash over. */
+(function(root){
+  const SUITS = ['s','h','c','d'], red = s => s==='h' || s==='d', top = a => a[a.length-1];
+  const other = p => 1-p;
+
+  function deal(rnd){
+    rnd = rnd || Math.random;
+    const S = {small:[], big:[], trash:[[],[]], cols:[], mid:[[],[],[],[],[],[],[],[]], drawn:null, called:false, turn:0, turns:0, idle:0, moved:false, miss:null, over:null};
+    for(let p=0;p<2;p++){
+      const d = [];
+      for(const s of SUITS) for(let r=1;r<=13;r++) d.push({r, s});
+      for(let i=51;i>0;i--){ const j = Math.floor(rnd()*(i+1)); [d[i],d[j]] = [d[j],d[i]]; }
+      for(let c=0;c<4;c++) S.cols[p*4+c] = [d.pop()];
+      S.small[p] = d.splice(0,13);
+      S.big[p] = d;
+    }
+    S.turn = top(S.small[1]).r > top(S.small[0]).r ? 1 : 0;
+    return S;
+  }
+
+  // ---- places: 'small' 'drawn' 'trash' and 'c0'..'c7' to take from; 'mid' 'c0'..'c7' 'osmall' 'otrash' to put on
+  const col = x => /^c\d$/.test(x) ? +x[1] : -1;
+  function cardAt(S, from){
+    const p = S.turn, c = col(from);
+    if(c>=0) return top(S.cols[c])||null;
+    return from==='small' ? top(S.small[p])||null : from==='trash' ? top(S.trash[p])||null : from==='drawn' ? S.drawn : null;
+  }
+  function midPile(S, card){
+    const k = SUITS.indexOf(card.s)*2;
+    return S.mid[k].length===card.r-1 ? k : S.mid[k+1].length===card.r-1 ? k+1 : -1;
+  }
+  function canPut(S, from, to){
+    const card = cardAt(S, from), p = S.turn;
+    if(!card || from===to) return false;
+    if(to==='mid') return midPile(S, card)>=0;
+    if(from==='trash') return false;
+    const c = col(to);
+    if(c>=0){
+      const on = top(S.cols[c]);
+      if(!on) return !(col(from)>=0 && S.cols[col(from)].length===1);
+      return on.r===card.r+1 && red(on.s)!==red(card.s);
+    }
+    const on = top(to==='osmall' ? S.small[other(p)] : to==='otrash' ? S.trash[other(p)] : []);
+    return !!on && on.s===card.s && Math.abs(on.r-card.r)===1;
+  }
+  const FROM = ['small','drawn','trash','c0','c1','c2','c3','c4','c5','c6','c7'], COLS = FROM.slice(3);
+  const TO = ['mid'].concat(COLS, ['osmall','otrash']);
+  const places = (S, from) => TO.filter(to=>canPut(S, from, to));
+  const toMiddle = S => FROM.filter(f=>canPut(S, f, 'mid'));
+  const smallToTable = S => COLS.some(c=>canPut(S, 'small', c));
+
+  // What the player to move overlooks by doing this. null: nothing.
+  function missedBy(S, act){
+    if(act.do==='put' && act.to==='mid') return null;
+    const m = toMiddle(S);
+    return m.length ? {from:m[0], card:cardAt(S, m[0])} : null;
+  }
+  const canOpen = S => !S.drawn && S.big[S.turn].length>0;
+  const canTurnOver = S => !S.drawn && !S.big[S.turn].length && S.trash[S.turn].length>0;
+  const canPass = S => !S.drawn && !S.big[S.turn].length && !S.trash[S.turn].length;
+  const left = (S, p) => S.small[p].length+S.big[p].length+S.trash[p].length+(S.drawn && S.turn===p ? 1 : 0);
+
+  function endTurn(S){
+    if(S.drawn){ S.trash[S.turn].push(S.drawn); S.drawn = null; }
+    S.idle = S.moved ? 0 : S.idle+1;
+    S.moved = false; S.miss = null; S.called = false; S.turns++;
+    S.turn = other(S.turn);
+    // Nobody can get on: everything was turned over twice and no card found a place.
+    if(S.idle > 2*Math.max(4, 2*Math.max(left(S,0)-S.small[0].length, left(S,1)-S.small[1].length)+4) || S.turns>=900){
+      const a = left(S,0), b = left(S,1);
+      S.over = {winner:a<b ? 0 : b<a ? 1 : -1, stuck:true};
+    }
+  }
+  // act: {do:'put',from,to} | {do:'open'} | {do:'over'} | {do:'throw'} | {do:'pass'}. False when it is not allowed.
+  function play(S, act){
+    if(S.over) return false;
+    const p = S.turn;
+    const ok = act.do==='put' ? canPut(S, act.from, act.to) : act.do==='open' ? canOpen(S) : act.do==='over' ? canTurnOver(S)
+      : act.do==='throw' ? !!S.drawn : act.do==='pass' ? canPass(S) : false;
+    if(!ok) return false;
+    const m = missedBy(S, act);
+    if(m) S.miss = m;
+    if(act.do==='open') S.drawn = S.big[p].pop();
+    else if(act.do==='over'){ S.big[p] = S.trash[p].reverse(); S.trash[p] = []; }
+    else if(act.do==='throw' || act.do==='pass') endTurn(S);
+    else {
+      const card = cardAt(S, act.from), c = col(act.from), t = col(act.to);
+      if(c>=0) S.cols[c].pop(); else if(act.from==='small') S.small[p].pop(); else if(act.from==='trash') S.trash[p].pop(); else S.drawn = null;
+      if(act.to==='mid') S.mid[midPile(S, card)].push(card);
+      else if(t>=0) S.cols[t].push(card);
+      else (act.to==='osmall' ? S.small : S.trash)[other(p)].push(card);
+      if(c<0 || act.to==='mid') S.moved = true;
+      if(!left(S, p)) S.over = {winner:p};
+    }
+    return true;
+  }
+  // The other player says טאצ׳. The missed card, or null when nothing was missed: one such mistake is allowed in a turn.
+  function touch(S){
+    if(S.over) return null;
+    if(!S.miss){ S.called = true; return null; }
+    const m = S.miss;
+    endTurn(S);
+    return m;
+  }
+
+  // The same table from the other side.
+  function flip(S){
+    const f = a => [a[1], a[0]], c = x => x && /^c\d$/.test(x) ? 'c'+(+x[1]+4)%8 : x;
+    return {...S, small:f(S.small), big:f(S.big), trash:f(S.trash), cols:S.cols.slice(4).concat(S.cols.slice(0,4)), turn:other(S.turn),
+      miss:S.miss ? {...S.miss, from:c(S.miss.from)} : null, over:S.over ? {...S.over, winner:S.over.winner<0 ? -1 : other(S.over.winner)} : null};
+  }
+  const flipAct = a => a && a.do==='put' ? {...a, from:/^c/.test(a.from) ? 'c'+(+a.from[1]+4)%8 : a.from, to:/^c/.test(a.to) ? 'c'+(+a.to[1]+4)%8 : a.to} : a;
+
+  // ---- the computer. level: 'easy' | 'normal'
+  const copy = S => ({...S, small:S.small.map(a=>a.slice()), big:S.big, trash:S.trash.map(a=>a.slice()), cols:S.cols.map(a=>a.slice()), mid:S.mid.map(a=>a.slice())});
+  // The first of up to three moves between the rows that make place for something useful.
+  function prepare(S, depth){
+    const good = s => toMiddle(s).length || smallToTable(s) || (s.drawn && COLS.some(c=>canPut(s,'drawn',c)));
+    let line = [{s:S, first:null}]; const seen = new Set();
+    for(let d=0; d<depth; d++){
+      const next = [];
+      for(const n of line) for(const a of COLS) for(const b of COLS){
+        if(!canPut(n.s, a, b)) continue;
+        const s = copy(n.s), act = {do:'put', from:a, to:b};
+        play(s, act);
+        const key = s.cols.map(c=>c.length+(top(c)?top(c).r+top(c).s:'')).join();
+        if(seen.has(key)) continue;
+        seen.add(key);
+        const first = n.first||act;
+        if(good(s)) return first;
+        next.push({s, first});
+      }
+      line = next.slice(0,60);
+    }
+    return null;
+  }
+  function choose(S, level, rnd){
+    rnd = rnd || Math.random;
+    const easy = level==='easy', put = (from, to) => ({do:'put', from, to});
+    const m = toMiddle(S);
+    const blind = m.length>0 && rnd() < (easy ? .3 : .1); // overlooks the middle this time
+    const by = f => f==='small' ? 0 : f==='drawn' ? 1 : f==='trash' ? 2 : 3;
+    if(m.length && !blind) return put(m.sort((a,b)=>by(a)-by(b))[0], 'mid');
+    const load = f => ['osmall','otrash'].find(t=>canPut(S, f, t));
+    const row = f => COLS.filter(c=>canPut(S, f, c)).sort((a,b)=>S.cols[+b[1]].length-S.cols[+a[1]].length)[0]; // an empty place only when there is no other
+    for(const f of ['small','drawn']){
+      const t = load(f) || row(f);
+      if(t) return put(f, t);
+    }
+    if(!easy) for(const c of COLS){ const t = load(c); if(t) return put(c, t); }
+    if(!blind){ const a = prepare(S, easy ? 1 : 3); if(a) return a; }
+    if(S.drawn) return {do:'throw'};
+    return canOpen(S) ? {do:'open'} : canTurnOver(S) ? {do:'over'} : {do:'pass'};
+  }
+  const notices = (level, rnd) => (rnd||Math.random)() < (level==='easy' ? .35 : .85);
+
+  const api = {deal, play, touch, flip, flipAct, choose, notices, places, canPut, cardAt, midPile, canOpen, canTurnOver, canPass, left, toMiddle, SUITS, red};
+  if(typeof module!=='undefined' && module.exports) module.exports = api; else root.TouchRules = api;
+})(typeof window!=='undefined' ? window : globalThis);

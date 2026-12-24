@@ -2350,6 +2350,7 @@ function joinRoom(){
     const ref = fbDb.ref('rooms/'+code);
     const data = (await UI.net(ref.once('value'))).val();
     if(!data || !data.meta){ onlineFail('לא מצאנו שולחן עם הקוד '+UI.ltr(code)+'. בדקו את הקוד ונסו שוב.'); return; }
+    if(data.meta.game==='touch'){ location.href = 'touch.html?room='+encodeURIComponent(code); return; } // a table of the other game that lives here
     if(data.meta.status==='closed'){ onlineFail('השולחן הזה נסגר. אפשר לפתוח שולחן חדש.'); return; }
     if(isRoomStale(data)){ onlineFail('השולחן הזה כבר לא פעיל. אפשר לפתוח שולחן חדש.'); ref.remove().catch(()=>{}); return; }
     // Coming back: a seat already held under this name goes back to this player (see rejoinSeat).
