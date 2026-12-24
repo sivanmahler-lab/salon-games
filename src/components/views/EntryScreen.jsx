@@ -4,8 +4,8 @@ import { INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE } from "../..
 import { PARTY_ROOMS, CARD_ROOMS, CALM_ROOMS, WALLS, floor, sun } from "../../art/house";
 import { kitchen, bell } from "../../art/kitchen";
 import { storeroom, openSign, WOOD } from "../../art/storeroom";
-import { DOOR_NOTE } from "../../utils/storeroom";
-import { isWaiting, loadPlay } from "../../utils/riddle";
+import { DOOR_NOTE, STORE_LINE } from "../../utils/storeroom";
+import { isWaiting } from "../../utils/riddle";
 import { Stage, PhoneScene, Wordmark, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import HowToPlay from "../common/HowToPlay";
 import { normalizeRoomCode } from "../../utils/roomSync";
@@ -44,10 +44,10 @@ export default function EntryScreen({ onParty, onCalm, onKitchen, riddle, onStor
     { id: "calm", title: "סלון רגוע", note: "5 משחקים", ids: CALM_ROOMS, bg: SAGE, fg: INK, onClick: onCalm },
   ];
   const waiting = isWaiting(riddle);
-  const cook = { onClick: onKitchen, waiting, note: waiting ? "חידה חדשה" : riddle?.isToday && loadPlay(riddle.date).end ? "להיום פתרנו" : "מה מתבשל?" };
+  const cook = { onClick: onKitchen, waiting, note: riddle?.isToday && !waiting ? "להיום פתרנו" : "חידה יומית" };
   const annex = [
     { id: "kitchen", title: "המטבח", ...cook, sign: cook.waiting && bell, bg: PETROL, art: kitchen },
-    { id: "store", title: "המחסן", onClick: onStore, note: DOOR_NOTE[store.state], sign: store.state === "open" && openSign, bg: WOOD, art: (w, h) => storeroom(w, h, { open: store.state === "open" }) },
+    { id: "store", title: "המחסן", line: STORE_LINE, onClick: onStore, note: DOOR_NOTE[store.state], sign: store.state === "open" && openSign, bg: WOOD, art: (w, h) => storeroom(w, h, { open: store.state === "open" }) },
   ];
   const shared = { light, floors, annex, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true) };
 
@@ -71,7 +71,7 @@ function Floor({ f, children, ...rest }) {
 // this device) and the storeroom (games for one evening; the sign is on it while it is open).
 function SideRoom({ room, w, h, band, sign, style }) {
   return (
-    <button data-floor={room.id} onClick={room.onClick} aria-label={`${room.title}, ${room.note}`} style={{ display: "flex", border: 0, ...style, background: INK, color: CREAM, cursor: "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
+    <button data-floor={room.id} onClick={room.onClick} aria-label={[room.title, room.line, room.note].filter(Boolean).join(", ")} style={{ display: "flex", border: 0, ...style, background: INK, color: CREAM, cursor: "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
       {band}
       <svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ flex: "none" }} {...raw(room.art(w, h))} />
       {room.sign && <svg data-sign={room.id} aria-hidden="true" viewBox="-34 -34 68 68" width={sign} height={sign} className="salon-urgent" style={{ position: "absolute", left: -sign * 0.2, top: -sign * 0.3 }} {...raw(room.sign)} />}
@@ -105,10 +105,11 @@ function HomeWide({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp 
         </Floor>
       ))}
       {annex.map((room, k) => (
-        <SideRoom key={room.id} room={room} w={438} h={96} sign={78} style={{ ...at(1436, 614 + k * 174, 450, 168), flexDirection: "column", gap: 6, padding: 6 }} band={
-          <span style={{ height: 54, width: 438, boxSizing: "border-box", padding: `0 20px 0 ${room.sign ? 66 : 20}px`, background: room.bg, display: "flex", alignItems: "center", justifyContent: "space-between", flex: "none" }}>
+        <SideRoom key={room.id} room={room} w={438} h={room.line ? 64 : 80} sign={78} style={{ ...at(1436, 614 + k * 158, 450, room.line ? 184 : 152), flexDirection: "column", gap: 6, padding: 6 }} band={
+          <span style={{ height: room.line ? 102 : 54, width: 438, flexWrap: "wrap", alignContent: "center", boxSizing: "border-box", padding: `0 20px 0 ${room.sign ? 66 : 20}px`, background: room.bg, display: "flex", alignItems: "center", justifyContent: "space-between", flex: "none" }}>
             <span role="heading" aria-level="2" style={{ ...h2, fontSize: 60, whiteSpace: "nowrap" }}>{room.title}</span>
             <span style={{ fontWeight: 800, fontSize: 31, whiteSpace: "nowrap" }}>{room.note}</span>
+            {room.line && <span style={{ flexBasis: "100%", fontWeight: 800, fontSize: 30, lineHeight: "36px", whiteSpace: "nowrap" }}>{room.line}</span>}
           </span>} />
       ))}
       <div style={{ ...at(28, 972, 1864, 96), display: "flex", alignItems: "center", gap: 28 }}>
@@ -165,10 +166,13 @@ function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp
             {...raw(`${sun(60, roof * 0.62, roof * 0.42)}<rect x="12" y="${roof + 8}" width="366" height="${H - roof - 8}" fill="${wall}"/><rect x="4" y="${roof}" width="382" height="10" fill="${INK}"/>`)} />
           <h1 style={{ ...at(366 - logo, 4, logo), margin: 0 }}><Wordmark letters={ink} hole={sky} /></h1>
           {annex.map((x, n) => (
-            <SideRoom key={x.id} room={x} w={180} h={side - 8} sign={40} style={{ ...at(20, n ? tops[2] + tall + gap : roof + 18, 350, side), gap: 4, padding: 4 }} band={
-              <span style={{ width: 158, height: side - 8, boxSizing: "border-box", padding: "0 12px", background: x.bg, display: "flex", flexDirection: "column", justifyContent: "center", gap: side > 66 ? 3 : 0, flex: "none" }}>
-                <span role="heading" aria-level="2" style={{ ...h2, fontSize: Math.min(40, (side - 8) * 0.55) }}>{x.title}</span>
-                <span style={{ fontWeight: 800, fontSize: Math.min(17, (side - 8) * 0.3), lineHeight: 1.15, whiteSpace: "nowrap" }}>{x.note}</span>
+            <SideRoom key={x.id} room={x} w={x.line ? 128 : 180} h={side - 8} sign={40} style={{ ...at(20, n ? tops[2] + tall + gap : roof + 18, 350, side), gap: 4, padding: 4 }} band={
+              <span style={{ width: x.line ? 210 : 158, height: side - 8, boxSizing: "border-box", padding: "0 12px", background: x.bg, display: "flex", flexDirection: "column", justifyContent: "center", gap: side > 66 ? 3 : 0, flex: "none" }}>
+                <span style={{ display: "flex", flexDirection: x.line ? "row" : "column", alignItems: x.line ? "center" : "stretch", justifyContent: "space-between", gap: side > 66 && !x.line ? 3 : 0 }}>
+                  <span role="heading" aria-level="2" style={{ ...h2, fontSize: Math.min(40, (side - 8) * 0.55) }}>{x.title}</span>
+                  <span style={{ fontWeight: 800, fontSize: Math.min(x.line ? 15 : 17, (side - 8) * 0.3), lineHeight: 1.15, whiteSpace: "nowrap" }}>{x.note}</span>
+                </span>
+                {x.line && <span style={{ fontWeight: 800, fontSize: Math.min(16, (side - 8) * 0.29), lineHeight: 1.35, whiteSpace: "nowrap" }}>{x.line}</span>}
               </span>} />
           ))}
           {floors.map((f, n) => (
