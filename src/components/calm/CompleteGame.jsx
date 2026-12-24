@@ -8,8 +8,9 @@ import { INK, CREAM, PAPER, MUSTARD, CLAY, CLAY_DARK } from "../../art/people";
 import { Stage, Person, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import { frieze, fit, fitText } from "../warm/Table";
 import { useScrollTop } from "../../utils/extras";
-import { TO_CALM, TO_HOME } from "../../utils/nav";
-import { look, WAVES, moveByArrows } from "./room";
+import { TO_CALM, TO_STORE, TO_HOME } from "../../utils/nav";
+import { look, storeLook, WAVES, moveByArrows } from "./room";
+import { YEAR_CARDS, MONTHS } from "../../data/year2026";
 
 /* The games of סלון רגוע (for older adults): "משלימים פתגם", "ממשיכים את השיר", "אז והיום", "מה קדם למה?" and a mix of
    them all. One shared screen: no code, no names, no clock and no score. A beginning and three endings (or two); whatever is pressed, the whole is shown with a sentence.
@@ -44,6 +45,13 @@ const GAMES = {
 // "קצת מהכול": the cards of all the games together, each with the words of its own game.
 const KINDS = Object.keys(GAMES);
 const MIX = { title: "קצת מהכול", count: ["קצת מכל משחק", "עשינו יחד כרטיס אחד", (n) => `עשינו יחד ${n} כרטיסים`], read: "ספרו זה לזה, ולחצו על ״עוד אחד״ לכרטיס הבא." };
+// "מה קרה השנה" of the storeroom: not a game of סלון רגוע. From January to December, once, and then it is over (onDone).
+const YEAR_GAME = {
+  title: "מה קרה השנה?", question: true, look: storeLook, lobby: TO_STORE,
+  count: (n, hits, p) => (n === 0 ? `${MONTHS[p.month - 1]} 2026` : `${MONTHS[p.month - 1]}. זכרנו ${hits} מתוך ${n}`),
+  ask: "זוכרים? בחרו אחת משלוש האפשרויות.", read: "מי זכר ראשון? לחצו על ״עוד אחד״, והשנה ממשיכה.",
+  other: ["כמעט! והתשובה היא:", "הייתה שנה ארוכה! והתשובה היא:", "מי זוכר הכול? והתשובה היא:"],
+};
 const PAUSE = 800; // a double press must not also press the button that takes the place of the first one
 
 const shuffle = (list) => {
@@ -53,6 +61,7 @@ const shuffle = (list) => {
 };
 const cardsOf = (kind, level) => shuffle(GAMES[kind].cards(level)).map((c) => ({ ...c, kind }));
 const newDeck = (game, level, last) => {
+  if (game === "year") return YEAR_CARDS;
   let d;
   if (game === "mix") { // one card of every game, in another order every time
     const piles = KINDS.map((k) => cardsOf(k, level));
@@ -63,14 +72,15 @@ const newDeck = (game, level, last) => {
 const deal = (deck) => ({ deck, p: deck[0], options: shuffle([deck[0].end, ...deck[0].wrong]), picked: null });
 const together = ([none, one, many], n) => (n === 0 ? none : n === 1 ? one : many(n));
 
-export default function CompleteGame({ game, level, light, onLobby, onHome }) {
+export default function CompleteGame({ game, level, light, onLobby, onHome, onDone }) {
   const [round, setRound] = useState(() => deal(newDeck(game, level)));
   const [count, setCount] = useState(0);
+  const [hits, setHits] = useState(0); // how many were remembered; said only in "מה קרה השנה"
   const { w, h } = useViewport();
   const since = useRef(0); // when the screen last changed
   const box = useRef(null);
   const { p, options, picked } = round;
-  const g = game === "mix" ? { ...GAMES[p.kind], ...MIX } : GAMES[game];
+  const g = game === "year" ? YEAR_GAME : game === "mix" ? { ...GAMES[p.kind], ...MIX } : GAMES[game];
   useScrollTop(`${p.start}|${p.why}|${picked}`);
 
   // The TV remote and the keyboard always start from the first big button of the screen.
@@ -84,15 +94,17 @@ export default function CompleteGame({ game, level, light, onLobby, onHome }) {
     if (picked !== null || !ready()) return;
     setRound((r) => ({ ...r, picked: o }));
     setCount((n) => n + 1);
+    if (o === p.end) setHits((n) => n + 1);
   };
   const next = () => {
     if (!ready()) return;
+    if (onDone && round.deck.length === 1) { onDone({ hits, total: count }); return; }
     setRound((r) => deal(r.deck.length > 1 ? r.deck.slice(1) : newDeck(game, level, r.p)));
   };
-  const c = look(light);
+  const c = (g.look || look)(light);
   const right = picked === p.end;
   const say = picked === null ? "" : (right ? RIGHT : g.other)[count % 3];
-  const shared = { c, g, p, options, picked, right, say, count: together(g.count, count), choose, next, onLobby, onHome };
+  const shared = { c, g, p, options, picked, right, say, count: typeof g.count === "function" ? g.count(count, hits, p) : together(g.count, count), lobby: g.lobby || TO_CALM, choose, next, onLobby, onHome };
   return (
     <div ref={box} onKeyDown={(e) => moveByArrows(e, box.current)} className="salon-calm">
       <style>{`.salon-calm .salon-warm :focus-visible { outline: 8px solid ${c.ring} !important; outline-offset: 4px !important; } .salon-calm .salon-warm header :focus-visible { outline-color: ${CLAY_DARK} !important; }`}</style>
@@ -124,7 +136,7 @@ const GUESTS = [5, 4, 8, 10];
 const TOP = 560; // where the table starts
 const SOFA = `<rect x="70" y="${TOP - 90}" width="1780" height="150" rx="26" fill="${CLAY_DARK}"/>${[34, 1826].map((a) => `<path d="M${a} ${TOP + 40}V${TOP - 40}A30 30 0 0 1 ${a + 60} ${TOP - 40}V${TOP + 40}z" fill="${CLAY}"/><circle cx="${a + 30}" cy="${TOP - 40}" r="19" fill="${MUSTARD}"/><circle cx="${a + 30}" cy="${TOP - 40}" r="9" fill="${CLAY}"/>`).join("")}`;
 /* A TV, a computer or a phone held sideways: one picture that always fits, without scrolling. */
-function Wide({ c, g, p, options, picked, right, say, count, choose, next, onLobby, onHome }) {
+function Wide({ c, g, p, options, picked, right, say, count, lobby, choose, next, onLobby, onHome }) {
   const ask = picked === null;
   const what = p.pic && p.start.startsWith("מה החפץ"); // the drawing is the whole question
   const text = g.question ? (ask ? p.start : p.end) : ask ? `${p.start} …` : `${p.start} ${p.end}`;
@@ -150,7 +162,7 @@ function Wide({ c, g, p, options, picked, right, say, count, choose, next, onLob
           <div role="status" style={{ fontWeight: 800, fontSize: 42, whiteSpace: "nowrap" }}>{count}</div>
         </div>
         <div style={{ display: "flex", gap: 20 }}>
-          {[[TO_CALM, onLobby], [TO_HOME, onHome]].map(([name, go]) => <button key={name} onClick={go} style={{ font: "800 42px Heebo, sans-serif", lineHeight: "58px", whiteSpace: "nowrap", color: INK, background: "transparent", border: `4px solid ${INK}`, borderRadius: 12, padding: "14px 30px", cursor: "pointer" }}>{name}</button>)}
+          {[[lobby, onLobby], [TO_HOME, onHome]].map(([name, go]) => <button key={name} onClick={go} style={{ font: "800 42px Heebo, sans-serif", lineHeight: "58px", whiteSpace: "nowrap", color: INK, background: "transparent", border: `4px solid ${INK}`, borderRadius: 12, padding: "14px 30px", cursor: "pointer" }}>{name}</button>)}
         </div>
       </header>
       <div data-say="" role="status" key={say || "ask"} className={ask ? "" : "salon-pop"} style={{ ...at(400, 150, 1120, 76), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 46, lineHeight: 1, whiteSpace: "nowrap", color: CREAM, background: ask ? INK : CLAY_DARK, borderRadius: 12, border: `5px solid ${INK}` }}>{ask ? g.ask : say}</div>
@@ -189,7 +201,7 @@ const Edge = ({ flip }) => <svg aria-hidden="true" height="10" width="100%" styl
 const EDGE = frieze(1400, 10);
 
 /* A phone or a tablet held upright. */
-function Tall({ c, g, p, options, picked, right, say, count, choose, next, onLobby, onHome }) {
+function Tall({ c, g, p, options, picked, right, say, count, lobby, choose, next, onLobby, onHome }) {
   const ask = picked === null;
   const what = p.pic && p.start.startsWith("מה החפץ"); // the drawing is the whole question
   const { w, h } = useViewport();
@@ -206,7 +218,7 @@ function Tall({ c, g, p, options, picked, right, say, count, choose, next, onLob
       <WarmBackground color={c.wall} />
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4" style={{ background: c.band, borderBottom: `4px solid ${INK}`, paddingTop: "calc(env(safe-area-inset-top, 0px) + 7px)", paddingBottom: 7 }}>
         <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: `min(3rem, ${g.title.length > 13 ? 10.4 : 12.5}vw)`, lineHeight: 1, whiteSpace: "nowrap" }}>{g.title}</h1>
-        <button onClick={onLobby} className="shrink-0 rounded-xl px-3 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 50, fontSize: "min(1.1rem, 4.4vw)", color: INK, background: "transparent", whiteSpace: "nowrap" }}>{TO_CALM}</button>
+        <button onClick={onLobby} className="shrink-0 rounded-xl px-3 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 50, fontSize: "min(1.1rem, 4.4vw)", color: INK, background: "transparent", whiteSpace: "nowrap" }}>{lobby}</button>
       </header>
       <div className="px-4 pt-3">
         <div data-say="" role="status" key={say || "ask"} className={`${ask ? "" : "salon-pop"} flex items-center justify-center rounded-xl px-3 py-2 text-center font-extrabold`} style={{ background: ask ? INK : CLAY_DARK, color: CREAM, fontSize: "min(1.25rem, 5.2vw)", lineHeight: 1.25, textWrap: "balance" }}>{ask ? g.ask : say}</div>

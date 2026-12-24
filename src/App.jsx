@@ -10,6 +10,8 @@ import { savedLevel, saveLevel } from "./components/calm/room";
 import CalmLobby from "./components/calm/CalmLobby";
 import CompleteGame from "./components/calm/CompleteGame";
 import Kitchen from "./components/kitchen/Kitchen";
+import Storeroom from "./components/storeroom/Storeroom";
+import { useStoreroom } from "./utils/storeroom";
 import { useRiddle } from "./utils/riddle";
 import AskSheet from "./components/common/AskSheet";
 import { NavContext } from "./utils/nav";
@@ -39,8 +41,9 @@ const sendLateSummary = (d) => { if (d && eveningPending(d.room)) notifyRoomEven
 export default function App() {
   useEffect(() => sendLateSummary(takeAbandonedHost()), []);
   const [joinInfo, setJoinInfo] = useState(resumeSeat);
-  const [mode, setMode] = useState(() => (joinInfo ? "player" : new URLSearchParams(window.location.search).has("kitchen") ? "kitchen" : "entry")); // entry (the home page) | party (the party floor on a phone) | host | player | solo | calm (סלון רגוע: its lobby, or one of its games) | kitchen (the riddle of the day)
+  const [mode, setMode] = useState(() => (joinInfo ? "player" : new URLSearchParams(window.location.search).has("kitchen") ? "kitchen" : "entry")); // entry (the home page) | party (the party floor on a phone) | host | player | solo | calm (סלון רגוע: its lobby, or one of its games) | kitchen (the riddle of the day) | store (המחסן: games for one evening)
   const daily = useRiddle();
+  const store = useStoreroom();
   // The evening this device runs: { key, kind: "tv" | "mirror", resume: { roomCode, room } | null, pick }. It goes on
   // while the home page (or anything else) is on the screen; only "סיום הערב" ends it.
   const [host, setHost] = useState(null);
@@ -173,6 +176,8 @@ export default function App() {
           onCalm={() => { setCalmGame(null); setMode("calm"); }}
           riddle={daily.riddle}
           onKitchen={() => setMode("kitchen")}
+          store={store}
+          onStore={() => setMode("store")}
           onBackIn={() => { if (!seat) toParty(); else { setJoinInfo({ roomCode: seat.code, name: seat.name, traits: [] }); setMode("player"); } }}
           onEnd={() => setAskEnd(true)}
           onJoin={(info) => {
@@ -193,6 +198,7 @@ export default function App() {
         ? <CompleteGame game={calmGame} level={calmLevel} light={prefs.light} onLobby={() => setCalmGame(null)} onHome={toHome} />
         : <CalmLobby level={calmLevel} onLevel={(l) => { setCalmLevel(l); saveLevel(l); }} light={prefs.light} onGame={setCalmGame} onHome={toHome} />)}
       {mode === "kitchen" && !showStats && <Kitchen {...daily} onHome={toHome} />}
+      {mode === "store" && !showStats && <Storeroom {...store} light={prefs.light} onHome={toHome} />}
       {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={leavePlayer} onHome={() => { setPrefillCode(""); restSeat(); setJoinInfo(null); toHome(); }} onTakeover={(r) => { setJoinInfo(null); openEvening("tv", null, r); }} />}
       {askEnd && (
         <AskSheet

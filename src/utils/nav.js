@@ -4,6 +4,7 @@ export const NavContext = createContext({});
 export const useNav = () => useContext(NavContext);
 export const TO_LOBBY = "ללובי החברה";
 export const TO_CALM = "ללובי הרגוע";
+export const TO_STORE = "למחסן";
 export const TO_HOME = "לדף הבית";
 export const CARDS_URL = "cards/";
 // The code of a party evening is 5 digits; the code of a card table is 6 letters and digits.
