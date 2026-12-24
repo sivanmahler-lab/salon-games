@@ -23,6 +23,12 @@
 .plate .a span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext;}
 .plate .a small{font-size:32px;font-weight:700;}
 .plate .b{font-size:34px;font-weight:700;line-height:1.2;white-space:nowrap;min-height:41px;}
+/* whist: the players around the table */
+.plate.round{border:6px solid var(--ink);border-radius:22px;flex-direction:row;align-items:center;justify-content:center;gap:22px;padding:0 24px;z-index:3;}
+.plate.round .f{align-self:flex-end;flex:none;} .plate.round .face-ic{height:98px;width:auto;}
+.plate.round .i{min-width:0;} .plate.round .n{font-size:44px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext;}
+.plate.round .q{font-size:32px;font-weight:700;line-height:1.2;white-space:nowrap;} .plate.round .q{display:flex;gap:0 30px;} .plate.side .q{flex-direction:column;align-items:center;}
+.plate.side{flex-direction:column;gap:8px;padding:12px 10px;text-align:center;} .plate.side .f{align-self:center;} .plate.side .face-ic{height:186px;} .plate.side .i{width:100%;}
 .t-card{border-radius:19px;background:var(--paper);box-shadow:0 8px 0 rgba(27,16,10,.4);overflow:visible;}
 .t-card svg{width:100%;height:100%;}
 .t-card.win{box-shadow:0 0 0 13px var(--mustard),0 14px 0 9px rgba(27,16,10,.4);}
@@ -37,12 +43,13 @@
 .t-paper.miss .z{color:var(--clay-dark);}
 .t-lbl{color:var(--cream);font-size:44px;line-height:1.15;}
 .t-in{animation:tin .32s ease-out;}
-@keyframes tin{from{transform:translateY(-150px) scale(1.05);opacity:.1;}to{transform:none;opacity:1;}}
+@keyframes tin{from{transform:translate(var(--from,0,-150px)) scale(1.05);opacity:.1;}to{transform:none;opacity:1;}}
 .t-flip{animation:tflip .35s ease-out backwards;}
 @keyframes tflip{from{transform:scaleX(0);}to{transform:none;}}
 .t-jump{animation:tjump .5s ease-in-out 2;}
 @keyframes tjump{0%,100%{transform:none;}45%{transform:translateY(-30px);}}
 .t-code{left:82px;top:526px;width:1756px;height:322px;display:flex;align-items:center;justify-content:center;gap:90px;color:var(--cream);}
+#stage .t-code.round{left:420px;top:370px;width:1080px;height:540px;flex-direction:column;gap:26px;text-align:center;}
 .t-code .c{font-size:190px;line-height:1;letter-spacing:14px;background:var(--paper);color:var(--ink);border-radius:20px;padding:14px 40px 14px 54px;}
 .t-code .h{font-size:42px;line-height:1.4;}
 .t-score{inset:160px 260px auto;max-height:860px;overflow-y:auto;background:var(--paper);border:6px solid var(--ink);border-radius:26px;padding:26px 40px 34px;z-index:20;}

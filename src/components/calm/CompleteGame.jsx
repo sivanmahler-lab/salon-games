@@ -3,11 +3,12 @@ import { PROVERBS } from "../../data/proverbs";
 import { SONGS } from "../../data/songs";
 import { THEN } from "../../data/thenCards";
 import { THINGS } from "../../art/things";
-import { INK, CREAM, PAPER, MUSTARD, SAGE, SAGE_LIGHT, CLAY, CLAY_DARK } from "../../art/people";
+import { INK, CREAM, PAPER, MUSTARD, CLAY, CLAY_DARK } from "../../art/people";
 import { Stage, Person, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
-import { colors, frieze, fit, fitText } from "../warm/Table";
+import { frieze, fit, fitText } from "../warm/Table";
 import { useScrollTop } from "../../utils/extras";
-import { TO_HOME } from "../../utils/nav";
+import { TO_CALM, TO_HOME } from "../../utils/nav";
+import { look, WAVES, moveByArrows } from "./room";
 
 /* The games of סלון רגוע (for older adults): "משלימים פתגם", "ממשיכים את השיר" and "אז והיום". One shared screen: no code,
    no names, no clock and no score. A beginning and three endings; whatever is pressed, the whole is shown with a sentence.
@@ -15,9 +16,6 @@ import { TO_HOME } from "../../utils/nav";
    sofa, a table with a cloth), painted in the sage of this salon. */
 
 const raw = (html) => ({ dangerouslySetInnerHTML: { __html: html } });
-// The wood and the cloth are the same as in every game; the band and the wall are sage.
-const look = (light) => ({ ...colors(), ...(light ? { band: SAGE_LIGHT, wall: "#EEF2E4", waves: 0.35, mark: CLAY_DARK, onCloth: INK, ring: CLAY_DARK } : { band: SAGE, wall: "#D5E0C8", waves: 0.65, mark: CLAY_DARK, onCloth: CREAM, ring: MUSTARD }) });
-
 const RIGHT = ["נכון!", "בדיוק כך!", "יפה מאוד!"];
 // What is different between the games. `other` is said after another ending was chosen, and never says "wrong".
 const GAMES = {
@@ -51,7 +49,7 @@ const newDeck = (cards, last) => {
 const deal = (deck) => ({ deck, p: deck[0], options: shuffle([deck[0].end, ...deck[0].wrong]), picked: null });
 const together = ([none, one, many], n) => (n === 0 ? none : n === 1 ? one : many(n));
 
-export default function CompleteGame({ game, light, onHome }) {
+export default function CompleteGame({ game, light, onLobby, onHome }) {
   const g = GAMES[game];
   const [round, setRound] = useState(() => deal(newDeck(g.cards)));
   const [count, setCount] = useState(0);
@@ -77,22 +75,12 @@ export default function CompleteGame({ game, light, onHome }) {
     if (!ready()) return;
     setRound((r) => deal(r.deck.length > 1 ? r.deck.slice(1) : newDeck(g.cards, r.p)));
   };
-  // The arrows of a remote move between the buttons.
-  const arrows = (e) => {
-    const step = { ArrowDown: 1, ArrowLeft: 1, ArrowUp: -1, ArrowRight: -1 }[e.key];
-    if (!step) return;
-    const all = [...box.current.querySelectorAll("button")];
-    const k = all.indexOf(document.activeElement);
-    e.preventDefault();
-    all[k < 0 ? 0 : (k + step + all.length) % all.length].focus();
-  };
-
   const c = look(light);
   const right = picked === p.end;
   const say = picked === null ? "" : (right ? RIGHT : g.other)[count % 3];
-  const shared = { c, g, p, options, picked, right, say, count: together(g.count, count), choose, next, onHome };
+  const shared = { c, g, p, options, picked, right, say, count: together(g.count, count), choose, next, onLobby, onHome };
   return (
-    <div ref={box} onKeyDown={arrows} className="salon-calm">
+    <div ref={box} onKeyDown={(e) => moveByArrows(e, box.current)} className="salon-calm">
       <style>{`.salon-calm .salon-warm :focus-visible { outline: 8px solid ${c.ring} !important; outline-offset: 4px !important; } .salon-calm .salon-warm header :focus-visible { outline-color: ${CLAY_DARK} !important; }`}</style>
       {w > h ? <Wide {...shared} /> : <Tall {...shared} />}
     </div>
@@ -121,11 +109,10 @@ const GUESTS = [5, 4, 8, 10];
 
 const TOP = 560; // where the table starts
 const SOFA = `<rect x="70" y="${TOP - 90}" width="1780" height="150" rx="26" fill="${CLAY_DARK}"/>${[34, 1826].map((a) => `<path d="M${a} ${TOP + 40}V${TOP - 40}A30 30 0 0 1 ${a + 60} ${TOP - 40}V${TOP + 40}z" fill="${CLAY}"/><circle cx="${a + 30}" cy="${TOP - 40}" r="19" fill="${MUSTARD}"/><circle cx="${a + 30}" cy="${TOP - 40}" r="9" fill="${CLAY}"/>`).join("")}`;
-const WAVES = `<pattern id="calmwall" width="80" height="80" patternUnits="userSpaceOnUse"><g fill="none" stroke="${SAGE}" stroke-width="5"><path d="M0 40A40 40 0 0 1 80 40M16 40A24 24 0 0 1 64 40M-40 80A40 40 0 0 1 40 80M-24 80A24 24 0 0 1 24 80M40 80A40 40 0 0 1 120 80M56 80A24 24 0 0 1 104 80"/></g></pattern>`;
-
 /* A TV, a computer or a phone held sideways: one picture that always fits, without scrolling. */
-function Wide({ c, g, p, options, picked, right, say, count, choose, next, onHome }) {
+function Wide({ c, g, p, options, picked, right, say, count, choose, next, onLobby, onHome }) {
   const ask = picked === null;
+  const what = p.pic && p.start.startsWith("מה החפץ"); // the drawing is the whole question
   const text = g.question ? (ask ? p.start : p.end) : ask ? `${p.start} …` : `${p.start} ${p.end}`;
   const z = Math.min(...options.map((o) => optionSize(o, 520, 250, 100)));
   const card = { border: `5px solid ${INK}`, borderRadius: 18, color: INK, fontFamily: "Heebo, sans-serif", fontWeight: 800, cursor: "pointer", textAlign: "center" };
@@ -146,15 +133,17 @@ function Wide({ c, g, p, options, picked, right, say, count, choose, next, onHom
           <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: 120, lineHeight: 1, whiteSpace: "nowrap" }}>{g.title}</h1>
           <div role="status" style={{ fontWeight: 800, fontSize: 42, whiteSpace: "nowrap" }}>{count}</div>
         </div>
-        <button onClick={onHome} style={{ font: "800 46px Heebo, sans-serif", lineHeight: "58px", whiteSpace: "nowrap", color: INK, background: "transparent", border: `4px solid ${INK}`, borderRadius: 12, padding: "14px 40px", cursor: "pointer" }}>{TO_HOME}</button>
+        <div style={{ display: "flex", gap: 20 }}>
+          {[[TO_CALM, onLobby], [TO_HOME, onHome]].map(([name, go]) => <button key={name} onClick={go} style={{ font: "800 42px Heebo, sans-serif", lineHeight: "58px", whiteSpace: "nowrap", color: INK, background: "transparent", border: `4px solid ${INK}`, borderRadius: 12, padding: "14px 30px", cursor: "pointer" }}>{name}</button>)}
+        </div>
       </header>
       <div data-say="" role="status" key={say || "ask"} className={ask ? "" : "salon-pop"} style={{ ...at(400, 150, 1120, 76), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 46, lineHeight: 1, whiteSpace: "nowrap", color: CREAM, background: ask ? INK : CLAY_DARK, borderRadius: 12, border: `5px solid ${INK}` }}>{ask ? g.ask : say}</div>
 
       <div data-card="" role="status" style={{ ...paper, ...at(400, 244, 1120, 300), padding: "0 30px", gap: 40 }}>
         {p.pic && <Thing id={p.pic} width="280" height="280" style={{ flex: "none" }} />}
         <div>
-        {g.question && !ask && !p.pic && <div style={{ fontWeight: 800, fontSize: Math.min(46, fit(p.start, 640, 46)), lineHeight: 1.2, marginBottom: 14 }}>{p.start}</div>}
-        <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: p.pic ? fit(text, 690, 200, 260) : g.question && !ask ? fit(text, 1000, 190, 200) : fit(text, 1000, 230, 276), lineHeight: 1, textWrap: "balance" }}><Words {...{ g, p, c, ask }} /></h2>
+        {g.question && !ask && !what && <div style={{ fontWeight: 800, fontSize: Math.min(46, fitText(p.start, p.pic ? 690 : 1000, 100, 46, 34)), lineHeight: 1.2, marginBottom: 14, textWrap: "balance" }}>{p.start}</div>}
+        <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: p.pic ? fit(text, 690, what || ask ? 200 : 150, what || ask ? 260 : 150) : g.question && !ask ? fit(text, 1000, 190, 200) : fit(text, 1000, 230, 276), lineHeight: 1, textWrap: "balance" }}><Words {...{ g, p, c, ask }} /></h2>
         </div>
       </div>
 
@@ -183,8 +172,9 @@ const Edge = ({ flip }) => <svg aria-hidden="true" height="10" width="100%" styl
 const EDGE = frieze(1400, 10);
 
 /* A phone or a tablet held upright. */
-function Tall({ c, g, p, options, picked, right, say, count, choose, next, onHome }) {
+function Tall({ c, g, p, options, picked, right, say, count, choose, next, onLobby, onHome }) {
   const ask = picked === null;
+  const what = p.pic && p.start.startsWith("מה החפץ"); // the drawing is the whole question
   const { w, h } = useViewport();
   const roomy = h >= 740; // on a short phone the words come before the picture
   const card = { border: `3px solid ${INK}`, borderRadius: 16, color: INK, fontWeight: 800, width: "100%" };
@@ -198,8 +188,8 @@ function Tall({ c, g, p, options, picked, right, say, count, choose, next, onHom
     <div className="salon-warm relative z-10 mx-auto flex min-h-[100dvh] max-w-2xl flex-col" style={{ color: INK }}>
       <WarmBackground color={c.wall} />
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4" style={{ background: c.band, borderBottom: `4px solid ${INK}`, paddingTop: "calc(env(safe-area-inset-top, 0px) + 7px)", paddingBottom: 7 }}>
-        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: `min(3rem, ${g.title.length > 13 ? 11 : 12.5}vw)`, lineHeight: 1, whiteSpace: "nowrap" }}>{g.title}</h1>
-        <button onClick={onHome} className="shrink-0 rounded-xl px-3.5 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 50, fontSize: "min(1.2rem, 4.8vw)", color: INK, background: "transparent", whiteSpace: "nowrap" }}>{TO_HOME}</button>
+        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: `min(3rem, ${g.title.length > 13 ? 10.4 : 12.5}vw)`, lineHeight: 1, whiteSpace: "nowrap" }}>{g.title}</h1>
+        <button onClick={onLobby} className="shrink-0 rounded-xl px-3 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 50, fontSize: "min(1.1rem, 4.4vw)", color: INK, background: "transparent", whiteSpace: "nowrap" }}>{TO_CALM}</button>
       </header>
       <div className="px-4 pt-3">
         <div data-say="" role="status" key={say || "ask"} className={`${ask ? "" : "salon-pop"} flex items-center justify-center rounded-xl px-3 py-2 text-center font-extrabold`} style={{ background: ask ? INK : CLAY_DARK, color: CREAM, fontSize: "min(1.25rem, 5.2vw)", lineHeight: 1.25, textWrap: "balance" }}>{ask ? g.ask : say}</div>
@@ -216,7 +206,7 @@ function Tall({ c, g, p, options, picked, right, say, count, choose, next, onHom
           <div data-card="" role="status" className="flex flex-1 items-center justify-center gap-3 rounded-2xl px-3 py-2 text-center" style={{ background: PAPER, minHeight: "6rem" }}>
             {p.pic && <Thing id={p.pic} style={{ flex: "none", width: "min(38vw, 24dvh, 260px)" }} />}
             <div className="min-w-0">
-            {g.question && !ask && !p.pic && <div className="mb-2 font-extrabold" style={{ fontSize: "min(1.2rem, 5vw)", lineHeight: 1.25, textWrap: "balance" }}>{p.start}</div>}
+            {g.question && !ask && !what && <div className="mb-2 font-extrabold" style={{ fontSize: "min(1.2rem, 5vw)", lineHeight: 1.25, textWrap: "balance" }}>{p.start}</div>}
             <h2 key={text} data-whole={ask ? undefined : ""} className="salon-in" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: z, lineHeight: 1, textWrap: "balance" }}><Words {...{ g, p, c, ask }} /></h2>
             </div>
           </div>
@@ -233,7 +223,10 @@ function Tall({ c, g, p, options, picked, right, say, count, choose, next, onHom
       </section>
       <div className="px-4 pt-2 text-center font-extrabold" style={{ fontSize: "min(1.15rem, 4.8vw)", lineHeight: 1.3, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 10px)", textWrap: "balance" }}>
         {!ask && <p style={{ margin: 0 }}>{g.read}</p>}
-        <div role="status">{count}</div>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <div role="status">{count}</div>
+          <button onClick={onHome} className="shrink-0 rounded-xl px-3.5 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 46, fontSize: "min(1.1rem, 4.4vw)", color: INK, background: "transparent" }}>{TO_HOME}</button>
+        </div>
       </div>
     </div>
   );
