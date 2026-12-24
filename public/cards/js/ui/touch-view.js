@@ -32,9 +32,8 @@ function heap(p, kind){
   const n = arr.length+(kind==='big' && open ? 1 : 0), rest = arr.length-(kind==='big' ? 0 : 1);
   const name = {small:'קטנה', big:'גדולה', trash:'זבל'}[kind];
   const hidden = kind!=='trash' && rest>0 ? back(open ? 'under' : '') : '';
-  const goal = goals().includes(loc) || (mine && kind==='trash' && S.drawn && sel==='drawn');
   const label = (mine ? 'שלי, ' : UI.esc(foe.name)+', ')+'קופה '+name+', '+n+' קלפים'+(open ? ', '+read(open) : '');
-  return '<button class="heap'+(sel===loc && mine ? ' sel' : '')+(goal ? ' goal' : '')+'" data-loc="'+(mine && kind==='big' && !open ? 'big' : loc)+'" aria-label="'+label+'">'
+  return '<button class="heap'+(sel===loc && mine ? ' sel' : '')+'" data-loc="'+(mine && kind==='big' && !open ? 'big' : loc)+'" aria-label="'+label+'">'
     +'<span class="slot'+(n ? '' : ' empty')+'">'+hidden+(open ? cardHtml(open, 'top'+mark(loc)) : '')+'</span>'
     +(mine ? '<span>'+name+' '+n+'</span>' : '<span><span>'+name+'</span><b>'+n+'</b></span>')+'</button>';
 }
@@ -52,26 +51,25 @@ function measure(){
   size = {cw, side:(W-pad-6-2*cw-3*g)/2};
 }
 function rowHtml(c){
-  const a = S.cols[c], right = c<4, loc = 'c'+c, goal = goals().includes(loc); // my four rows are on the right
+  const a = S.cols[c], right = c<4, loc = 'c'+c; // my four rows are on the right
   const off = a.length>1 ? Math.min(size.cw*.47, (size.side-size.cw)/(a.length-1)) : 0;
   const cards = a.map((x,i)=>{ const t = i===a.length-1; return cardHtml(x, t ? 'top'+mark(loc) : '', (right?'left':'right')+':'+(i*off).toFixed(1)+'px;z-index:'+(i+1), t ? '' : strip(x, !right)); }).join('');
-  return '<button class="row'+(sel===loc ? ' sel' : '')+(goal ? ' goal' : '')+'" data-loc="'+loc+'" aria-label="שורה '+(c+1)+', '+(a.length ? read(top(a)) : 'ריקה')+'">'+(cards||'<span class="slot empty"></span>')+'</button>';
+  return '<button class="row'+(sel===loc ? ' sel' : '')+'" data-loc="'+loc+'" aria-label="שורה '+(c+1)+', '+(a.length ? read(top(a)) : 'ריקה')+'">'+(cards||'<span class="slot empty"></span>')+'</button>';
 }
 function middleHtml(){
-  const goal = sel && goals().includes('mid') ? R.midPile(S, R.cardAt(S, sel)) : -1;
   return '<button id="middle" data-loc="mid" aria-label="האמצע, '+S.mid.reduce((n,a)=>n+a.length,0)+' קלפים">'+S.mid.map((a,k)=>
-    a.length ? '<span class="slot'+(goal===k?' goal':'')+'">'+cardHtml(top(a), last==='mid'+k ? 'last' : '')+'</span>'
-             : '<span class="slot empty'+(goal===k?' goal':'')+'">'+Salon.suit(R.SUITS[k>>1]).replace(/fill="[^"]*"/, 'fill="#F5E6C9"')+'</span>').join('')+'</button>';
+    a.length ? '<span class="slot">'+cardHtml(top(a), last==='mid'+k ? 'last' : '')+'</span>'
+             : '<span class="slot empty">'+Salon.suit(R.SUITS[k>>1]).replace(/fill="[^"]*"/, 'fill="#F5E6C9"')+'</span>').join('')+'</button>';
 }
-const goals = ()=> sel && S.turn===ME && !frozen ? R.places(S, sel) : [];
 
 const toWho = ()=>'ל'+(/^[א-ת]/.test(foe.name) ? UI.esc(foe.name) : '־'+who());
 const who = ()=>UI.esc(UI.iso(foe.name));
+// The screen never tells where a card can go, or that it has no place: finding it is the game.
 function lineText(){
   if(note) return note;
   if(S.turn!==ME) return ['התור של '+who()+'<small>'+(away ? 'החיבור שם נותק. המקום נשמר, ומחכים' : online ? 'שמים לב אם יש פספוס לאמצע' : 'שמים לב אם היא מפספסת קלף לאמצע')+'</small>', ''];
   if(S.drawn && sel==='drawn') return ['נפתח '+say(S.drawn)+'<small>נוגעים במקום שלו, או בזבל</small>', 'mine'];
-  if(sel) return [say(R.cardAt(S, sel))+'<small>'+(goals().length ? 'נוגעים במקום מסומן' : 'אין לו כרגע מקום')+'</small>', 'mine'];
+  if(sel) return [say(R.cardAt(S, sel))+'<small>'+(sel==='trash' ? 'מהזבל משחקים רק לאמצע' : 'נוגעים במקום שרוצים לשים בו')+'</small>', 'mine'];
   if(R.canTurnOver(S)) return ['התור שלכם<small>הקופה הגדולה נגמרה. נגיעה בה הופכת את הזבל</small>', 'mine'];
   return ['התור שלכם<small>קודם הקופה הקטנה, אחר כך הגדולה</small>', 'mine'];
 }
@@ -255,7 +253,6 @@ function tap(loc){
   }
   if(loc==='mid' || loc[0]==='o'){ toast(sel ? 'הקלף לא מתאים לכאן' : 'קודם נוגעים בקלף שרוצים להזיז'); return; }
   if(!R.cardAt(S, loc)){ if(sel) toast('הקלף לא מתאים לכאן'); return; }
-  if(loc==='trash' && !R.canPut(S, 'trash', 'mid')) toast('מהזבל משחקים רק לאמצע');
   sel = loc; render();
 }
 $('screen-game').addEventListener('click', e=>{ const b = e.target.closest('[data-loc]'); if(b) tap(b.dataset.loc); });
