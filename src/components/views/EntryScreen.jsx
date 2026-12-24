@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useScrollTop } from "../../utils/extras";
 import { INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE } from "../../art/people";
 import { PARTY_ROOMS, CARD_ROOMS, CALM_ROOMS, WALLS, floor, sun } from "../../art/house";
@@ -17,6 +17,9 @@ import { CARDS_URL, TO_HOME, isCardCode } from "../../utils/nav";
 const DAY_SKY = "#CFE2D6";
 const h2 = { margin: 0, fontFamily: DISPLAY, fontWeight: 700, lineHeight: 1 };
 const raw = (html) => ({ dangerouslySetInnerHTML: { __html: html } });
+const COG = "M-2.12 -7.92L-1.85 -11.05L1.85 -11.05L2.12 -7.92L4.10 -7.10L6.50 -9.12L9.12 -6.50L7.10 -4.10L7.92 -2.12L11.05 -1.85L11.05 1.85L7.92 2.12L7.10 4.10L9.12 6.50L6.50 9.12L4.10 7.10L2.12 7.92L1.85 11.05L-1.85 11.05L-2.12 7.92L-4.10 7.10L-6.50 9.12L-9.12 6.50L-7.10 4.10L-7.92 2.12L-11.05 1.85L-11.05 -1.85L-7.92 -2.12L-7.10 -4.10L-9.12 -6.50L-6.50 -9.12L-4.10 -7.10zM0-3.9A3.9 3.9 0 1 0 .01-3.9z";
+// The look and the sound of the site: a cogwheel, on every screen that has it.
+export const LookButton = ({ size = 24, ...rest }) => <button type="button" onClick={openLook} aria-label="הגדרות תצוגה וצליל" {...rest}><svg aria-hidden="true" width={size} height={size} viewBox="-12 -12 24 24"><path fillRule="evenodd" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" d={COG} /></svg></button>;
 const openLook = () => window.dispatchEvent(new Event("salon-settings"));
 
 export default function EntryScreen({ onParty, onCalm, onKitchen, riddle, onStore, store, onJoin, onBackIn, onEnd, open, prefillCode, prefillName = "", light }) {
@@ -108,13 +111,14 @@ function HomeWide({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp 
             <span style={{ fontWeight: 800, fontSize: 31, whiteSpace: "nowrap" }}>{room.note}</span>
           </span>} />
       ))}
-      <div style={{ ...at(28, 972, 1364, 96), display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
-        {open && <button onClick={onBackIn} style={line(light ? CLAY_DARK : MUSTARD, light ? PAPER : INK)}>חזרה לערב</button>}
+      <div style={{ ...at(28, 972, 1864, 96), display: "flex", alignItems: "center", gap: 28 }}>
         <button onClick={onCode} style={line("transparent", ink)}>יש לי קוד</button>
-      </div>
-      <div style={{ ...at(1400, 972, 500, 96), display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
-        <button onClick={onHelp} style={{ ...quiet, fontSize: 30 }}>איך משחקים?</button>
-        {open?.host ? <button onClick={onEnd} style={{ ...quiet, fontSize: 30 }}>סיום הערב</button> : <button onClick={openLook} style={{ ...quiet, fontSize: 30 }} aria-label="הגדרות תצוגה">תצוגה וצליל</button>}
+        {open && <button onClick={onBackIn} style={line(light ? CLAY_DARK : MUSTARD, light ? PAPER : INK)}>חזרה לערב</button>}
+        <div style={{ marginRight: "auto", display: "flex", alignItems: "center", gap: 24 }}>
+          {open?.host && <button onClick={onEnd} style={{ ...quiet, fontSize: 30 }}>סיום הערב</button>}
+          <button onClick={onHelp} style={{ ...quiet, fontSize: 30 }}>איך משחקים?</button>
+          <LookButton size={46} style={{ ...quiet, display: "flex", padding: 10 }} />
+        </div>
       </div>
     </Stage>
   );
@@ -122,51 +126,73 @@ function HomeWide({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp 
 
 const btn = (bg, fg, border) => ({ background: bg, color: fg, border: `2px solid ${border || (bg === "transparent" ? fg : bg)}`, borderRadius: 12, fontWeight: 800, minHeight: "3.1rem", padding: "0 1rem" });
 
+/* The whole house is always seen without scrolling: the floors and the small rooms share whatever height the phone leaves
+   (a browser takes a part of it for its own bars). The measures are of a 390-wide drawing. */
+const LEAST = 460, MOST = 800;
 function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp }) {
   const sky = light ? DAY_SKY : PETROL;
   const ground = light ? PAPER : INK;
   const ink = light ? INK : CREAM;
   const wall = light ? PAPER : CREAM;
+  const { w } = useViewport();
+  const k = Math.min(w, 480) / 390;
+  const box = useRef(null);
+  const [room, setRoom] = useState(640);
+  useLayoutEffect(() => {
+    const read = () => setRoom(box.current.clientHeight);
+    read();
+    const o = new ResizeObserver(read);
+    o.observe(box.current);
+    return () => o.disconnect();
+  }, []);
+  const H = Math.floor(Math.max(LEAST, Math.min(MOST, room / k)));
+  const roof = Math.round(Math.min(104, 58 + Math.max(0, H - 560) * 0.24)); // the sky with the name above the house
+  const gap = H < 600 ? 5 : 7;
+  const free = H - roof - 18 - gap * 4 - 8;
+  const side = Math.round(free * 0.135), tall = Math.floor((free - side * 2) / 3); // a small room, a floor
+  const strip = Math.min(48, Math.round(tall * 0.36)), art = tall - strip - 12;
+  const name = Math.min(42, strip - 2);
+  const tops = [0, 1, 2].map((n) => roof + 18 + side + gap + n * (tall + gap));
+  const logo = Math.round((roof - 8) * 1.4);
+  const small = { color: ink, minHeight: 44 };
   return (
-    <div className="salon-warm relative z-10 flex min-h-[100dvh] flex-col">
+    <div className="salon-warm relative z-10 flex h-[100dvh] flex-col">
       <WarmBackground color={ground} />
-      <div className="fixed inset-x-0 top-0 h-1/2" aria-hidden="true" style={{ background: sky }} />
-      <div className="relative flex-1" style={{ background: `linear-gradient(${sky} 95%, ${ground} 95%)`, paddingTop: "env(safe-area-inset-top, 0px)" }}>
-        <PhoneScene height={722}>
-          <svg aria-hidden="true" width="390" height="722" viewBox="0 0 390 722" style={{ position: "absolute", left: 0, top: 0 }}
-            {...raw(`${sun(66, 66, 44)}<rect x="12" y="112" width="366" height="610" fill="${wall}"/><rect x="4" y="104" width="382" height="10" fill="${INK}"/>`)} />
-          <h1 style={{ ...at(226, 12, 134), margin: 0 }}><Wordmark letters={ink} hole={sky} /></h1>
-          {annex.map((room, k) => (
-            <SideRoom key={room.id} room={room} w={180} h={72} sign={44} style={{ ...at(20, k ? 634 : 122, 350, 80), gap: 4, padding: 4 }} band={
-              <span style={{ width: 158, height: 72, boxSizing: "border-box", padding: "0 12px", background: room.bg, display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, flex: "none" }}>
-                <span role="heading" aria-level="2" style={{ ...h2, fontSize: 40 }}>{room.title}</span>
-                <span style={{ fontWeight: 800, fontSize: 17, lineHeight: 1.2, whiteSpace: "nowrap" }}>{room.note}</span>
+      <div className="shrink-0" style={{ background: sky, height: "env(safe-area-inset-top, 0px)" }} />
+      <div ref={box} className="flex flex-1 flex-col justify-end" style={{ minHeight: LEAST * k, background: `linear-gradient(${sky} calc(100% - 36px), ${ground} calc(100% - 36px))` }}>
+        <PhoneScene height={H}>
+          <svg aria-hidden="true" width="390" height={H} viewBox={`0 0 390 ${H}`} style={{ position: "absolute", left: 0, top: 0 }}
+            {...raw(`${sun(60, roof * 0.62, roof * 0.42)}<rect x="12" y="${roof + 8}" width="366" height="${H - roof - 8}" fill="${wall}"/><rect x="4" y="${roof}" width="382" height="10" fill="${INK}"/>`)} />
+          <h1 style={{ ...at(366 - logo, 4, logo), margin: 0 }}><Wordmark letters={ink} hole={sky} /></h1>
+          {annex.map((x, n) => (
+            <SideRoom key={x.id} room={x} w={180} h={side - 8} sign={40} style={{ ...at(20, n ? tops[2] + tall + gap : roof + 18, 350, side), gap: 4, padding: 4 }} band={
+              <span style={{ width: 158, height: side - 8, boxSizing: "border-box", padding: "0 12px", background: x.bg, display: "flex", flexDirection: "column", justifyContent: "center", gap: side > 66 ? 3 : 0, flex: "none" }}>
+                <span role="heading" aria-level="2" style={{ ...h2, fontSize: Math.min(40, (side - 8) * 0.55) }}>{x.title}</span>
+                <span style={{ fontWeight: 800, fontSize: Math.min(17, (side - 8) * 0.3), lineHeight: 1.15, whiteSpace: "nowrap" }}>{x.note}</span>
               </span>} />
           ))}
-          {floors.map((f, k) => (
-            <Floor key={f.id} f={f} style={{ ...at(20, 208 + k * 142, 350, 136), display: "flex", flexDirection: "column", gap: 4, padding: 4, border: 0, background: INK, color: f.fg, textDecoration: "none", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
-              <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: f.bg, height: 48, padding: "0 12px", flex: "none" }}>
-                <span role="heading" aria-level="2" style={{ ...h2, fontSize: 42 }}>{f.title}</span>
+          {floors.map((f, n) => (
+            <Floor key={f.id} f={f} style={{ ...at(20, tops[n], 350, tall), display: "flex", flexDirection: "column", gap: 4, padding: 4, border: 0, background: INK, color: f.fg, textDecoration: "none", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
+              <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: f.bg, height: strip, padding: "0 12px", flex: "none" }}>
+                <span role="heading" aria-level="2" style={{ ...h2, fontSize: name }}>{f.title}</span>
                 <span style={{ fontWeight: 800, fontSize: 17 }}>{f.note}</span>
               </span>
-              <svg aria-hidden="true" width="342" height="76" viewBox="0 0 342 76" style={{ flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 342, 76, { fg: f.fg, gap: 4 }))} />
+              <svg aria-hidden="true" width="342" height={art} viewBox={`0 0 342 ${art}`} style={{ flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 342, art, { fg: f.fg, gap: 4 }))} />
             </Floor>
           ))}
         </PhoneScene>
       </div>
-      <div className="sticky bottom-0 z-20" style={{ background: ground, borderTop: `3px solid ${light ? INK : CREAM}` }}>
-        <div className="mx-auto flex max-w-[480px] flex-col items-center gap-1.5 px-5 pt-2.5" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 8px)" }}>
-          <div className="flex w-full justify-center gap-2.5">
-            {open && <button onClick={onBackIn} className="flex-1 text-lg" style={light ? btn(CLAY_DARK, PAPER) : btn(MUSTARD, INK)}>חזרה לערב</button>}
-            <button onClick={onCode} className="text-base" style={{ ...btn("transparent", ink, ink), minHeight: "2.9rem", padding: "0 1.7rem" }}>יש לי קוד</button>
-          </div>
-          <div className="flex justify-center gap-5 text-sm font-bold" style={{ color: ink }}>
-            <button onClick={onHelp} className="min-h-[36px] underline underline-offset-4">איך משחקים?</button>
-            <button onClick={openLook} className="min-h-[36px] underline underline-offset-4" aria-label="הגדרות תצוגה">תצוגה וצליל</button>
-            {open?.host && <button onClick={onEnd} className="min-h-[36px] underline underline-offset-4">סיום הערב</button>}
+      <nav data-foot="" className="shrink-0" style={{ background: ground, borderTop: `3px solid ${light ? INK : CREAM}`, paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+        <div className="mx-auto flex max-w-[480px] flex-wrap items-center justify-between gap-x-2.5 px-4 py-1 text-sm font-bold">
+          <button onClick={onCode} style={{ ...btn("transparent", ink, ink), minHeight: 44, padding: "0 .9rem", whiteSpace: "nowrap" }}>יש לי קוד</button>
+          {open && <button onClick={onBackIn} className="flex-1 text-base" style={{ ...(light ? btn(CLAY_DARK, PAPER) : btn(MUSTARD, INK)), minHeight: 44, whiteSpace: "nowrap" }}>חזרה לערב</button>}
+          <div className="mr-auto flex items-center gap-x-2.5">
+            {open?.host && <button onClick={onEnd} className="px-1 underline underline-offset-4" style={small}>סיום הערב</button>}
+            <button onClick={onHelp} className="px-1 underline underline-offset-4" style={small}>איך משחקים?</button>
+            <LookButton className="flex items-center justify-center" style={{ ...small, minWidth: 44 }} />
           </div>
         </div>
-      </div>
+      </nav>
     </div>
   );
 }
@@ -223,7 +249,7 @@ function Join({ code, setCode, name, setName, prefillName, onJoin, onBack }) {
           <button type="submit" disabled={!canJoin} className="text-xl disabled:opacity-45" style={{ ...btn(CLAY_DARK, PAPER), minHeight: "4rem" }}>הצטרפות לערב</button>
           <div className="flex justify-center gap-6 text-base font-bold">
             <button type="button" onClick={onBack} className="min-h-[44px] underline underline-offset-4">{TO_HOME}</button>
-            <button type="button" onClick={openLook} className="min-h-[44px] underline underline-offset-4" aria-label="הגדרות תצוגה">תצוגה וצליל</button>
+            <LookButton className="flex min-h-[44px] min-w-[44px] items-center justify-center" />
           </div>
         </form>
       </div>
