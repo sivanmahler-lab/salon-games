@@ -77,24 +77,21 @@ const HostApp = React.forwardRef(function HostApp({ onHome: goHome, onEnd, onAlo
   }, [room]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => clearTimeout(wireRef.current.again), []);
 
-  // One notification per room, when the first game actually starts (the screen moves into a game).
-  // The room remembers it was sent (it is saved with the room), so a refresh, a phone taking over,
-  // late joiners and the next games of the evening send nothing more.
-  const lastScreen = useRef(room.screen);
-  useEffect(() => {
-    const was = lastScreen.current;
-    lastScreen.current = room.screen;
-    const def = GAME_DEFS.find((g) => g.id === room.screen);
-    if (!def || was === room.screen || GAME_DEFS.some((g) => g.id === was) || room.alerted) return;
-    rawDispatch({ type: "MARK_ALERTED" });
-    notifyGameStart({ game: def.title, names: room.players.map((p) => p.name), mode: "room" });
-  }, [room.screen]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // For the summary: which game is really being played, and who is in it.
   const began = gameBegan(room);
   useEffect(() => {
     rawDispatch({ type: "EVENING_NOTE", at: Date.now() });
   }, [room.screen, began, room.players.map((p) => p.name).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  // One notification for every game that really starts. The count is saved with the room, so a refresh, a phone taking
+  // over, more rounds and late joiners send nothing more.
+  const played = Object.values(room.evening?.games || {}).reduce((a, n) => a + n, 0);
+  const told = useRef(played);
+  useEffect(() => {
+    if (played <= told.current) return;
+    told.current = played;
+    const def = GAME_DEFS.find((g) => g.id === room.screen);
+    if (def) notifyGameStart({ game: def.title, names: room.players.map((p) => p.name), mode: "room" });
+  }, [played]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // One summary per room, when the evening ends: the room is closed, or the scoreboard of the end of the evening stays
   // on for two minutes (so going back for one more game does not send it too early), or the page is closed from there.
