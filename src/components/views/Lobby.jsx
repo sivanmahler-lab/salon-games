@@ -7,6 +7,7 @@ import { More } from "../warm/Table";
 import { room as roomArt, WALLS } from "../../art/house";
 import HowToPlay from "../common/HowToPlay";
 import { TO_HOME } from "../../utils/nav";
+import WhoFor, { WHO, WHO_TITLE } from "../common/WhoFor";
 import { FloorBar, BarBtn, Rooms } from "./PartyFloor";
 import { QRCode, openPlayers } from "../common/UIComponents";
 import { EventButton, ImposterWordsButton } from "../common/EveningSetup";
@@ -154,6 +155,14 @@ function LobbyWide({ room, dispatch, roomCode, joinUrl, onHome, onEnd, kind, lig
         <button onClick={copy} aria-label={`קוד הערב ${roomCode}, לחיצה מעתיקה`} dir="ltr" style={{ border: 0, background: "transparent", color: INK, cursor: "pointer", fontFamily: DISPLAY, fontWeight: 700, fontSize: copied ? 76 : 132, lineHeight: 0.9, height: 118, letterSpacing: copied ? 0 : 4, padding: 0 }}>{copied ? "הועתק" : roomCode}</button>
       </div>
 
+      {/* who this floor suits, as long as one sofa is enough */}
+      {!two && (
+        <section data-who="" style={{ ...at(40, 508, 1380, 104), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 34, padding: "0 30px", background: PAPER, color: INK, border: `4px solid ${INK}`, borderRadius: 16 }}>
+          <h2 style={{ ...h2, flex: "none", fontSize: 62, whiteSpace: "nowrap" }}>{WHO_TITLE}</h2>
+          <p style={{ margin: 0, fontWeight: 800, fontSize: 32, lineHeight: 1.25, textWrap: "balance" }}>{WHO.party}</p>
+        </section>
+      )}
+
       {/* who is here */}
       <div role="list" aria-label="המשתתפים בערב" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         <Sofa people={players.slice(0, 7)} first={0} seat={seat} offline={offline} fresh={fresh} />
@@ -161,7 +170,7 @@ function LobbyWide({ room, dispatch, roomCode, joinUrl, onHome, onEnd, kind, lig
       </div>
       {n > 0 && n < 7 && <div style={{ ...at(SEATS[n] - 84, seat - 190, 168, 246), border: `4px dashed ${INK}`, borderRadius: 20, background: "rgba(255,250,238,.6)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 38, lineHeight: 1.15 }}>מקום<br />פנוי</div>}
       {n === 0 && (
-        <div style={{ ...at(240, 560, 1000, 160), border: `4px dashed ${INK}`, borderRadius: 20, background: PAPER, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+        <div style={{ ...at(240, 660, 1000, 150), border: `4px dashed ${INK}`, borderRadius: 20, background: PAPER, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
           <div style={{ fontSize: 50, lineHeight: 1.2 }}>סורקים את הקוד ומתיישבים</div>
           <div style={{ fontSize: 31, fontWeight: 700 }}>{kind === "mirror" ? "משקפים את המסך הזה לטלוויזיה, ואת כפתורי המנחה לוחצים כאן" : "בלי שלט הטלוויזיה: בטלפון יש כפתור ״שלט מנחה״"}</div>
         </div>
@@ -217,6 +226,7 @@ function LobbyTall({ room, dispatch, roomCode, joinUrl, onHome, onEnd, kind, gam
             <button onClick={copy} dir="ltr" aria-label={`קוד הערב ${roomCode}, לחיצה מעתיקה`} style={{ ...h2, fontSize: "3.9rem", letterSpacing: 2, color: INK }}>{copied ? <span style={{ fontSize: "2.2rem" }}>הועתק</span> : roomCode}</button>
           </div>
         </section>
+        {!players.length && <WhoFor id="party" />}
         {!players.length && <p className="text-sm font-bold leading-snug">את המסך הזה משקפים לטלוויזיה. יש בטלוויזיה דפדפן? פשוט יותר לפתוח בו את {window.location.host}, לבחור ״סלון חברה״, ולהצטרף מהטלפון עם הקוד שיופיע שם.</p>}
         <section>
           <h2 style={{ ...h2, fontSize: "2.2rem" }}>מי בסלון ({players.length})</h2>
