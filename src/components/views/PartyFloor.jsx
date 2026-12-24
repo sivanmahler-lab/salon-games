@@ -7,13 +7,13 @@ import { PARTY_ROOMS, WALLS, room } from "../../art/house";
 import { WarmBackground, DISPLAY } from "../warm/Art";
 import WhoFor from "../common/WhoFor";
 import HowToPlay from "../common/HowToPlay";
+import { LookButton } from "./EntryScreen";
 
 /* The party floor on a phone, before an evening is open: a room for every game. An evening with a code opens from the
    button at the top; inside a room, the ways to play that game. */
 
 const raw = (html) => ({ dangerouslySetInnerHTML: { __html: html } });
 const h2 = { margin: 0, fontFamily: DISPLAY, fontWeight: 700, lineHeight: 1 };
-const openLook = () => window.dispatchEvent(new Event("salon-settings"));
 export const ONE_PHONE = { alias: "alias", whoami: "who", shrink: "psy" }; // played with one phone that goes around
 export const ALONE = { lexicon: "lexquiz", boggle: "boggle1" }; // practice
 
@@ -55,7 +55,7 @@ export default function PartyFloor({ onHome, onOpen, onSolo, game, setGame }) {
   const links = (
     <div className="flex justify-center gap-6 pb-2 text-base font-bold">
       <button onClick={() => setHelp(true)} className="min-h-[44px] underline underline-offset-4">איך משחקים?</button>
-      <button onClick={openLook} className="min-h-[44px] underline underline-offset-4" aria-label="הגדרות תצוגה">תצוגה וצליל</button>
+      <LookButton className="flex min-h-[44px] min-w-[44px] items-center justify-center" />
     </div>
   );
   return (
