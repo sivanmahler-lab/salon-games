@@ -9,6 +9,7 @@ import { isWaiting } from "../../utils/riddle";
 import { Stage, PhoneScene, Wordmark, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import HowToPlay from "../common/HowToPlay";
 import { normalizeRoomCode } from "../../utils/roomSync";
+import { sendNote, NOTE_MAX } from "../../utils/notify";
 import { CARDS_URL, TO_HOME, isCardCode } from "../../utils/nav";
 
 /* The home page: the whole house. Every floor is a salon, every room on it is a game. First a salon is chosen, and the
@@ -28,6 +29,8 @@ export default function EntryScreen({ onParty, onCalm, onKitchen, riddle, onStor
   const [name, setName] = useState(prefillName); // the name this phone used last time in this evening (same seat back)
   const [help, setHelp] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [noting, setNoting] = useState(false);
+  const [draft, setDraft] = useState(""); // stays when the box is closed before sending
   const { w, h } = useViewport();
   const wide = w > h && h >= 480;
   useScrollTop(sub);
@@ -49,13 +52,14 @@ export default function EntryScreen({ onParty, onCalm, onKitchen, riddle, onStor
     { id: "kitchen", title: "המטבח", ...cook, sign: cook.waiting && bell, bg: PETROL, art: kitchen },
     { id: "store", title: "המחסן", line: STORE_LINE, onClick: onStore, note: DOOR_NOTE[store.state], sign: store.state === "open" && openSign, bg: WOOD, art: (w, h) => storeroom(w, h, { open: store.state === "open" }) },
   ];
-  const shared = { light, floors, annex, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true) };
+  const shared = { light, floors, annex, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true), onNote: () => setNoting(true) };
 
   if (sub === "join") return <Join {...{ code, setCode, name, setName, prefillName, onJoin }} onBack={() => setSub("home")} />;
   return (
     <>
       {wide ? <HomeWide {...shared} /> : <HomePhone {...shared} />}
       {sheet && <CodeSheet onUse={useCode} onClose={() => setSheet(false)} />}
+      {noting && <NoteSheet {...{ draft, setDraft }} onClose={() => setNoting(false)} />}
       {help && <HowToPlay onClose={() => setHelp(false)} />}
     </>
   );
@@ -79,7 +83,7 @@ function SideRoom({ room, w, h, band, sign, style }) {
   );
 }
 
-function HomeWide({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp }) {
+function HomeWide({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp, onNote }) {
   const sky = light ? DAY_SKY : PETROL;
   const ground = light ? PAPER : INK;
   const ink = light ? INK : CREAM;
@@ -117,6 +121,7 @@ function HomeWide({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp 
         {open && <button onClick={onBackIn} style={line(light ? CLAY_DARK : MUSTARD, light ? PAPER : INK)}>חזרה לערב</button>}
         <div style={{ marginRight: "auto", display: "flex", alignItems: "center", gap: 24 }}>
           {open?.host && <button onClick={onEnd} style={{ ...quiet, fontSize: 30 }}>סיום הערב</button>}
+          <button onClick={onNote} style={{ ...quiet, fontSize: 30 }}>הערות ובקשות</button>
           <button onClick={onHelp} style={{ ...quiet, fontSize: 30 }}>איך משחקים?</button>
           <LookButton size={46} style={{ ...quiet, display: "flex", padding: 10 }} />
         </div>
@@ -130,7 +135,7 @@ const btn = (bg, fg, border) => ({ background: bg, color: fg, border: `2px solid
 /* The whole house is always seen without scrolling: the floors and the small rooms share whatever height the phone leaves
    (a browser takes a part of it for its own bars). The measures are of a 390-wide drawing. */
 const LEAST = 460, MOST = 800;
-function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp }) {
+function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp, onNote }) {
   const sky = light ? DAY_SKY : PETROL;
   const ground = light ? PAPER : INK;
   const ink = light ? INK : CREAM;
@@ -155,7 +160,7 @@ function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp
   const name = Math.min(42, strip - 2);
   const tops = [0, 1, 2].map((n) => roof + 18 + side + gap + n * (tall + gap));
   const logo = Math.round((roof - 8) * 1.4);
-  const small = { color: ink, minHeight: 44 };
+  const small = { color: ink, minHeight: 44, fontSize: ".84rem" };
   return (
     <div className="salon-warm relative z-10 flex h-[100dvh] flex-col">
       <WarmBackground color={ground} />
@@ -187,12 +192,13 @@ function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp
         </PhoneScene>
       </div>
       <nav data-foot="" className="shrink-0" style={{ background: ground, borderTop: `3px solid ${light ? INK : CREAM}`, paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
-        <div className="mx-auto flex max-w-[480px] flex-wrap items-center justify-between gap-x-2.5 px-4 py-1 text-sm font-bold">
-          <button onClick={onCode} style={{ ...btn("transparent", ink, ink), minHeight: 44, padding: "0 .9rem", whiteSpace: "nowrap" }}>יש לי קוד</button>
+        <div className="mx-auto flex max-w-[480px] flex-wrap items-center justify-between gap-x-2 px-3 py-1 font-bold">
+          <button onClick={onCode} style={{ ...btn("transparent", ink, ink), minHeight: 44, padding: "0 .75rem", fontSize: ".875rem", whiteSpace: "nowrap" }}>יש לי קוד</button>
           {open && <button onClick={onBackIn} className="flex-1 text-base" style={{ ...(light ? btn(CLAY_DARK, PAPER) : btn(MUSTARD, INK)), minHeight: 44, whiteSpace: "nowrap" }}>חזרה לערב</button>}
-          <div className="mr-auto flex items-center gap-x-2.5">
+          <div className="mr-auto flex items-center gap-x-1">
             {open?.host && <button onClick={onEnd} className="px-1 underline underline-offset-4" style={small}>סיום הערב</button>}
-            <button onClick={onHelp} className="px-1 underline underline-offset-4" style={small}>איך משחקים?</button>
+            <button onClick={onNote} className="whitespace-nowrap px-1 underline underline-offset-4" style={small}>הערות ובקשות</button>
+            <button onClick={onHelp} className="whitespace-nowrap px-1 underline underline-offset-4" style={small}>איך משחקים?</button>
             <LookButton className="flex items-center justify-center" style={{ ...small, minWidth: 44 }} />
           </div>
         </div>
@@ -227,6 +233,49 @@ export function CodeSheet({ onUse, onClose }) {
           <button type="submit" disabled={!c} className="flex-[2] text-lg disabled:opacity-50" style={{ ...btn(CLAY_DARK, PAPER), minHeight: "3.5rem" }}>נכנסים</button>
           <button type="button" onClick={onClose} className="flex-1 text-base" style={{ ...btn("transparent", INK), minHeight: "3.5rem" }}>סגירה</button>
         </div>
+      </form>
+    </div>
+  );
+}
+
+/* "הערות ובקשות": free words, to the owner's phone. At the top of a phone, so that the keyboard does not cover it. */
+function NoteSheet({ draft, setDraft, onClose }) {
+  const [state, setState] = useState("write"); // write | sending | sent | failed
+  const box = useRef(null);
+  const { w, h } = useViewport();
+  const k = w > h ? Math.max(1, Math.min(2, h / 600)) : 1; // on a TV it is read from the sofa
+  useEffect(() => { box.current?.querySelector(state === "sent" ? "button" : "textarea")?.focus(); }, [state]);
+  useEffect(() => {
+    const f = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [onClose]);
+  const go = async (e) => {
+    e.preventDefault();
+    if (!draft.trim() || state === "sending") return;
+    setState("sending");
+    if (await sendNote(draft)) { setDraft(""); setState("sent"); } else setState("failed");
+  };
+  return (
+    <div className="salon-warm fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto p-3 md:items-center" style={{ background: "rgba(43,24,16,.6)", paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)" }} onClick={onClose}>
+      <form ref={box} role="dialog" aria-label="הערות ובקשות" onClick={(e) => e.stopPropagation()} onSubmit={go} className="flex w-full max-w-md flex-col gap-3 rounded-3xl p-5" style={{ background: CREAM, color: INK, border: `3px solid ${INK}`, transform: k > 1 ? `scale(${k})` : undefined }}>
+        {state === "sent" ? (
+          <>
+            <div role="status" style={{ ...h2, fontSize: "2.7rem" }}>תודה, זה הגיע!</div>
+            <button type="button" onClick={onClose} className="text-lg" style={{ ...btn(CLAY_DARK, PAPER), minHeight: "3.5rem" }}>חזרה הביתה</button>
+          </>
+        ) : (
+          <>
+            <label htmlFor="home-note" style={{ ...h2, fontSize: "2.7rem" }}>הערות ובקשות</label>
+            <p id="home-note-about" className="m-0 text-base font-bold leading-snug">מה אהבתם, מה חסר, מה לא עבד? ההודעה נשלחת בלי שם.</p>
+            <textarea id="home-note" value={draft} readOnly={state === "sending"} onChange={(e) => { setDraft(e.target.value); if (state === "failed") setState("write"); }} maxLength={NOTE_MAX} rows={5} aria-describedby="home-note-about" className="w-full resize-none px-3 py-2 text-lg font-bold" style={{ background: "#fff", color: INK, border: `2px solid ${INK}`, borderBottomWidth: 6, borderRadius: 4, lineHeight: 1.4 }} />
+            {state === "failed" && <p role="alert" className="m-0 text-base font-extrabold" style={{ color: CLAY_DARK }}>ההודעה לא נשלחה. היא עוד כאן, ואפשר לנסות שוב בעוד רגע.</p>}
+            <div className="flex gap-2.5">
+              <button type="submit" disabled={!draft.trim() || state === "sending"} className="flex-[2] text-lg disabled:opacity-50" style={{ ...btn(CLAY_DARK, PAPER), minHeight: "3.5rem" }}>{state === "sending" ? "שולחים" : "שליחה"}</button>
+              <button type="button" onClick={onClose} className="flex-1 text-base" style={{ ...btn("transparent", INK), minHeight: "3.5rem" }}>סגירה</button>
+            </div>
+          </>
+        )}
       </form>
     </div>
   );

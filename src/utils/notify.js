@@ -3,8 +3,8 @@
    to the Supabase Edge Function "notify" (code in supabase/functions/notify), which sends it on to ntfy from the
    server. The ntfy topic is kept there as a secret and is not in the site's code.
 
-   Two messages per evening: when the first game actually starts (in a room, or in "one phone for everyone"),
-   and one summary at its end (the games, how many times each, who played and how long it lasted).
+   A message each time a game actually starts (in a room, or in "one phone for everyone"),
+   and one summary at the end of the evening (the games, how many times each, who played and how long it lasted).
    Nothing is sent when someone joins, opens a room or opens the site, and nothing for practice on your own.
    No room code, secret words, answers or scores are sent. */
 
@@ -38,15 +38,12 @@ export function notifyGameStart({ game, names = [], mode, namesLabel = "שחקנ
   send({ type: "game_start", game, names: list, mode, namesLabel });
 }
 
-/* One phone: once each time the site is opened (kept in this page's memory only, so nothing left in the
-   browser from an earlier evening can block it; opening or reloading the site starts fresh). */
-let soloSent = false;
+/* One phone: once for every game that is opened, however many rounds are played in it. */
 try { sessionStorage.removeItem("salon-solo-alerted"); } catch (e) { /* the old flag, no longer used */ }
 export function notifySoloStartOnce(info) {
+  const first = !solo.counted;
   noteSolo(info);
-  if (soloSent) return;
-  soloSent = true;
-  notifyGameStart({ ...info, mode: "solo" });
+  if (first) notifyGameStart({ ...info, mode: "solo" });
 }
 
 /* The summary at the end of an evening. games: [{ game, times }]. late: the room was left without being closed, and the
@@ -104,4 +101,38 @@ export function soloLeft() {
 /* Feedback from the end of an evening, sent to the same phone notifications. No room code, no player name. */
 export function notifyFeedback(_roomCode, rating, note) {
   send({ type: "feedback", rating, note: String(note || "").trim().slice(0, 300) });
+}
+
+/* "הערות ובקשות" on the home page: free words from anyone, to the same phone notifications. Resolves to true when they were
+   taken. A relay that knows the "note" message gets them whole. The one that is installed today does not: there they go the
+   way of the feedback at the end of an evening, which has to come with a rating, in parts of its length. */
+export const NOTE_MAX = 900;
+const PART = 240;
+const taken = (status) => status >= 200 && status < 300;
+let relayKnowsNotes = true;
+let sentParts = { text: "", n: 0 }; // when the sending stopped in the middle, trying again goes on from there
+export async function sendNote(words) {
+  const text = String(words || "").trim().slice(0, NOTE_MAX);
+  if (!text) return false;
+  if (relayKnowsNotes) {
+    const status = await send({ type: "note", note: text });
+    if (taken(status)) return true;
+    if (status !== 400) return false;
+    relayKnowsNotes = false;
+  }
+  const flat = text.replace(/\s+/g, " ");
+  const parts = [];
+  for (let rest = flat; rest;) {
+    const cut = rest.length <= PART ? rest.length : rest.lastIndexOf(" ", PART) > PART / 2 ? rest.lastIndexOf(" ", PART) : PART;
+    parts.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (sentParts.text !== flat) sentParts = { text: flat, n: 0 };
+  for (let k = sentParts.n; k < parts.length; k++) {
+    const head = `הערה מדף הבית, בלי דירוג${parts.length > 1 ? ` (${k + 1} מתוך ${parts.length})` : ""}: `;
+    if (!taken(await send({ type: "feedback", rating: "🙂 טוב", note: head + parts[k] }))) return false;
+    sentParts.n = k + 1;
+  }
+  sentParts = { text: "", n: 0 };
+  return true;
 }

@@ -296,8 +296,6 @@ function baseReducer(room, action) {
       if (secretRound(room)) return { ...room, clash, waiting: [...(room.waiting || []), player] };
       return { ...room, clash, players: [...room.players, player] };
     }
-    case "MARK_ALERTED": // the "a game is on" notification was sent for this room (it is sent once per room)
-      return room.alerted ? room : { ...room, alerted: true };
     case "EVENING_NOTE": // what was played and by whom, for the summary at the end of the evening
       return noteEvening(room, action.at);
     case "EVENING_SENT": // the summary was sent for this room (it is sent once per room)
