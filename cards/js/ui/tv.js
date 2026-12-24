@@ -1,8 +1,8 @@
 /* The television. It reads a room of whist or of sheshiyot and shows the table to everyone:
-   - whist: the four thrown cards in front of who threw them, the trump, the bids, the tricks, the score, whose turn.
+   - whist: a table with the four players around it, the thrown card in front of each, the trump, the bids, the tricks, the score, whose turn.
    - sheshiyot: the closed pile, the open pile, whose turn, the score.
    A hand is never shown, except in sheshiyot when a round ends and everyone opens their cards.
-   One line above the sofa says what happens. People move only when something happened. */
+   One line under the header says what happens and never covers a card. People move only when something happened. */
 (function(){
 "use strict";
 const {INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PETROL, SAGE, person, skinOf, cardFace, cardBack, suit, frieze} = Salon;
@@ -162,6 +162,10 @@ const WALL = '<defs><pattern id="tvw" width="80" height="80" patternUnits="userS
 const SOFA = '<rect x="150" y="428" width="1620" height="150" rx="26" fill="'+CLAY_DARK+'"/>'+[1,2,3].map(k=>'<path d="M'+(150+405*k)+' 434V548" stroke="'+INK+'" stroke-opacity=".22" stroke-width="4"/>').join('')+[118,1742].map(a=>'<path d="M'+a+' 612V488A30 30 0 0 1 '+(a+60)+' 488V612z" fill="'+CLAY+'"/><circle cx="'+(a+30)+'" cy="488" r="19" fill="'+MUSTARD+'"/><circle cx="'+(a+30)+'" cy="488" r="9" fill="'+CLAY+'"/>').join('');
 const TABLE = '<path d="M130 1004H200L160 1074H140zM1790 1004H1720L1760 1074H1780z" fill="'+INK+'"/><rect x="40" y="494" width="1840" height="520" rx="18" fill="'+INK+'"/><rect x="58" y="504" width="1804" height="368" rx="8" fill="'+PETROL+'"/><g transform="translate(78 508)">'+frieze(1764,14)+'</g><g transform="translate(78 868) scale(1 -1)">'+frieze(1764,14)+'</g>';
 
+// Whist: the four sit around the table. As on the phones, the next to play is always on the left hand of the one before.
+const SEAT = [{x:960,y:779,pl:[700,926,520,112]}, {x:530,y:641,pl:[60,456,350,370]}, {x:960,y:503,pl:[700,238,520,112]}, {x:1390,y:641,pl:[1510,456,350,370]}], CW = 184;
+const FROM = ['0,150px', '-150px,0', '0,-150px', '150px,0'];
+const ROUND = '<g stroke="'+INK+'" stroke-width="8"><path d="M560 960L520 1066H580L640 990zM1360 960L1400 1066H1340L1280 990z" fill="'+INK+'"/><rect x="230" y="302" width="1460" height="706" rx="350" fill="'+INK+'"/><rect x="230" y="290" width="1460" height="700" rx="350" fill="#8B5A3C"/><rect x="262" y="322" width="1396" height="636" rx="318" fill="'+PETROL+'"/></g><rect x="284" y="344" width="1352" height="592" rx="296" fill="none" stroke="'+SAGE+'" stroke-opacity=".4" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>';
 let seatsX = {};
 const line = {lost:false};
 function paint(){
@@ -170,24 +174,31 @@ function paint(){
   seatsX = {}; P.forEach((x,k)=>{ seatsX[x.p] = Math.round(1850-step*((G ? k : x.p)+.5)); });
   const v = game==='whist' ? viewWhist(P) : viewSix(P);
   layer('wall', WALL, '', 'svg');
-  layer('arch', v.turn>=0 && seatsX[v.turn] ? '<svg x="'+(seatsX[v.turn]-170)+'" y="236" width="340" height="270" viewBox="0 0 340 270"><defs><clipPath id="tva"><path d="M0 300V170A170 170 0 0 1 340 170V300z"/></clipPath></defs><g clip-path="url(#tva)"><rect width="340" height="300" fill="'+MUSTARD+'"/>'+rays+'</g></svg>' : '', '', 'svg');
-  layer('sofa', SOFA, '', 'svg');
+  const round = game==='whist';
+  layer('arch', !round && v.turn>=0 && seatsX[v.turn] ? '<svg x="'+(seatsX[v.turn]-170)+'" y="236" width="340" height="270" viewBox="0 0 340 270"><defs><clipPath id="tva"><path d="M0 300V170A170 170 0 0 1 340 170V300z"/></clipPath></defs><g clip-path="url(#tva)"><rect width="340" height="300" fill="'+MUSTARD+'"/>'+rays+'</g></svg>' : '', '', 'svg');
+  layer('sofa', round ? '' : SOFA, '', 'svg');
   const pose = p => win===p ? 'yes' : v.sad===p ? 'no' : 'table';
-  layer('who', P.map(x=>'<g transform="translate('+seatsX[x.p]+' 560)"><g class="'+(win===x.p ? 't-jump' : '')+'">'+person(x.look, pose(x.p))+'</g></g>').join(''), '', 'svg');
-  layer('table', TABLE, '', 'svg');
-  layer('hands', P.map(x=>pose(x.p)==='table' ? hands(seatsX[x.p], skinOf(x.look)) : '').join(''), '', 'svg');
+  layer('who', round ? '' : P.map(x=>'<g transform="translate('+seatsX[x.p]+' 560)"><g class="'+(win===x.p ? 't-jump' : '')+'">'+person(x.look, pose(x.p))+'</g></g>').join(''), '', 'svg');
+  layer('table', round ? ROUND : TABLE, '', 'svg');
+  layer('hands', round ? '' : P.map(x=>pose(x.p)==='table' ? hands(seatsX[x.p], skinOf(x.look)) : '').join(''), '', 'svg');
   layer('cloth', v.cloth);
   layer('bar', '<div><h1>'+(game==='whist' ? 'וויסט' : 'שישיות')+'</h1>'+v.bar+'</div><div class="btns"><button data-do="score">ניקוד</button>'+(document.fullscreenEnabled && !document.fullscreenElement ? '<button data-do="full">מסך מלא</button>' : '')+'<button data-do="lobby">ללובי הקלפים</button><button data-do="home">לדף הבית</button></div>', 't-bar');
   const m = line.lost ? 'אין חיבור, מנסים שוב' : peak||v.msg;
   const ml = layer('msg', esc(m), 't-msg'+(peak && !line.lost ? ' peak' : ''));
   ml.style.fontSize = Math.max(28, Math.min(48, Math.floor(1040/(.54*Math.max(1,m.length)))))+'px'; ml.setAttribute('role','status');
   const pw = Math.min(step-40, 420);
-  layer('plates', P.map(x=>{ const q = v.plate(x.p); return '<div class="plate '+(v.turn===x.p||win===x.p ? 'on' : '')+'" style="position:absolute;left:'+(seatsX[x.p]-pw/2)+'px;width:'+pw+'px"><div class="a"><span>'+esc(x.name)+'</span>'+(q[0]===null ? '' : '<span><bdi dir="ltr">'+q[0]+'</bdi> <small>נק׳</small></span>')+'</div>'+(q[1] ? '<div class="b">'+q[1]+'</div>' : '')+'</div>'; }).join(''));
+  layer('plates', round ? P.map(x=>aroundPlate(x, v)).join('') : P.map(x=>{ const q = v.plate(x.p); return '<div class="plate '+(v.turn===x.p||win===x.p ? 'on' : '')+'" style="position:absolute;left:'+(seatsX[x.p]-pw/2)+'px;width:'+pw+'px"><div class="a"><span>'+esc(x.name)+'</span>'+(q[0]===null ? '' : '<span><bdi dir="ltr">'+q[0]+'</bdi> <small>נק׳</small></span>')+'</div>'+(q[1] ? '<div class="b">'+q[1]+'</div>' : '')+'</div>'; }).join(''));
   if(!showing) layer('score', '', '');
+}
+// A player at the round table: the face, the name, the score, the bid.
+function aroundPlate(x, v){
+  const [l,t,w,h] = SEAT[x.p].pl, q = v.plate(x.p);
+  return '<div class="plate round '+(x.p%2 ? 'side ' : '')+(v.turn===x.p||win===x.p ? 'on' : '')+'" style="position:absolute;'+box(l,t,w,h)+'"><div class="f'+(win===x.p ? ' t-jump' : '')+'">'+Salon.face(x.look, win===x.p ? 'yes' : 'table')+'</div><div class="i"><div class="n">'+esc(x.name)+'</div>'
+    + (q[0]===null ? '' : '<div class="q">'+(q[1] ? '<span>'+q[1]+'</span>' : '')+'<span><bdi dir="ltr">'+q[0]+'</bdi> נק׳</span></div>')+'</div></div>';
 }
 function waiting(P, name){
   return {turn:-1, bar:'', msg:P.length ? 'מחכים שכולם ייכנסו' : 'אפשר להיכנס מהטלפון', plate:()=>[null,''],
-    cloth:'<div class="t-code" style="position:absolute"><div class="h">בטלפון: salongames.co.il<br>סלון קלפים, '+name+', עם חברים<br>"יש לי קוד", ומקלידים:</div><div class="c" dir="ltr">'+code+'</div></div>'};
+    cloth:'<div class="t-code'+(game==='whist' ? ' round' : '')+'" style="position:absolute"><div class="h">בטלפון: salongames.co.il<br>סלון קלפים, '+name+', עם חברים<br>"יש לי קוד", ומקלידים:</div><div class="c" dir="ltr">'+code+'</div></div>'};
 }
 /* ---------- whist ---------- */
 function bidHTML(b){
@@ -196,7 +207,7 @@ function bidHTML(b){
   const [k, s] = String(b).split(' ');
   return '<div class="z"><span>'+esc(k)+'</span>'+(SYM[s] ? suit(SYM[s]) : '')+'</div>';
 }
-const paper = (p, inner, cls) => '<div class="t-paper '+(cls||'')+'" style="position:absolute;'+box(seatsX[p]-165, 540, 330, 290)+'">'+inner+'</div>';
+const paper = (p, inner, cls) => '<div class="t-paper '+(cls||'')+'" style="position:absolute;'+box(SEAT[p].x-140+[0,46,0,-46][p], SEAT[p].y-118, 280, 236)+'">'+inner+'</div>';
 let landed = new Set();
 function viewWhist(P){
   if(!G) return waiting(P, 'וויסט');
@@ -212,26 +223,25 @@ function viewWhist(P){
     const h = g.roundHistory[g.roundHistory.length-1];
     if(h) cloth = list(h.results).map(r=>paper(r.p, '<div class="z" dir="ltr">'+(h.voided ? 0 : (r.pts>0?'+':'')+r.pts)+'</div><div class="y">'+(r.made ? 'בול, ' : '')+r.won+' מתוך '+r.bid+'</div>', r.made ? '' : 'miss')).join('');
   } else {
-    const W = 212, Y = 535;
     if(!trick.length) landed = new Set();
     cloth = P.map(x=>trick.some(t=>t.player===x.p) ? '' : slot(x.p, x.p===turn)).join('');
     let k = 0;
     cloth += trick.map(t=>{
       const id = t.player+'-'+t.card.suit+'-'+t.card.rank, fresh = !landed.has(id); landed.add(id);
-      const mine = t.player===win, dx = win>=0 && !mine ? seatsX[win]-seatsX[t.player] : 0;
-      return cardAt(wrank(t.card.rank), KEY[t.card.suit], seatsX[t.player]-W/2, Y, W, (mine ? 'win ' : '')+(fresh ? 't-in' : ''), 'z-index:'+(mine ? 9 : k)+';transition:transform .7s cubic-bezier(.4,0,.2,1);'+(dx ? '--dx:'+dx+'px;--r:'+((k++)-1)*7+'deg' : ''));
+      const mine = t.player===win, go = win>=0 && !mine, a = SEAT[t.player], b = SEAT[Math.max(0,win)];
+      return cardAt(wrank(t.card.rank), KEY[t.card.suit], a.x-CW/2, a.y-CW*.71, CW, (mine ? 'win ' : '')+(fresh ? 't-in' : ''), '--from:'+FROM[t.player]+';z-index:'+(mine ? 9 : k)+';transition:transform .7s cubic-bezier(.4,0,.2,1);'+(go ? '--go:'+(b.x-a.x)+'px,'+(b.y-a.y)+'px;--r:'+((k++)-1)*7+'deg' : ''));
     }).join('');
   }
   // The cards slide to whoever took them once they are on the page.
-  if(win>=0 && playing) requestAnimationFrame(()=>requestAnimationFrame(()=>stage.querySelectorAll('#l-cloth .t-card').forEach(el=>{ if(el.style.getPropertyValue('--dx')) el.style.transform = 'translateX(var(--dx)) rotate(var(--r))'; })));
+  if(win>=0 && playing) requestAnimationFrame(()=>requestAnimationFrame(()=>stage.querySelectorAll('#l-cloth .t-card').forEach(el=>{ if(el.style.getPropertyValue('--go')) el.style.transform = 'translate(var(--go)) rotate(var(--r))'; })));
   const nm = turn>=0 ? nameOf(turn) : '';
   const msg = g.phase==='trump-bidding' ? 'הצעת שליט: התור של '+nm : g.phase==='trick-bidding' ? (turn>=0 ? 'כמה לקיחות? התור של '+nm : 'כולם הכריזו')
     : g.phase==='round-end' ? (list((g.roundHistory[g.roundHistory.length-1]||{}).results).every(r=>!r.made) ? 'כולם פספסו, הסיבוב לא נספר' : g.matchLen && g.roundNum>=g.matchLen ? 'סוף המשחק' : 'סוף סיבוב '+g.roundNum) : turn>=0 ? 'התור של '+nm : trick.length ? 'כולם זרקו' : 'מתחילים לזרוק';
   return {turn, msg, cloth, sad:-1,
     bar:(g.trumpSuit!==null ? '<span class="chip">שליט '+suit(KEY[g.trumpSuit])+'</span>' : '')+'<span class="st">סיבוב '+g.roundNum+(g.matchLen ? ' מתוך '+g.matchLen : '')+(g.roundType ? ', '+g.roundType : '')+'</span>',
-    plate:p=>[g.totals[p], g.phase==='trump-bidding' ? (g.trumpBid && g.trumpBid.player===p ? 'ההצעה הגבוהה' : '') : g.bids[p]===null ? '' : playing||g.phase==='round-end' ? 'הכרזה '+g.bids[p]+', לקיחות '+g.tricksWon[p] : 'הכרזה '+g.bids[p]]};
+    plate:p=>[g.totals[p], g.phase==='trump-bidding' ? (g.trumpBid && g.trumpBid.player===p ? 'ההצעה הגבוהה' : '') : g.bids[p]===null ? '' : playing||g.phase==='round-end' ? g.tricksWon[p]+' מתוך '+g.bids[p] : 'הכרזה '+g.bids[p]]};
 }
-const slot = (p, on) => '<div class="t-slot '+(on?'on':'')+'" style="position:absolute;'+box(seatsX[p]-106, 535, 212, 301)+'"></div>';
+const slot = (p, on) => '<div class="t-slot '+(on?'on':'')+'" style="position:absolute;'+box(SEAT[p].x-CW/2, SEAT[p].y-Math.round(CW*.71), CW, Math.round(CW*1.42))+'"></div>';
 
 /* ---------- sheshiyot ---------- */
 const PILE = {closed:[986,531], open:[726,531], w:208};
