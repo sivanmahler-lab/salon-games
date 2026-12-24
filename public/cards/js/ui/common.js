@@ -1,4 +1,4 @@
-/* Shared helpers for whist.html and sheshiyot.html.
+/* Shared helpers for whist.html, sheshiyot.html and touch.html.
  *   UI.iso(name)   wraps a player name so digits / Latin letters in it never jump sides in Hebrew text
  *   UI.ltr(text)   keeps "-10", "2–10", "Q♠" in left-to-right order inside Hebrew text
  *   UI.esc(text)   escapes text that goes into innerHTML (names are typed by other players)
@@ -102,21 +102,25 @@
     return o;
   }
   const LEVEL_NOTE = {easy:'הבוטים טועים ומפספסים מדי פעם', normal:'הבוטים משחקים הכי טוב שהם יודעים'};
+  // טאצ׳: one player of the computer, and what the level means there
+  const TOUCH_NOTE = {easy:'ויקטוריה מפספסת הרבה, ולא תמיד שמה לב כשאתם מפספסים', normal:'ויקטוריה מפספסת רק לפעמים, ושמה לב כמעט תמיד'};
+  let levelNote = LEVEL_NOTE;
   function seg(id, label, options, value){
     return '<div class="field"><label id="'+id+'-l">'+label+'</label><div class="seg" id="'+id+'" role="group" aria-labelledby="'+id+'-l" data-value="'+value+'">'
       + options.map(o=>'<button type="button" data-v="'+o[0]+'" aria-pressed="'+(o[0]===value)+'" onclick="UI.pick(this)">'+o[1]+'</button>').join('')
-      + '</div>'+(id==='set-level' ? '<div class="seg-note">'+LEVEL_NOTE[value]+'</div>' : '')+'</div>';
+      + '</div>'+(id==='set-level' ? '<div class="seg-note">'+levelNote[value]+'</div>' : '')+'</div>';
   }
   function pick(btn){
     const g = btn.parentElement;
     g.dataset.value = btn.dataset.v;
     g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===btn));
-    if(g.id==='set-level') g.nextElementSibling.textContent = LEVEL_NOTE[btn.dataset.v];
+    if(g.id==='set-level') g.nextElementSibling.textContent = levelNote[btn.dataset.v];
   }
   function setupFields(o){
+    levelNote = o.one ? TOUCH_NOTE : LEVEL_NOTE;
     return lookRow() + '<div class="field"><label for="inp-name">השם שלכם</label><input id="inp-name" value="'+esc(o.name)+'" maxlength="12" placeholder="אפשר להשאיר ריק" autocomplete="off"></div>'
       + (o.bots ? seg('set-bots', 'כמה בוטים?', [['1','1'],['2','2'],['3','3']], pref('cards_bots','3')) : '')
-      + seg('set-level', 'רמת הבוטים', [['easy','קלה'],['normal','רגילה']], pref('cards_bot_level','normal'));
+      + seg('set-level', o.one ? 'איזו רמה?' : 'רמת הבוטים', [['easy','קלה'],['normal','רגילה']], pref('cards_bot_level','normal'));
   }
   function readSetup(){
     const v = id=>{ const el = document.getElementById(id); return el ? el.dataset.value : null; };
