@@ -68,8 +68,9 @@ const who = ()=>UI.esc(UI.iso(foe.name));
 function lineText(){
   if(note) return note;
   if(S.turn!==ME) return ['התור של '+who()+'<small>'+(away ? 'החיבור שם נותק. המקום נשמר, ומחכים' : online ? 'שמים לב אם יש פספוס לאמצע' : 'שמים לב אם היא מפספסת קלף לאמצע')+'</small>', ''];
-  if(S.drawn && sel==='drawn') return ['נפתח '+say(S.drawn)+'<small>נוגעים במקום שלו, או בזבל</small>', 'mine'];
+  if(S.drawn && sel==='drawn') return ['נפתח '+say(S.drawn)+'<small>'+(R.mustFill(S) ? 'יש מקום פנוי, וחייבים למלא אותו' : 'שמים במקום שלו, או בזבל')+'</small>', 'mine'];
   if(sel) return [say(R.cardAt(S, sel))+'<small>'+(sel==='trash' ? 'מהזבל משחקים רק לאמצע' : 'נוגעים במקום שרוצים לשים בו')+'</small>', 'mine'];
+  if(R.mustFill(S)==='small') return ['התור שלכם<small>יש מקום פנוי: ממלאים אותו מהקופה הקטנה</small>', 'mine'];
   if(R.canTurnOver(S)) return ['התור שלכם<small>הקופה הגדולה נגמרה. נגיעה בה הופכת את הזבל</small>', 'mine'];
   return ['התור שלכם<small>קודם הקופה הקטנה, אחר כך הגדולה</small>', 'mine'];
 }
@@ -237,6 +238,9 @@ function botSoon(){
 }
 
 // ---- touching the cards
+// An empty place on the table is filled first. It is there for all to see, so saying it is no hint.
+const FILL = {small:'יש מקום פנוי. קודם שמים בו קלף מהקופה הקטנה', drawn:'יש מקום פנוי, והקלף שנפתח חייב להיכנס אליו'};
+function throwDrawn(){ if(R.canThrow(S)) act({do:'throw'}); else { toast(FILL[R.mustFill(S)]); render(); } }
 let tapped = {loc:null, at:0};
 function tap(loc){
   if(!S || S.over) return;
@@ -245,8 +249,8 @@ function tap(loc){
   note = null;
   const again = sel===loc;
   if(sel && !again && R.canPut(S, sel, loc)) return act({do:'put', from:sel, to:loc});
-  if(loc==='trash' && sel==='drawn') return act({do:'throw'});
-  if(loc==='big'){ if(R.canOpen(S)) return act({do:'open'}); if(R.canTurnOver(S)) return act({do:'over'}); return; }
+  if(loc==='trash' && sel==='drawn') return throwDrawn();
+  if(loc==='big'){ if(R.mustFill(S)){ toast(FILL[R.mustFill(S)]); return; } if(R.canOpen(S)) return act({do:'open'}); if(R.canTurnOver(S)) return act({do:'over'}); return; }
   if(again){
     if(loc!=='drawn') sel = null;
     render(); return;
@@ -277,6 +281,7 @@ function dragEnd(put){
   if(put && mine) for(const [x,y] of [[d.x,d.y], [r.left+r.width/2, r.top+r.height/2]]){
     const at = document.elementFromPoint(x, y), b = at && at.closest('[data-loc]'), to = b && b.dataset.loc;
     const a = !to || to===d.loc ? null : R.canPut(S, d.loc, to) ? {do:'put', from:d.loc, to} : d.loc==='drawn' && to==='trash' ? {do:'throw'} : null;
+    if(a && a.do==='throw' && !R.canThrow(S)){ toast(FILL[R.mustFill(S)]); break; }
     if(a){ dropped = r; act(a); dropped = null; return; }
   }
   if(!S) return;

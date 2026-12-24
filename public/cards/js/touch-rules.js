@@ -4,6 +4,8 @@
    Decided by the owner: the small pile comes first, then the big one; a card of the big pile that has no place goes to the
    trash and the turn passes; the trash is played only to the middle. The middle is a must, the sides are free: "טאצ׳" is said
    only when a card that could go to the middle was missed, and then the turn passes.
+   An empty place on the table must be filled before the big pile is opened and before the turn ends: with a card of the small
+   pile, and only when that pile is finished, with one of the big pile.
    Taken from "Russian Bank": building down in changing colours, loading the other player's piles, turning the trash over. */
 (function(root){
   const SUITS = ['s','h','c','d'], red = s => s==='h' || s==='d', top = a => a[a.length-1];
@@ -43,7 +45,7 @@
     const c = col(to);
     if(c>=0){
       const on = top(S.cols[c]);
-      if(!on) return !(col(from)>=0 && S.cols[col(from)].length===1);
+      if(!on) return from==='small' || from==='drawn' && !S.small[p].length;
       return on.r===card.r+1 && red(on.s)!==red(card.s);
     }
     const on = top(to==='osmall' ? S.small[other(p)] : to==='otrash' ? S.trash[other(p)] : []);
@@ -61,9 +63,13 @@
     const m = toMiddle(S);
     return m.length ? {from:m[0], card:cardAt(S, m[0])} : null;
   }
-  const canOpen = S => !S.drawn && S.big[S.turn].length>0;
-  const canTurnOver = S => !S.drawn && !S.big[S.turn].length && S.trash[S.turn].length>0;
-  const canPass = S => !S.drawn && !S.big[S.turn].length && !S.trash[S.turn].length;
+  // Who has to fill an empty place now: 'small', 'drawn' (the card that was opened), or '' when nothing holds the turn back.
+  const hole = S => S.cols.some(a=>!a.length);
+  const mustFill = S => !hole(S) ? '' : S.small[S.turn].length ? 'small' : S.drawn ? 'drawn' : '';
+  const canOpen = S => !S.drawn && S.big[S.turn].length>0 && !mustFill(S);
+  const canThrow = S => !!S.drawn && !mustFill(S);
+  const canTurnOver = S => !S.drawn && !mustFill(S) && !S.big[S.turn].length && S.trash[S.turn].length>0;
+  const canPass = S => !S.drawn && !mustFill(S) && !S.big[S.turn].length && !S.trash[S.turn].length;
   const left = (S, p) => S.small[p].length+S.big[p].length+S.trash[p].length+(S.drawn && S.turn===p ? 1 : 0);
 
   function endTurn(S){
@@ -82,7 +88,7 @@
     if(S.over) return false;
     const p = S.turn;
     const ok = act.do==='put' ? canPut(S, act.from, act.to) : act.do==='open' ? canOpen(S) : act.do==='over' ? canTurnOver(S)
-      : act.do==='throw' ? !!S.drawn : act.do==='pass' ? canPass(S) : false;
+      : act.do==='throw' ? canThrow(S) : act.do==='pass' ? canPass(S) : false;
     if(!ok) return false;
     const m = missedBy(S, act);
     if(m) S.miss = m;
@@ -160,6 +166,6 @@
   }
   const notices = (level, rnd) => (rnd||Math.random)() < (level==='easy' ? .35 : .85);
 
-  const api = {deal, play, touch, flip, flipAct, choose, notices, places, canPut, cardAt, midPile, canOpen, canTurnOver, canPass, left, toMiddle, SUITS, red};
+  const api = {deal, play, touch, flip, flipAct, choose, notices, places, canPut, cardAt, midPile, canOpen, canTurnOver, canPass, canThrow, mustFill, left, toMiddle, SUITS, red};
   if(typeof module!=='undefined' && module.exports) module.exports = api; else root.TouchRules = api;
 })(typeof window!=='undefined' ? window : globalThis);
