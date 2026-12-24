@@ -34,7 +34,7 @@ export default function EntryScreen({ onParty, onCalm, onJoin, onBackIn, onEnd, 
   const floors = [
     { id: "party", title: "סלון חברה", note: open ? "ערב פתוח" : "7 משחקים", ids: PARTY_ROOMS, bg: MUSTARD, fg: INK, onClick: onParty },
     { id: "cards", title: "סלון קלפים", note: "2 משחקים", ids: CARD_ROOMS, bg: CLAY, fg: CREAM, href: CARDS_URL },
-    { id: "calm", title: "סלון רגוע", note: "3 משחקים", ids: CALM_ROOMS, bg: SAGE, fg: INK, onClick: onCalm },
+    { id: "calm", title: "סלון רגוע", note: "5 משחקים", ids: CALM_ROOMS, bg: SAGE, fg: INK, onClick: onCalm },
   ];
   const shared = { light, floors, open, onBackIn, onEnd, onCode: () => setSheet(true), onHelp: () => setHelp(true) };
 
@@ -76,7 +76,7 @@ function HomeWide({ light, floors, open, onBackIn, onEnd, onCode, onHelp }) {
             <span role="heading" aria-level="2" style={{ ...h2, fontSize: 92, whiteSpace: "nowrap" }}>{f.title}</span>
             <span style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2 }}>{f.note}</span>
           </span>
-          <svg aria-hidden="true" width="1000" height="278" viewBox="0 0 1000 278" style={{ margin: 6, flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 1000, 278, { name: { cards: 62, calm: 52 }[f.id] || 42, fg: f.fg }))} />
+          <svg aria-hidden="true" width="1000" height="278" viewBox="0 0 1000 278" style={{ margin: 6, flex: "none" }} {...raw(floor(f.ids, WALLS[f.id], 1000, 278, { name: { cards: 62, calm: 34 }[f.id] || 42, fg: f.fg }))} />
         </Floor>
       ))}
       <div style={{ ...at(28, 972, 1364, 96), display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
