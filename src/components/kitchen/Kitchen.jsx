@@ -109,9 +109,9 @@ function Frame({ wide, onHome, day, lift, children }) {
         <h1 style={{ ...big, fontSize: "min(3rem, 12.5vw)", whiteSpace: "nowrap" }}>{TITLE}</h1>
         <button onClick={onHome} className="shrink-0 rounded-xl px-3.5 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 48, fontSize: "min(1.15rem, 4.8vw)", background: "transparent" }}>{TO_HOME}</button>
       </header>
-      <svg aria-hidden="true" viewBox={`0 0 ${vw} 150`} preserveAspectRatio="xMidYMax slice" className="kitchen-view block w-full shrink-0" style={{ height: "min(150px, 20vh)", borderBottom: `4px solid ${INK}` }} {...raw(kitchen(vw, 150, { lift }))} />
+      <div className="px-4 py-3"><WhoFor id="kitchen" /></div>
+      <svg aria-hidden="true" viewBox={`0 0 ${vw} 150`} preserveAspectRatio="xMidYMax slice" className="kitchen-view block w-full shrink-0" style={{ height: "min(150px, 20vh)", borderTop: `4px solid ${INK}`, borderBottom: `4px solid ${INK}` }} {...raw(kitchen(vw, 150, { lift }))} />
       <div className="flex flex-1 flex-col gap-3 px-4 pb-5 pt-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}>
-        <WhoFor id="kitchen" />
         {day && <p className="text-center font-extrabold" style={{ margin: 0, color: CREAM, fontSize: "min(1.1rem, 4.8vw)" }}>{day}</p>}
         {children}
       </div>
