@@ -5,8 +5,8 @@ import { THINGS as OLD } from "./things";
 
 export const PARTY_ROOMS = ["whoami", "shrink", "alias", "lexicon", "imposter", "boggle", "five"];
 export const CARD_ROOMS = ["whist", "sheshiyot"];
-export const CALM_ROOMS = ["proverbs", "songs", "then"];
-const NAMES = { proverbs: "משלימים פתגם", songs: "ממשיכים את השיר", then: "אז והיום", whoami: "מי אני?", shrink: "הפסיכולוג", alias: "רמזים", lexicon: "לקסיקון", imposter: "המתחזה", boggle: "קוביות", five: "החמישייה", whist: "וויסט", sheshiyot: "שישיות" };
+export const CALM_ROOMS = ["proverbs", "songs", "then", "first", "mix"];
+const NAMES = { proverbs: "משלימים פתגם", songs: "ממשיכים את השיר", then: "אז והיום", first: "מה קדם למה?", mix: "קצת מהכול", whoami: "מי אני?", shrink: "הפסיכולוג", alias: "רמזים", lexicon: "לקסיקון", imposter: "המתחזה", boggle: "קוביות", five: "החמישייה", whist: "וויסט", sheshiyot: "שישיות" };
 export const WALLS = { party: [Y, "#EFC476"], cards: [R, "#D06B4E"], calm: [G, GL] };
 
 const txt = (x, y, t, z, c = K, font = "Karantina", w = 700) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${font}, sans-serif" font-weight="${w}" font-size="${z}" fill="${c}">${t}</text>`;
@@ -29,6 +29,8 @@ const THINGS = {
   proverbs: who(5, -24, 0.5) + `<path d="M4-152H72V-104H32L18-90V-104H4z" fill="${P}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>${txt(38, -94, "״ ״", 58, R)}` + desk,
   songs: `<g transform="translate(0 -56) scale(.74)">${OLD.record}</g><path d="M34-118V-146L62-152V-124" fill="none" stroke="${K}" stroke-width="5"/><circle cx="28" cy="-117" r="7" fill="${K}"/><circle cx="56" cy="-123" r="7" fill="${K}"/>`,
   then: `<g transform="translate(0 -60) scale(.76)">${OLD.dial}</g>`,
+  first: `<path d="M-42-136H42V-124Q42-92 12-74Q42-56 42-24V-12H-42V-24Q-42-56-12-74Q-42-92-42-124z" fill="${P}" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M-30-112H30Q26-92 0-78Q-26-92-30-112zM-32-15Q-28-40 0-46Q28-40 32-15z" fill="${Y}"/><path d="M0-80V-44" stroke="${Y}" stroke-width="4"/><rect x="-54" y="-148" width="108" height="14" rx="5" fill="${R}" stroke="${K}" stroke-width="3"/><rect x="-54" y="-14" width="108" height="14" rx="5" fill="${R}" stroke="${K}" stroke-width="3"/>`,
+  mix: [[-33, -64, -13, T, "״", C], [33, -64, 13, R, "♪", C], [0, -74, 0, P, "?", K]].map(([x, y, r, bg, t, c]) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-33" y="-48" width="66" height="96" rx="9" fill="${bg}" stroke="${K}" stroke-width="3"/>${txt(0, t === "״" ? 38 : 20, t, t === "״" ? 92 : 62, c, t === "♪" ? "Heebo" : "Karantina")}</g>`).join("") + `<rect x="-62" y="-22" width="124" height="22" rx="4" fill="${Y}" stroke="${K}" stroke-width="3"/>`,
 };
 
 /* One room, w by h. `name`: the size of the name on the wall (0 = none), `side`: the name stands beside the thing. */

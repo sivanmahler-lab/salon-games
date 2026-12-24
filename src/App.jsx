@@ -6,6 +6,7 @@ import HostApp from "./components/views/HostView";
 import PlayerApp from "./components/views/PlayerView";
 import SoloApp from "./components/solo/SoloApp";
 import PartyFloor from "./components/views/PartyFloor";
+import { savedLevel, saveLevel } from "./components/calm/room";
 import CalmLobby from "./components/calm/CalmLobby";
 import CompleteGame from "./components/calm/CompleteGame";
 import AskSheet from "./components/common/AskSheet";
@@ -42,6 +43,7 @@ export default function App() {
   const [host, setHost] = useState(null);
   const [solo, setSolo] = useState(null); // which one-phone or practice game
   const [calmGame, setCalmGame] = useState(null); // which game of סלון רגוע; null: its lobby
+  const [calmLevel, setCalmLevel] = useState(savedLevel); // regular | hard, for all of them
   const [floorGame, setFloorGame] = useState(null); // the room that is open on the party floor
   const [askEnd, setAskEnd] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -180,8 +182,8 @@ export default function App() {
       <SettingsButton prefs={prefs} onChange={changePref} showGear={false} onStats={isOwner ? () => setShowStats(true) : undefined} />
       {mode === "solo" && <NavContext.Provider value={{ toLobby: toParty, toHome }}><SoloApp game={solo} /></NavContext.Provider>}
       {mode === "calm" && !showStats && (calmGame
-        ? <CompleteGame game={calmGame} light={prefs.light} onLobby={() => setCalmGame(null)} onHome={toHome} />
-        : <CalmLobby light={prefs.light} onGame={setCalmGame} onHome={toHome} />)}
+        ? <CompleteGame game={calmGame} level={calmLevel} light={prefs.light} onLobby={() => setCalmGame(null)} onHome={toHome} />
+        : <CalmLobby level={calmLevel} onLevel={(l) => { setCalmLevel(l); saveLevel(l); }} light={prefs.light} onGame={setCalmGame} onHome={toHome} />)}
       {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={leavePlayer} onHome={() => { setPrefillCode(""); restSeat(); setJoinInfo(null); toHome(); }} onTakeover={(r) => { setJoinInfo(null); openEvening("tv", null, r); }} />}
       {askEnd && (
         <AskSheet

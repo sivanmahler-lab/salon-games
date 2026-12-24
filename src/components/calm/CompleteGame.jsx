@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { PROVERBS } from "../../data/proverbs";
 import { SONGS } from "../../data/songs";
 import { THEN } from "../../data/thenCards";
+import { firstCards } from "../../data/firstCards";
 import { THINGS } from "../../art/things";
 import { INK, CREAM, PAPER, MUSTARD, CLAY, CLAY_DARK } from "../../art/people";
 import { Stage, Person, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
@@ -10,8 +11,8 @@ import { useScrollTop } from "../../utils/extras";
 import { TO_CALM, TO_HOME } from "../../utils/nav";
 import { look, WAVES, moveByArrows } from "./room";
 
-/* The games of סלון רגוע (for older adults): "משלימים פתגם", "ממשיכים את השיר" and "אז והיום". One shared screen: no code,
-   no names, no clock and no score. A beginning and three endings; whatever is pressed, the whole is shown with a sentence.
+/* The games of סלון רגוע (for older adults): "משלימים פתגם", "ממשיכים את השיר", "אז והיום", "מה קדם למה?" and a mix of
+   them all. One shared screen: no code, no names, no clock and no score. A beginning and three endings (or two); whatever is pressed, the whole is shown with a sentence.
    The room is the one of every other game (a band with the name, one line that says what happens now, people on the
    sofa, a table with a cloth), painted in the sage of this salon. */
 
@@ -20,21 +21,29 @@ const RIGHT = ["נכון!", "בדיוק כך!", "יפה מאוד!"];
 // What is different between the games. `other` is said after another ending was chosen, and never says "wrong".
 const GAMES = {
   proverbs: {
-    title: "משלימים פתגם", cards: PROVERBS, count: ["אוספים פתגמים יחד", "אספנו יחד פתגם אחד", (n) => `אספנו יחד ${n} פתגמים`],
+    title: "משלימים פתגם", cards: (level) => PROVERBS[level], count: ["אוספים פתגמים יחד", "אספנו יחד פתגם אחד", (n) => `אספנו יחד ${n} פתגמים`],
     ask: "איך ממשיך הפתגם? בחרו אחת משלוש האפשרויות.", read: "קראו יחד, ולחצו על ״עוד אחד״ לפתגם הבא.",
     other: ["גם זה יפה! ואומרים כך:", "רעיון נחמד! והפתגם הוא:", "אפשר גם כך! ואומרים:"],
   },
   songs: {
-    title: "ממשיכים את השיר", cards: SONGS, count: ["אוספים שירים יחד", "אספנו יחד שיר אחד", (n) => `אספנו יחד ${n} שירים`],
+    title: "ממשיכים את השיר", cards: (level) => SONGS[level], count: ["אוספים שירים יחד", "אספנו יחד שיר אחד", (n) => `אספנו יחד ${n} שירים`],
     ask: "איך זה ממשיך? בחרו אחת משלוש האפשרויות.", read: "מכירים? שירו יחד, ולחצו על ״עוד אחד״ לשיר הבא.",
     other: ["גם זה יפה! והשיר הוא:", "רעיון נחמד! והשיר הוא:", "אפשר גם כך! והשיר הוא:"],
   },
   then: { // a question instead of a beginning, sometimes with a drawing of a thing
-    title: "אז והיום", cards: THEN, question: true, count: ["אוספים זיכרונות יחד", "אספנו יחד זיכרון אחד", (n) => `אספנו יחד ${n} זיכרונות`],
+    title: "אז והיום", cards: (level) => THEN[level], question: true, count: ["אוספים זיכרונות יחד", "אספנו יחד זיכרון אחד", (n) => `אספנו יחד ${n} זיכרונות`],
     ask: "מה התשובה? בחרו אחת משלוש האפשרויות.", read: "ספרו זה לזה, ולחצו על ״עוד אחד״ לכרטיס הבא.",
     other: ["גם זה יפה! והתשובה היא:", "רעיון נחמד! והתשובה היא:", "אפשר היה לחשוב! והתשובה היא:"],
   },
+  first: { // two things that happened, and which of them came first
+    title: "מה קדם למה?", cards: firstCards, question: true, count: ["נזכרים יחד", "נזכרנו יחד פעם אחת", (n) => `נזכרנו יחד ${n} פעמים`],
+    ask: "מה מהשניים היה קודם? בחרו אחד.", read: "ספרו זה לזה, ולחצו על ״עוד אחד״ לזוג הבא.",
+    other: ["גם זה היה מזמן! וקודם היה:", "אפשר היה לחשוב! וקודם היה:", "קשה לזכור! וקודם היה:"],
+  },
 };
+// "קצת מהכול": the cards of all the games together, each with the words of its own game.
+const KINDS = Object.keys(GAMES);
+const MIX = { title: "קצת מהכול", count: ["קצת מכל משחק", "עשינו יחד כרטיס אחד", (n) => `עשינו יחד ${n} כרטיסים`], read: "ספרו זה לזה, ולחצו על ״עוד אחד״ לכרטיס הבא." };
 const PAUSE = 800; // a double press must not also press the button that takes the place of the first one
 
 const shuffle = (list) => {
@@ -42,21 +51,26 @@ const shuffle = (list) => {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 };
-const newDeck = (cards, last) => {
-  const d = shuffle(cards);
-  return d[0] === last ? [...d.slice(1), last] : d;
+const cardsOf = (kind, level) => shuffle(GAMES[kind].cards(level)).map((c) => ({ ...c, kind }));
+const newDeck = (game, level, last) => {
+  let d;
+  if (game === "mix") { // one card of every game, in another order every time
+    const piles = KINDS.map((k) => cardsOf(k, level));
+    d = Array.from({ length: Math.min(...piles.map((x) => x.length)) }, (_, i) => shuffle(piles.map((x) => x[i]))).flat();
+  } else d = cardsOf(game, level);
+  return last && d[0].start + d[0].end === last.start + last.end ? [...d.slice(1), d[0]] : d;
 };
 const deal = (deck) => ({ deck, p: deck[0], options: shuffle([deck[0].end, ...deck[0].wrong]), picked: null });
 const together = ([none, one, many], n) => (n === 0 ? none : n === 1 ? one : many(n));
 
-export default function CompleteGame({ game, light, onLobby, onHome }) {
-  const g = GAMES[game];
-  const [round, setRound] = useState(() => deal(newDeck(g.cards)));
+export default function CompleteGame({ game, level, light, onLobby, onHome }) {
+  const [round, setRound] = useState(() => deal(newDeck(game, level)));
   const [count, setCount] = useState(0);
   const { w, h } = useViewport();
   const since = useRef(0); // when the screen last changed
   const box = useRef(null);
   const { p, options, picked } = round;
+  const g = game === "mix" ? { ...GAMES[p.kind], ...MIX } : GAMES[game];
   useScrollTop(`${p.start}|${p.why}|${picked}`);
 
   // The TV remote and the keyboard always start from the first big button of the screen.
@@ -73,7 +87,7 @@ export default function CompleteGame({ game, light, onLobby, onHome }) {
   };
   const next = () => {
     if (!ready()) return;
-    setRound((r) => deal(r.deck.length > 1 ? r.deck.slice(1) : newDeck(g.cards, r.p)));
+    setRound((r) => deal(r.deck.length > 1 ? r.deck.slice(1) : newDeck(game, level, r.p)));
   };
   const c = look(light);
   const right = picked === p.end;
@@ -114,7 +128,9 @@ function Wide({ c, g, p, options, picked, right, say, count, choose, next, onLob
   const ask = picked === null;
   const what = p.pic && p.start.startsWith("מה החפץ"); // the drawing is the whole question
   const text = g.question ? (ask ? p.start : p.end) : ask ? `${p.start} …` : `${p.start} ${p.end}`;
-  const z = Math.min(...options.map((o) => optionSize(o, 520, 250, 100)));
+  const two = options.length === 2;
+  const bw = two ? 873 : 572; // the width of an answer
+  const z = Math.min(...options.map((o) => optionSize(o, bw - 52, 250, 100)));
   const card = { border: `5px solid ${INK}`, borderRadius: 18, color: INK, fontFamily: "Heebo, sans-serif", fontWeight: 800, cursor: "pointer", textAlign: "center" };
   const paper = { borderRadius: 18, background: PAPER, color: INK, boxShadow: "0 8px 0 rgba(27,16,10,.35)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" };
   return (
@@ -148,11 +164,11 @@ function Wide({ c, g, p, options, picked, right, say, count, choose, next, onLob
       </div>
 
       {ask ? options.map((o, k) => (
-        <button key={o} data-main={k === 0 ? "" : undefined} data-option="" onClick={() => choose(o)} className="salon-in" style={{ ...card, ...at(1270 - k * 602, TOP + 58, 572, 380), background: PAPER, padding: "10px 20px", fontSize: z, lineHeight: 1.15, textWrap: "balance" }}>{o}</button>
+        <button key={o} data-main={k === 0 ? "" : undefined} data-option="" onClick={() => choose(o)} className="salon-in" style={{ ...card, ...at(1842 - bw - k * (bw + (two ? 18 : 30)), TOP + 58, bw, 380), background: PAPER, padding: "10px 20px", fontSize: z, lineHeight: 1.15, textWrap: "balance" }}>{o}</button>
       )) : (
         <div className="salon-in">
           <div data-why-box="" style={{ ...paper, ...at(700, TOP + 58, 1142, 290), padding: "10px 40px" }}>
-            <p data-why="" style={{ margin: 0, fontWeight: 800, fontSize: fitText(p.why, 1050, 250, 66, 44), lineHeight: 1.2, textWrap: "balance" }}>{p.why}</p>
+            <p data-why="" style={{ margin: 0, fontWeight: 800, fontSize: whySize(p.why), lineHeight: 1.2, textWrap: "balance", whiteSpace: "pre-line" }}>{p.why}</p>
           </div>
           <button data-main="" data-next="" onClick={next} style={{ ...card, ...at(78, TOP + 58, 592, 290), background: MUSTARD, fontFamily: DISPLAY, fontWeight: 700, fontSize: 190, lineHeight: 1 }}>עוד אחד</button>
           <p style={{ ...at(78, TOP + 368, 1764, 70), margin: 0, color: c.onCloth, fontSize: 48, fontWeight: 800, lineHeight: "70px", textAlign: "center" }}>{g.read}</p>
@@ -162,6 +178,7 @@ function Wide({ c, g, p, options, picked, right, say, count, choose, next, onLob
   );
 }
 const FRIEZE = frieze(1764, 14);
+const whySize = (why) => (why.includes("\n") ? Math.min(66, Math.floor(1050 / (0.55 * Math.max(...why.split("\n").map((x) => x.length))))) : fitText(why, 1050, 250, 66, 40));
 // Large letters on as many lines as fit, and never a word that is wider than its card.
 function optionSize(text, w, h, max) {
   const longest = Math.max(...text.split(" ").map((x) => x.length));
@@ -214,7 +231,7 @@ function Tall({ c, g, p, options, picked, right, say, count, choose, next, onLob
             <button key={o} data-main={k === 0 ? "" : undefined} data-option="" onClick={() => choose(o)} className="salon-in px-3 py-1.5" style={{ ...card, background: PAPER, minHeight: "clamp(3.8rem, 10.5dvh, 5.4rem)", fontSize: "min(1.9rem, 7.8vw)", lineHeight: 1.12 }}>{o}</button>
           )) : (
             <>
-              <p data-why="" className="salon-in rounded-2xl px-4 py-3 text-center" style={{ margin: 0, background: PAPER, fontWeight: 800, fontSize: "min(1.45rem, 6vw)", lineHeight: 1.3, textWrap: "balance" }}>{p.why}</p>
+              <p data-why="" className="salon-in rounded-2xl px-4 py-3 text-center" style={{ margin: 0, background: PAPER, fontWeight: 800, fontSize: "min(1.45rem, 6vw)", lineHeight: 1.3, textWrap: "balance", whiteSpace: "pre-line" }}>{p.why}</p>
               <button data-main="" data-next="" onClick={next} className="salon-in" style={{ ...card, background: MUSTARD, minHeight: "clamp(5rem, 13dvh, 6.5rem)", fontFamily: DISPLAY, fontWeight: 700, fontSize: "min(4rem, 17vw)", lineHeight: 1 }}>עוד אחד</button>
             </>
           )}

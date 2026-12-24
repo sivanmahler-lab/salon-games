@@ -15,3 +15,8 @@ export function moveByArrows(e, box) {
   e.preventDefault();
   all[k < 0 ? 0 : (k + step + all.length) % all.length].focus();
 }
+
+// The two levels. The choice is kept on this device.
+export const LEVELS = [["regular", "רגילה"], ["hard", "קשה"]];
+export const savedLevel = () => { try { return localStorage.getItem("salon-calm-level") === "hard" ? "hard" : "regular"; } catch { return "regular"; } };
+export const saveLevel = (level) => { try { localStorage.setItem("salon-calm-level", level); } catch { /* the choice holds until the page is closed */ } };
