@@ -4,6 +4,7 @@ import { COLORS } from "../../constants/theme";
 import { Btn } from "../common/UIComponents";
 import { buildBoggleBoard, wordOnBoard, wordPoints, BOGGLE_SECONDS, CUBES_MS, BOGGLE_POINTS_TEXT, showHeb } from "../../game/newGames";
 import { useBoggleDict, notInDict, maybePrefixed, commonWords, isOddForm } from "../../data/boggleDict";
+import { practiceStarted } from "../../utils/notify";
 import { lsGet, lsSet, useTimer, useEndBeep, useWakeLock } from "../../utils/soloHelpers";
 import { BoardGrid, MyWords, pathStep } from "../views/NewGameViews";
 import { BigNumber, Note, SoloScreen } from "./SoloUI";
@@ -40,6 +41,7 @@ export default function BogglePractice({ onBack }) {
   pathRef.current = path;
 
   const begin = () => {
+    practiceStarted("boggle1");
     setBoard(buildBoggleBoard()); // the word list is loaded by now, so the board is checked to have enough words
     setPath([]); setMine([]); setMsg("");
     setStage("play");

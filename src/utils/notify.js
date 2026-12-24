@@ -46,6 +46,15 @@ export function calmStarted(id) {
   notifyGameStart({ game: GAME_NAMES[id], mode: "calm" });
 }
 
+// Practice alone (lexquiz, boggle1): once for every time it is opened, when it really begins.
+let practiceTold = false;
+export function practiceStarted(id) {
+  if (practiceTold) return;
+  practiceTold = true;
+  trackStart(id, "solo", null);
+  notifyGameStart({ game: GAME_NAMES[id], mode: "calm" }); // told as "one screen", without names
+}
+
 /* One phone: once for every game that is opened, however many rounds are played in it. */
 try { sessionStorage.removeItem("salon-solo-alerted"); } catch (e) { /* the old flag, no longer used */ }
 export function notifySoloStartOnce({ id, ...info }) {
@@ -77,7 +86,7 @@ export function notifyRoomEvening(evening, endAt, late = false) {
    and does not start another game for two minutes, or when the site is closed. Once each time the site is opened. */
 let solo = { games: {}, players: [], teams: [], start: 0, end: 0, counted: false, sent: false, timer: null };
 export const SUMMARY_WAIT = 2 * 60 * 1000;
-export function soloGameOpened() { clearTimeout(solo.timer); solo.counted = false; solo.end = 0; }
+export function soloGameOpened() { practiceTold = false; clearTimeout(solo.timer); solo.counted = false; solo.end = 0; }
 function noteSolo({ game, names = [], namesLabel }) {
   if (!solo.start) {
     solo.start = Date.now();

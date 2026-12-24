@@ -1,5 +1,4 @@
 import React, { useContext, useEffect } from "react";
-import { trackStart } from "../../utils/stats";
 import { soloGameOpened, soloLeft } from "../../utils/notify";
 import { useScrollTop } from "../../utils/extras";
 import { NavContext } from "../../utils/nav";
@@ -16,7 +15,7 @@ const GAMES = { alias: AliasSolo, who: WhoSolo, psy: PsySolo, lexquiz: LexiconQu
 export default function SoloApp({ game }) {
   const nav = useContext(NavContext);
   useScrollTop(game);
-  useEffect(() => { if (game === "lexquiz" || game === "boggle1") trackStart(game, "solo", null); soloGameOpened(); }, [game]); // the others are counted when they really start (notifySoloStartOnce)
+  useEffect(() => { soloGameOpened(); }, [game]); // a game is counted when it really starts (utils/notify.js)
   const out = (go) => () => { soloLeft(); go(); };
   const toLobby = out(nav.toLobby);
   const Game = GAMES[game];
