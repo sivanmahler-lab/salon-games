@@ -11,7 +11,7 @@
 
   function deal(rnd){
     rnd = rnd || Math.random;
-    const S = {small:[], big:[], trash:[[],[]], cols:[], mid:[[],[],[],[],[],[],[],[]], drawn:null, turn:0, turns:0, idle:0, moved:false, miss:null, over:null};
+    const S = {small:[], big:[], trash:[[],[]], cols:[], mid:[[],[],[],[],[],[],[],[]], drawn:null, called:false, turn:0, turns:0, idle:0, moved:false, miss:null, over:null};
     for(let p=0;p<2;p++){
       const d = [];
       for(const s of SUITS) for(let r=1;r<=13;r++) d.push({r, s});
@@ -69,7 +69,7 @@
   function endTurn(S){
     if(S.drawn){ S.trash[S.turn].push(S.drawn); S.drawn = null; }
     S.idle = S.moved ? 0 : S.idle+1;
-    S.moved = false; S.miss = null; S.turns++;
+    S.moved = false; S.miss = null; S.called = false; S.turns++;
     S.turn = other(S.turn);
     // Nobody can get on: everything was turned over twice and no card found a place.
     if(S.idle > 2*Math.max(4, 2*Math.max(left(S,0)-S.small[0].length, left(S,1)-S.small[1].length)+4) || S.turns>=900){
@@ -100,13 +100,22 @@
     }
     return true;
   }
-  // The other player says טאצ׳. The missed card, or null when nothing was missed in this turn.
+  // The other player says טאצ׳. The missed card, or null when nothing was missed: one such mistake is allowed in a turn.
   function touch(S){
-    if(S.over || !S.miss) return null;
+    if(S.over) return null;
+    if(!S.miss){ S.called = true; return null; }
     const m = S.miss;
     endTurn(S);
     return m;
   }
+
+  // The same table from the other side.
+  function flip(S){
+    const f = a => [a[1], a[0]], c = x => x && /^c\d$/.test(x) ? 'c'+(+x[1]+4)%8 : x;
+    return {...S, small:f(S.small), big:f(S.big), trash:f(S.trash), cols:S.cols.slice(4).concat(S.cols.slice(0,4)), turn:other(S.turn),
+      miss:S.miss ? {...S.miss, from:c(S.miss.from)} : null, over:S.over ? {...S.over, winner:S.over.winner<0 ? -1 : other(S.over.winner)} : null};
+  }
+  const flipAct = a => a && a.do==='put' ? {...a, from:/^c/.test(a.from) ? 'c'+(+a.from[1]+4)%8 : a.from, to:/^c/.test(a.to) ? 'c'+(+a.to[1]+4)%8 : a.to} : a;
 
   // ---- the computer. level: 'easy' | 'normal'
   const copy = S => ({...S, small:S.small.map(a=>a.slice()), big:S.big, trash:S.trash.map(a=>a.slice()), cols:S.cols.map(a=>a.slice()), mid:S.mid.map(a=>a.slice())});
@@ -151,6 +160,6 @@
   }
   const notices = (level, rnd) => (rnd||Math.random)() < (level==='easy' ? .35 : .85);
 
-  const api = {deal, play, touch, choose, notices, places, canPut, cardAt, midPile, canOpen, canTurnOver, canPass, left, toMiddle, SUITS, red};
+  const api = {deal, play, touch, flip, flipAct, choose, notices, places, canPut, cardAt, midPile, canOpen, canTurnOver, canPass, left, toMiddle, SUITS, red};
   if(typeof module!=='undefined' && module.exports) module.exports = api; else root.TouchRules = api;
 })(typeof window!=='undefined' ? window : globalThis);

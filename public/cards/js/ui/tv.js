@@ -36,6 +36,7 @@ async function join(c){
     if(!db) db = firebase.initializeApp(CONFIG, 'cards-tv').database();
     for(const [g, path] of [['whist','rooms/'], ['six','sheshiyot_rooms/']]){
       const ref = db.ref(path+code), m = (await UI.net(ref.child('meta').once('value'))).val();
+      if(m && m.game==='touch'){ UI.onlineMsg('טאצ׳ משחקים בשני טלפונים, ואין לו שולחן בטלוויזיה.', 'error'); return; }
       if(m && m.status!=='closed'){ UI.onlineMsg(''); open(g, ref); return; }
     }
     UI.onlineMsg('לא מצאנו שולחן פתוח עם הקוד '+UI.ltr(code)+'. בודקים את הקוד בטלפון ומנסים שוב.', 'error');

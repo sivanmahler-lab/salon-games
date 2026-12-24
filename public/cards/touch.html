@@ -24,18 +24,52 @@
 </head>
 <body>
 <div id="app">
-  <header id="topbar"><h1>טאצ׳</h1></header>
+  <header id="topbar"><h1>טאצ׳</h1><div class="g-info"><span id="tb-info"></span></div></header>
 
-  <!-- only against the computer for now -->
-  <div class="screen active" id="screen-setup">
+  <div class="screen active" id="screen-lobby">
     <div class="lobby-card">
       <div id="hero"></div>
       <div class="hero-title">טאצ׳</div>
       <div class="hero-sub">שניים זה מול זה, חפיסה שלמה לכל אחד. מי שמפספס קלף לאמצע שומע "טאצ׳!"</div>
-      <div id="setup-fields"></div>
-      <button class="btn-primary" onclick="startGame()">מתחילים</button>
+      <div class="mode-grid">
+        <div class="mode-card" role="button" tabindex="0" onclick="showOnline()"><h3>עם חבר או חברה</h3><p>אחד מול אחד, כל אחד מהטלפון שלו</p></div>
+        <div class="mode-card" role="button" tabindex="0" onclick="setup()"><h3>מול המחשב</h3><p>אתם נגד ויקטוריה</p></div>
+      </div>
       <button class="btn-secondary" onclick="openInstructions()">איך משחקים?</button>
-      <div class="ways-out"><button class="btn-secondary" id="to-hub" onclick="goHub()"></button><button class="btn-secondary" onclick="goHome()">לדף הבית</button></div>
+      <div class="ways-out"><button class="btn-secondary" onclick="goHub()">ללובי הקלפים</button><button class="btn-secondary" onclick="goHome()">לדף הבית</button></div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-setup"><div class="setup-box" id="setup-box"></div></div>
+
+  <div class="screen" id="screen-online-setup">
+    <div class="online-box">
+      <h2>עם חבר או חברה</h2>
+      <p class="sub">כל אחד מהטלפון שלו. אחד פותח שולחן, והשני נכנס עם הקוד.</p>
+      <div class="field"><label for="online-name">השם שלכם</label><input id="online-name" maxlength="12" placeholder="כתבו שם" autocomplete="off" name="touch-online-name-nofill"></div>
+      <div class="online-actions-row" id="online-actions-row">
+        <button class="btn-primary" id="create-room-btn" onclick="createRoom()">פותחים שולחן</button>
+        <button class="btn-primary" id="show-join-btn" onclick="toggleJoin()">יש לי קוד</button>
+      </div>
+      <div class="field" id="join-row-wrap" style="display:none;">
+        <div class="join-row">
+          <input id="join-code" aria-label="קוד הערב" autocomplete="off" dir="ltr" style="text-align:center;" placeholder="&rlm;קוד הערב, 6 תווים" maxlength="6" oninput="this.value=this.value.toUpperCase()">
+          <button class="btn-primary" id="join-room-btn" onclick="joinRoom()">נכנסים</button>
+        </div>
+      </div>
+      <div class="online-msg" id="online-msg" role="status" aria-live="polite"></div>
+      <button class="btn-secondary" onclick="goLobby()">חזרה</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-waiting">
+    <div class="waiting-box">
+      <h2>מחכים ליריב</h2>
+      <div class="room-code-display" id="waiting-code" onclick="copyCode()" title="העתקת הקוד" role="button" tabindex="0" dir="ltr">------</div>
+      <div class="room-code-hint">זה קוד הערב. נגיעה בו מעתיקה אותו.</div>
+      <button class="whatsapp-share-btn" onclick="shareLink()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.43 1.32 4.94L2.05 22l5.28-1.38a9.87 9.87 0 0 0 4.71 1.2h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>שליחת קישור</button>
+      <div class="waiting-status" style="margin-top:14px">המשחק מתחיל לבד ברגע שהיריב נכנס.</div>
+      <button class="btn-secondary" onclick="TouchNet.leave(); goLobby()">סגירת השולחן</button>
     </div>
   </div>
 
@@ -57,11 +91,12 @@
 <div class="modal-bg" id="menu-modal" onclick="if(event.target===this) closeMenu()">
   <div class="modal small">
     <h2>טאצ׳</h2>
+    <p id="menu-room"></p>
     <div class="menu-list">
       <button class="btn-secondary" onclick="closeMenu(); openInstructions()">איך משחקים?</button>
-      <button class="btn-secondary" onclick="closeMenu(); ask('להתחיל משחק חדש?', 'המשחק הנוכחי יתאפס.', ()=>deal())">משחק חדש</button>
-      <button class="btn-secondary" id="menu-hub" onclick="closeMenu(); ask('לצאת באמצע המשחק?', 'המשחק נשמר, ואפשר להמשיך אותו אחר כך.', goHub)"></button>
-      <button class="btn-secondary" onclick="closeMenu(); ask('לצאת באמצע המשחק?', 'המשחק נשמר, ואפשר להמשיך אותו אחר כך.', goHome)">לדף הבית</button>
+      <button class="btn-secondary" onclick="closeMenu(); newGame()">משחק חדש</button>
+      <button class="btn-secondary" id="menu-hub" onclick="closeMenu(); askOut(goHub)"></button>
+      <button class="btn-secondary" onclick="closeMenu(); askOut(goHome)">לדף הבית</button>
       <button class="btn-primary" onclick="closeMenu()">סגירה</button>
     </div>
   </div>
@@ -84,13 +119,15 @@
     <p><b>תור:</b> קודם משחקים עם הקופה הקטנה. כשאין מה לעשות איתה, נוגעים בקופה הגדולה ופותחים קלף. אם יש לו מקום שמים אותו וממשיכים. אם אין, זורקים אותו לזבל והתור עובר.</p>
     <p><b>הזבל:</b> מהזבל משחקים רק לאמצע. כשהקופה הגדולה נגמרת, נוגעים בה והזבל נהפך לקופה חדשה.</p>
     <p><b>להעמיס על היריב:</b> אפשר לשים על הקופה הקטנה או על הזבל של היריב קלף באותה צורה, אחד מעל או אחד מתחת.</p>
-    <p><b>טאצ׳!</b> מי שעשה משהו אחר בזמן שהיה לו קלף לאמצע, פספס. אם השני שם לב וקורא "טאצ׳!", התור עובר אליו. קריאה בטעות אפשר לעשות פעם אחת בכל תור של ויקטוריה.</p>
+    <p><b>טאצ׳!</b> מי שעשה משהו אחר בזמן שהיה לו קלף לאמצע, פספס. אם השני שם לב וקורא "טאצ׳!", התור עובר אליו. קריאה בטעות אפשר לעשות פעם אחת בכל תור של היריב.</p>
     <p><b>איך מזיזים:</b> נוגעים בקלף, ואז במקום. שתי נגיעות באותו קלף שולחות אותו לאמצע, אם יש לו שם מקום.</p>
     <div class="sticky-actions"><button class="btn-primary" onclick="closeInstructions()">סגירה</button></div>
   </div>
 </div>
 <div class="modal-bg" id="end-modal"><div class="round-end-card" id="end-box"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<script src="js/ui/turn-alert.js"></script>
+<script src="js/online/touch-net.js"></script>
 <script src="js/ui/touch-view.js"></script>
 </body>
 </html>

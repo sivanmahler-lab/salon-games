@@ -1,12 +1,14 @@
 /* טאצ׳, the screen: choosing a card and a place, the turns of the computer, the call "טאצ׳!", saving and the end.
-   The rules and the computer's choices are in js/touch-rules.js. */
+   The rules and the computer's choices are in js/touch-rules.js, the table between two phones in js/online/touch-net.js.
+   In this file I am always player 0, and the other one, the computer or a friend, is player 1. */
 (function(){
 "use strict";
 const R = window.TouchRules, $ = id => document.getElementById(id);
 const BOT = 'ויקטוריה', ME = 0, SAVE = 'touch_saved_game_v1';
 const STEP = 1500; // between two moves of the computer: enough to see what she did, and what she missed
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S = null, level = 'normal', myName = '', sel = null, last = null, missed = null, note = null, called = false, frozen = false, serial = 0, shown = false;
+let S = null, level = 'normal', myName = '', sel = null, last = null, missed = null, note = null, frozen = false, serial = 0;
+let online = false, foe = {name:BOT, look:0}, away = false, version = 0, dealing = false; // foe: who sits across
 
 const rank = r => ({1:'A', 11:'J', 12:'Q', 13:'K'})[r] || String(r);
 const SYM = {s:'♠', h:'♥', c:'♣', d:'♦'}, SUIT_HE = {s:'עלה', h:'לב', c:'תלתן', d:'מעוין'};
@@ -31,14 +33,14 @@ function heap(p, kind){
   const name = {small:'קטנה', big:'גדולה', trash:'זבל'}[kind];
   const hidden = kind!=='trash' && rest>0 ? back(open ? 'under' : '') : '';
   const goal = goals().includes(loc) || (mine && kind==='trash' && S.drawn && sel==='drawn');
-  const label = (mine ? 'שלי, ' : BOT+', ')+'קופה '+name+', '+n+' קלפים'+(open ? ', '+read(open) : '');
+  const label = (mine ? 'שלי, ' : UI.esc(foe.name)+', ')+'קופה '+name+', '+n+' קלפים'+(open ? ', '+read(open) : '');
   return '<button class="heap'+(sel===loc && mine ? ' sel' : '')+(goal ? ' goal' : '')+'" data-loc="'+(mine && kind==='big' && !open ? 'big' : loc)+'" aria-label="'+label+'">'
     +'<span class="slot'+(n ? '' : ' empty')+'">'+hidden+(open ? cardHtml(open, 'top'+mark(loc)) : '')+'</span>'
     +(mine ? '<span>'+name+' '+n+'</span>' : '<span><span>'+name+'</span><b>'+n+'</b></span>')+'</button>';
 }
 function person(p){
-  const mine = p===ME, look = mine ? myLook() : 0;
-  return '<div class="who-am'+(S.turn===p && !S.over ? ' on' : '')+'">'+Salon.face(look, !mine && frozen==='bot' ? 'talk' : 'table')+'<span class="nm">'+UI.esc(mine ? myName||'אני' : BOT)+'</span></div>';
+  const mine = p===ME, look = mine ? myLook() : foe.look;
+  return '<div class="who-am'+(S.turn===p && !S.over ? ' on' : '')+'">'+Salon.face(look, !mine && frozen==='bot' ? 'talk' : 'table')+'<span class="nm">'+UI.esc(mine ? myName||'אני' : foe.name)+'</span></div>';
 }
 const myLook = ()=>{ const v = Salon.myLook(); return v===null ? 1 : v; };
 
@@ -63,9 +65,11 @@ function middleHtml(){
 }
 const goals = ()=> sel && S.turn===ME && !frozen ? R.places(S, sel) : [];
 
+const toWho = ()=>'ל'+(/^[א-ת]/.test(foe.name) ? UI.esc(foe.name) : '־'+who());
+const who = ()=>UI.esc(UI.iso(foe.name));
 function lineText(){
   if(note) return note;
-  if(S.turn!==ME) return ['התור של '+BOT+'<small>שמים לב אם היא מפספסת קלף לאמצע</small>', ''];
+  if(S.turn!==ME) return ['התור של '+who()+'<small>'+(away ? 'החיבור שם נותק. המקום נשמר, ומחכים' : online ? 'שמים לב אם יש פספוס לאמצע' : 'שמים לב אם היא מפספסת קלף לאמצע')+'</small>', ''];
   if(S.drawn && sel==='drawn') return ['נפתח '+say(S.drawn)+'<small>נוגעים במקום שלו, או בזבל</small>', 'mine'];
   if(sel) return [say(R.cardAt(S, sel))+'<small>'+(goals().length ? 'נוגעים במקום מסומן' : 'אין לו כרגע מקום')+'</small>', 'mine'];
   if(R.canTurnOver(S)) return ['התור שלכם<small>הקופה הגדולה נגמרה. נגיעה בה הופכת את הזבל</small>', 'mine'];
@@ -80,8 +84,9 @@ function render(){
   $('board').innerHTML = '<div class="rows" id="rows-l">'+[4,5,6,7].map(rowHtml).join('')+'</div>'+middleHtml()+'<div class="rows" id="rows-r">'+[0,1,2,3].map(rowHtml).join('')+'</div>';
   const [t, cls] = lineText();
   $('line').className = 'table-line '+cls; $('line').innerHTML = t;
-  $('touch-btn').disabled = S.turn===ME || called || !!frozen || !!S.over;
+  $('touch-btn').disabled = S.turn===ME || !!S.called || !!frozen || !!S.over;
   $('pass-btn').classList.toggle('off', !(S.turn===ME && !frozen && R.canPass(S)));
+  $('tb-info').textContent = online ? 'קוד '+UI.ltr(TouchNet.code()) : '';
   if(was){ const el = document.querySelector('[data-loc="'+was+'"]'); if(el) el.focus({preventScroll:true}); }
 }
 // The place on the screen of the top card somewhere.
@@ -102,21 +107,20 @@ function fly(from, el){
   a.onfinish = done; a.oncancel = done; setTimeout(done, 600);
 }
 
-// ---- a move, mine or hers
-function move(a){
-  const p = S.turn, o = p===ME ? '' : 'o', foe = p===ME ? 'o' : '';
+// ---- a move, mine or the other one's. next: the state after it, when it came from the other phone
+function move(a, next){
+  const p = S.turn, o = p===ME ? '' : 'o', across = p===ME ? 'o' : '';
   const srcLoc = a.do==='put' ? (/^c\d/.test(a.from) ? a.from : o+a.from) : a.do==='throw' ? o+'drawn' : a.do==='open' ? o+'big' : null;
   const src = srcLoc && cardEl(srcLoc), from = src && src.getBoundingClientRect();
   const card = a.do==='put' ? R.cardAt(S, a.from) : S.drawn;
   const k = a.do==='put' && a.to==='mid' ? R.midPile(S, card) : -1;
-  if(!R.play(S, a)) return false;
+  if(next) S = next; else if(!R.play(S, a)) return false;
   sel = null; missed = null; note = null; last = null;
   let dest = null;
-  if(a.do==='put'){ dest = a.to==='mid' ? 'mid' : /^c\d/.test(a.to) ? a.to : foe+a.to.slice(1); last = dest==='mid' ? 'mid'+k : dest; }
+  if(a.do==='put'){ dest = a.to==='mid' ? 'mid' : /^c\d/.test(a.to) ? a.to : across+a.to.slice(1); last = dest==='mid' ? 'mid'+k : dest; }
   if(a.do==='throw') dest = last = o+'trash';
   if(a.do==='open'){ if(p===ME) sel = 'drawn'; }
-  if(p!==ME) note = [botSays(a, card), ''];
-  if(S.turn!==p) called = false;
+  if(p!==ME) note = [(online ? friendDid : botSays)(a, card), ''];
   render();
   if(dest) fly(from, cardEl(dest, k));
   save();
@@ -133,9 +137,24 @@ function botSays(a, card){
   if(a.to[0]==='o') return BOT+' העמיסה '+x+' על '+(a.to==='osmall' ? 'הקופה הקטנה' : 'הזבל')+' שלכם';
   return BOT+' שמה '+x+' בצד';
 }
+// The same for a friend: said about the card, so it suits everyone.
+function friendDid(a, card){
+  const x = card && say(card), at = '<small>'+who()+(S.turn===ME ? '. התור שלכם' : '')+'</small>';
+  if(a.do==='open') return 'נפתח '+say(S.drawn)+at;
+  if(a.do==='over') return 'הזבל נהפך לקופה חדשה'+at;
+  if(a.do==='pass') return 'אין שם מה לשחק'+at;
+  if(a.do==='throw') return x+' נזרק לזבל'+at;
+  if(a.to==='mid') return x+' הלך לאמצע'+at;
+  if(a.to[0]==='o') return x+' הועמס על '+(a.to==='osmall' ? 'הקופה הקטנה' : 'הזבל')+' שלכם'+at;
+  return x+' עבר לצד'+at;
+}
 function act(a){
   if(!S || S.turn!==ME || frozen || S.over) return;
-  const hadMiss = !!S.miss, turns = S.turns, before = R.toMiddle(S), card = before.length ? R.cardAt(S, before[0]) : null;
+  if(online){
+    if(move(a)) TouchNet.commit(s=>s && s.turn===ME && R.play(s, a) ? {state:s, ev:{act:TouchNet.seat()===1 ? R.flipAct(a) : a}} : null);
+    return;
+  }
+  const hadMiss = !!S.miss, turns = S.turns;
   if(!move(a)) return;
   if(S.over) return;
   // Missed a card for the middle: she may notice. When the turn has already passed there is nothing to say.
@@ -146,7 +165,7 @@ const setTimeoutHere = (f, ms)=>{ const n = serial; setTimeout(()=>{ if(n===seri
 
 function shout(){ const el = $('shout'); el.innerHTML = '<span>טאצ׳!</span>'; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 1300); }
 function herTouch(){
-  const m = R.touch(S); sel = null; called = false; frozen = 'bot';
+  const m = R.touch(S); sel = null; frozen = 'bot';
   if(!m){ frozen = false; render(); return; }
   missed = where(m, ''); note = [BOT+' קראה טאצ׳!<small>'+say(m.card)+' היה צריך ללכת לאמצע. התור עובר</small>', 'peak'];
   shout(); render(); save();
@@ -154,20 +173,59 @@ function herTouch(){
 }
 // The missed card, if it is still where it was. A card that was opened from the big pile is in the trash by now.
 function where(m, o){
-  const loc = /^c\d/.test(m.from) ? m.from : o+(m.from==='drawn' ? 'trash' : m.from);
+  const c = online && TouchNet.seat()===1 ? R.flipAct({do:'put', from:m.from, to:'mid'}).from : m.from; // sent as seat 0 sees it
+  const loc = /^c\d/.test(m.from) ? c : o+(m.from==='drawn' ? 'trash' : m.from);
   const p = o ? 1 : 0, now = /^c/.test(loc) ? top(S.cols[+loc[1]]) : top(S[loc.replace(/^o/,'')][p]);
   return now && now.r===m.card.r && now.s===m.card.s ? loc : null;
 }
 function callTouch(){
-  if(!S || S.turn===ME || called || frozen || S.over) return;
+  if(!S || S.turn===ME || S.called || frozen || S.over) return;
+  if(online){ callFriend(); return; }
   serial++; // stops her next move
   const m = R.touch(S);
   if(!m){
-    called = true; note = ['לא היה פספוס<small>'+BOT+' ממשיכה</small>', '']; render(); botSoon(); return;
+    note = ['לא היה פספוס<small>'+BOT+' ממשיכה</small>', '']; render(); botSoon(); return;
   }
-  frozen = 'me'; called = false; missed = where(m, 'o'); note = ['תפסתם אותה!<small>'+say(m.card)+' היה צריך ללכת לאמצע. התור שלכם</small>', 'peak'];
+  frozen = 'me'; missed = where(m, 'o'); note = ['תפסתם אותה!<small>'+say(m.card)+' היה צריך ללכת לאמצע. התור שלכם</small>', 'peak'];
   shout(); render(); save();
   setTimeoutHere(()=>{ frozen = false; missed = null; note = null; render(); }, 3000);
+}
+// Against a friend the newest state on the server decides whether something was missed.
+async function callFriend(){
+  frozen = 'wait'; render();
+  const said = await TouchNet.commit(s=>{ if(!s || s.turn===ME || s.called || s.over) return null; const m = R.touch(s); const from = m && (TouchNet.seat()===1 ? R.flipAct({do:'put', from:m.from, to:'mid'}).from : m.from); return {state:s, ev:m ? {touch:{card:m.card, from}} : {nothing:true}}; });
+  if(frozen==='wait') frozen = false;
+  render();
+  if(!said) toast('התור כבר עבר');
+}
+// Something new on the table between the two phones. ev: what was done, and by whom.
+function arrived(next, ev, v){
+  const news = v>version, step = v===version+1, mine = ev.by===TouchNet.seat(); version = v;
+  if(!S || !document.body.classList.contains('in-game') || ev.deal && news){ begin(next); return; }
+  const known = JSON.stringify(next)===JSON.stringify(S);
+  if(known && (!news || mine && ev.act)) return; // my own move, which is on the screen already
+  if(!news){ S = next; sel = null; render(); return; }
+  if(ev.touch){
+    S = next; sel = null; last = null; missed = where(ev.touch, mine ? 'o' : '');
+    note = [(mine ? 'תפסתם!' : who()+': טאצ׳!')+'<small>'+say(ev.touch.card)+' היה צריך ללכת לאמצע. '+(mine ? 'התור שלכם' : 'התור עובר')+'</small>', 'peak'];
+    shout(); frozen = 'touch'; render();
+    setTimeoutHere(()=>{ frozen = false; missed = null; note = null; render(); alertTurn(); }, mine ? 2600 : 3200);
+    return;
+  }
+  if(ev.nothing){ S = next; if(mine) note = ['לא היה פספוס<small>המשחק ממשיך</small>', '']; else toast(foe.name+': טאצ׳! אבל לא היה פספוס'); render(); return; }
+  if(!mine && step && ev.act && S.turn!==ME){
+    if(frozen==='touch') frozen = false;
+    move(TouchNet.seat()===1 ? R.flipAct(ev.act) : ev.act, next);
+    if(S.turn===ME && !S.over) setTimeoutHere(()=>{ if(S.turn===ME && !sel && !frozen){ note = null; render(); } }, 2200);
+  } else { S = next; if(S.turn!==ME || sel && !R.cardAt(S, sel)) sel = null; if(S.turn===ME && S.drawn && !sel) sel = 'drawn'; render(); if(S.over) end(); }
+  alertTurn();
+}
+const alertTurn = ()=>TurnAlert.check(online && S && S.turn===ME && !S.over);
+function begin(next){
+  serial++; S = next; sel = S.turn===ME && S.drawn ? 'drawn' : null; last = missed = null; frozen = false; TurnAlert.check(false);
+  $('end-modal').classList.remove('show'); $('ask-modal').classList.remove('show'); show('screen-game');
+  note = S.turns===0 && !S.moved && !S.drawn ? [S.turn===ME ? 'אתם מתחילים<small>הקלף הפתוח שלכם גבוה יותר</small>' : who()+' בתור הראשון<small>הקלף הפתוח שם גבוה יותר</small>', S.turn===ME ? 'mine' : ''] : null;
+  render(); if(S.over) end(); else alertTurn();
 }
 function botSoon(){
   setTimeoutHere(()=>{
@@ -183,7 +241,7 @@ function botSoon(){
 let tapped = {loc:null, at:0};
 function tap(loc){
   if(!S || S.over) return;
-  if(S.turn!==ME){ toast('עכשיו התור של '+BOT); return; }
+  if(S.turn!==ME){ toast('עכשיו התור של '+UI.iso(foe.name)); return; }
   if(frozen) return;
   note = null;
   const again = sel===loc;
@@ -210,32 +268,34 @@ function show(id){
   document.body.classList.toggle('in-game', id==='screen-game'); UI.resetScroll();
 }
 function setup(){
-  $('setup-fields').innerHTML = UI.setupFields({name:UI.savedName('touch_player_name'), one:true});
+  $('setup-box').innerHTML = '<h2>מול המחשב</h2>'+UI.setupFields({name:UI.savedName('touch_player_name'), one:true})
+    +'<button class="btn-primary" onclick="startGame()">מתחילים</button><button class="btn-secondary" onclick="openInstructions()">איך משחקים?</button>'+UI.setupOut();
   show('screen-setup');
 }
 function deal(){
-  serial++; S = R.deal(); sel = last = missed = null; called = false; frozen = false;
+  if(online){ dealOnline(); return; }
+  serial++; S = R.deal(); sel = last = missed = null; frozen = false;
   $('end-modal').classList.remove('show'); show('screen-game');
   note = S.turn===ME ? null : [BOT+' מתחילה<small>הקלף הפתוח שלה גבוה יותר</small>', ''];
   render(); save(); cardsStarted('touch', false, [myName]);
   if(S.turn!==ME) botSoon();
 }
 function startGame(){
-  const o = UI.readSetup(); myName = o.name; level = o.level;
+  const o = UI.readSetup(); online = false; foe = {name:BOT, look:0}; away = false; myName = o.name; level = o.level;
   if(myName) try{ localStorage.setItem('touch_player_name', myName); }catch(e){}
   deal();
 }
-function save(){ try{ if(S.over) localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, JSON.stringify({savedAt:Date.now(), state:S, level, name:myName, called})); }catch(e){} }
+function save(){ if(online) return; try{ if(S.over) localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, JSON.stringify({savedAt:Date.now(), state:S, level, name:myName})); }catch(e){} }
 function saved(){ try{ const g = JSON.parse(localStorage.getItem(SAVE)||'null'); return g && g.state && g.state.cols && g.state.cols.length===8 ? g : null; }catch(e){ return null; } }
 function resume(g){
-  serial++; S = g.state; level = g.level; myName = g.name||''; called = !!g.called; sel = S.turn===ME && S.drawn ? 'drawn' : null; last = missed = note = null; frozen = false;
+  serial++; S = g.state; level = g.level; myName = g.name||''; online = false; foe = {name:BOT, look:0}; away = false; sel = S.turn===ME && S.drawn ? 'drawn' : null; last = missed = note = null; frozen = false;
   show('screen-game'); render(); if(S.turn!==ME) botSoon();
 }
 function end(){
   const w = S.over.winner, a = R.left(S,0), b = R.left(S,1);
-  $('end-box').innerHTML = Salon.face(w===1 ? 0 : myLook(), 'yes').replace('viewBox="-62 -286 124 176"', 'viewBox="-110 -290 220 290"')
-    +'<div class="match-winner">'+(w===0 ? 'ניצחתם!' : w===1 ? BOT+' ניצחה' : 'תיקו')+'</div>'
-    +'<p class="note-p">'+(S.over.stuck ? 'לאף אחד לא נשאר מה לשחק, אז סופרים: נשארו לכם '+a+' קלפים, ול'+BOT+' '+b+'.' : w===0 ? 'נפטרתם מכל הקלפים. ל'+BOT+' נשארו '+b+'.' : BOT+' נפטרה מכל הקלפים. לכם נשארו '+a+'.')+'</p>'
+  $('end-box').innerHTML = Salon.face(w===1 ? foe.look : myLook(), 'yes').replace('viewBox="-62 -286 124 176"', 'viewBox="-110 -290 220 290"')
+    +'<div class="match-winner">'+(w===0 ? 'ניצחתם!' : w===1 ? (online ? 'הניצחון של '+who() : BOT+' ניצחה') : 'תיקו')+'</div>'
+    +'<p class="note-p">'+(S.over.stuck ? 'לאף אחד לא נשאר מה לשחק, אז סופרים: נשארו לכם '+a+' קלפים, ו'+toWho()+' '+b+'.' : w===0 ? 'נפטרתם מכל הקלפים. '+toWho()+' נשארו '+b+'.' : (online ? 'שם לא נשארו קלפים. לכם נשארו ' : BOT+' נפטרה מכל הקלפים. לכם נשארו ')+a+'.')+'</p>'
     +'<button class="btn-primary" onclick="deal()">משחק נוסף</button><div class="ways-out"><button class="btn-secondary" onclick="goHub()">'+UI.HUB_NAME+'</button><button class="btn-secondary" onclick="goHome()">לדף הבית</button></div>';
   $('end-modal').classList.add('show');
 }
@@ -248,18 +308,99 @@ function offerSaved(){
   const g = saved(); if(!g || S) return;
   ask('יש משחק באמצע', 'נשמר לאחרונה: '+UI.ltr(new Date(g.savedAt).toLocaleString('he-IL')), ()=>resume(g), ()=>{ try{ localStorage.removeItem(SAVE); }catch(e){} }, 'ממשיכים לשחק', 'משחק חדש');
 }
+
+// ---- a table between two phones
+const HOOKS = {
+  players(p){
+    const o = p[1-TouchNet.seat()], m = p[TouchNet.seat()];
+    if(o && o.joined){ foe = {name:o.name, look:Number.isInteger(o.look) && !(m && m.look===o.look) ? o.look : Salon.nextLook(Number.isInteger(o.look) ? o.look : 2, [m && m.look])}; away = !o.present; }
+    if(m && m.name) myName = m.name;
+    // The one who opened the table deals, as soon as somebody came.
+    if(TouchNet.seat()===0 && o && o.joined && !version && !dealing){ dealing = true; TouchNet.begin(); dealOnline('first').then(()=>{ dealing = false; }); }
+    if(S) render();
+  },
+  game:arrived,
+  vote(v){
+    const s = TouchNet.seat();
+    if(!v || Date.now()-(v.at||0)>120000){ if(voting){ voting = false; $('ask-modal').classList.remove('show'); } return; }
+    if(v.no){ if(v.by===s){ toast('המשחק הנוכחי ממשיך'); TouchNet.ask(null); } return; }
+    if(v.by===s) return;
+    voting = true;
+    ask('משחק חדש?', UI.iso(foe.name)+' בעד להתחיל משחק חדש. מסכימים?', ()=>{ voting = false; TouchNet.ask(null); dealOnline('agreed'); }, ()=>{ voting = false; TouchNet.ask({by:v.by, no:true}); }, 'מסכימים', 'לא עכשיו');
+  },
+  line(on){ if(on) wasOn = true; else if(wasOn) toast('החיבור נותק. מנסים להתחבר מחדש'); },
+  trouble(e){ toast(UI.netError(e)); },
+  gone(){ TouchNet.forget(); TouchNet.stop(); goLobby(); toast('השולחן נסגר. אפשר לפתוח שולחן חדש'); }
+};
+let voting = false, wasOn = false, busy = false;
+// A new deal: the first, after a game that ended, or (agreed) in the middle of one. When both press, only the first deals.
+async function dealOnline(why){
+  const said = await TouchNet.commit(s=>s && (why==='first' || !s.over && why!=='agreed') ? null : {state:R.deal(), ev:{deal:true}});
+  if(said) cardsStarted('touch', true, [myName, foe.name]);
+}
+function newGame(){
+  if(!online){ ask('להתחיל משחק חדש?', 'המשחק הנוכחי יתאפס.', ()=>deal()); return; }
+  ask('להציע משחק חדש?', 'המשחק מתחיל מחדש רק אם גם '+UI.iso(foe.name)+' בעד.', ()=>TouchNet.ask({by:TouchNet.seat()}));
+}
+function askOut(go){ ask('לצאת באמצע המשחק?', online ? 'המקום שלכם נשמר. חוזרים עם קוד הערב '+UI.ltr(TouchNet.code())+' ובאותו שם.' : 'המשחק נשמר, ואפשר להמשיך אותו אחר כך.', go); }
+function showOnline(){ $('online-name').value = UI.savedName('touch_player_name'); $('join-row-wrap').style.display = 'none'; UI.onlineMsg(''); show('screen-online-setup'); }
+function toggleJoin(){ const w = $('join-row-wrap'), on = w.style.display==='none'; w.style.display = on ? 'block' : 'none'; if(on) $('join-code').focus(); }
+async function enterTable(label, go){
+  const name = $('online-name').value.trim();
+  if(!name){ UI.onlineMsg('כתבו קודם את השם שלכם', 'error'); $('online-name').focus(); return; }
+  if(busy) return;
+  busy = true; UI.busy(true); UI.onlineMsg(label, 'loading');
+  try{ localStorage.setItem('touch_player_name', name); }catch(e){}
+  S = null; version = 0; dealing = false; wasOn = false; away = false; online = true; myName = name; foe = {name:'היריב', look:0};
+  let why = '';
+  try{ why = await go(name) || ''; }catch(e){ console.error('touch online', e); why = UI.netError(e); TouchNet.stop(); }
+  busy = false; UI.busy(false); UI.onlineMsg(why, 'error');
+  if(why){ online = false; return; }
+  if(!S){ $('waiting-code').textContent = TouchNet.code(); show('screen-waiting'); }
+}
+const createRoom = ()=>enterTable('פותחים שולחן...', name=>TouchNet.create(name, myLook(), HOOKS));
+function joinRoom(){
+  const c = $('join-code').value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(c)){ UI.onlineMsg('קוד הערב הוא 6 אותיות באנגלית או ספרות', 'error'); return; }
+  return enterTable('נכנסים לשולחן...', name=>TouchNet.join(c, name, myLook(), HOOKS));
+}
+const copy = t=>navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(()=>true, ()=>false) : Promise.resolve(false);
+async function copyCode(){ toast(await copy(TouchNet.code()) ? 'הקוד הועתק' : 'הקוד: '+TouchNet.code()); }
+async function shareLink(){
+  const url = location.origin+location.pathname+'?room='+encodeURIComponent(TouchNet.code());
+  if(navigator.share){ try{ await navigator.share({title:'בואו נשחק!', text:'הצטרפו למשחק טאצ׳ שלי:', url}); return; }catch(e){ if(e && e.name==='AbortError') return; } }
+  toast(await copy(url) ? 'הקישור הועתק. אפשר להדביק אותו בוואטסאפ' : 'לא הצלחנו להעתיק. שלחו את הקוד: '+TouchNet.code());
+}
+function goLobby(){
+  if(UI.SOLO){ goHub(); return; }
+  serial++; TouchNet.stop(); S = null; online = false; frozen = false; TurnAlert.check(false); show('screen-lobby');
+}
+// Back to the table this phone sat at, if it is still open. Otherwise the game against the computer, if one was left.
+async function offerTable(){
+  const s = TouchNet.session();
+  if(!s){ offerSaved(); return; }
+  let open = null; try{ open = await TouchNet.left(); }catch(e){ console.error('touch rejoin', e); }
+  if(S || online) return;
+  if(!open){ offerSaved(); return; }
+  ask('יש לכם משחק פתוח', 'קוד הערב '+UI.ltr(open.code)+', בשם '+UI.iso(open.name)+'. לחזור לשולחן?', ()=>{ showOnline(); $('online-name').value = open.name; $('join-code').value = open.code; joinRoom(); }, ()=>{ TouchNet.forget(); offerSaved(); }, 'חזרה למשחק', 'לא עכשיו');
+}
+
 let afterRules = null;
 const openInstructions = then => { afterRules = typeof then==='function' ? then : null; $('instr-modal').classList.add('show'); };
 const closeInstructions = ()=>{ $('instr-modal').classList.remove('show'); if(afterRules){ const f = afterRules; afterRules = null; f(); } };
-Object.assign(window, {callTouch, act, startGame, deal, ask, openInstructions, closeInstructions,
-  openMenu:()=>$('menu-modal').classList.add('show'), closeMenu:()=>$('menu-modal').classList.remove('show'),
+Object.assign(window, {callTouch, act, setup, startGame, deal, newGame, askOut, showOnline, toggleJoin, createRoom, joinRoom, copyCode, shareLink, goLobby, openInstructions, closeInstructions,
+  openMenu:()=>{ $('menu-room').innerHTML = online ? 'קוד הערב: <b dir="ltr">'+TouchNet.code()+'</b>' : ''; $('menu-modal').classList.add('show'); }, closeMenu:()=>$('menu-modal').classList.remove('show'),
   goHub:()=>{ location.href = UI.HUB; }, goHome:()=>{ location.href = UI.HOME; }});
 
 $('hero').innerHTML = Salon.hero('touch');
-$('to-hub').textContent = $('menu-hub').textContent = UI.HUB_NAME;
+$('menu-hub').textContent = UI.HUB_NAME;
 let rs; addEventListener('resize', ()=>{ clearTimeout(rs); rs = setTimeout(render, 80); });
-setup();
-let rules = false; try{ rules = new URLSearchParams(location.search).get('rules')==='1'; }catch(e){}
-if(rules) openInstructions(offerSaved); else offerSaved();
-if(window.__touchTest) window.__touch = {get S(){ return S; }, set S(v){ S = v; sel = null; note = null; frozen = false; called = false; render(); }, render, R};
+const Q = new URLSearchParams(location.search), invited = (Q.get('room')||'').trim().toUpperCase();
+if(UI.SOLO){ setup(); offerSaved(); } // from "השירותים": straight to the game against the computer
+else if(/^[A-Z0-9]{6}$/.test(invited)){ // an invitation: the name, and in
+  showOnline(); $('join-code').value = invited; $('join-row-wrap').style.display = 'block'; $('online-actions-row').style.display = 'none';
+  const s = TouchNet.session(); if(s && s.code===invited){ $('online-name').value = s.name; joinRoom(); }
+}
+else if(Q.get('rules')==='1') openInstructions(offerTable); else offerTable();
+if(window.__touchTest) window.__touch = {get S(){ return S; }, set S(v){ S = v; sel = null; note = null; frozen = false; render(); }, get frozen(){ return frozen; }, render, R};
 })();

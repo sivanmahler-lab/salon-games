@@ -26,6 +26,7 @@ const APP_SHELL = [
   './js/ui/sheshiyot-view.js',
   './js/ui/sheshiyot.css',
   './js/touch-rules.js',
+  './js/online/touch-net.js',
   './js/ui/touch-view.js',
   './js/ui/touch.css',
   './js/ui/tv.js',
