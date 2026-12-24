@@ -1,0 +1,12 @@
+name: Check notify (temporary)
+on:
+  push:
+    branches: [check-notify]
+permissions: {}
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sS -m 40 -w "\nstatus %{http_code}\n" -X POST -H "Content-Type: application/json" \
+            -d '{"type":"test"}' "https://sshfawsafagentkefere.supabase.co/functions/v1/notify"
