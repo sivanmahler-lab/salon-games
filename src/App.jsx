@@ -9,6 +9,8 @@ import PartyFloor from "./components/views/PartyFloor";
 import { savedLevel, saveLevel } from "./components/calm/room";
 import CalmLobby from "./components/calm/CalmLobby";
 import CompleteGame from "./components/calm/CompleteGame";
+import Kitchen from "./components/kitchen/Kitchen";
+import { useRiddle } from "./utils/riddle";
 import AskSheet from "./components/common/AskSheet";
 import { NavContext } from "./utils/nav";
 import StatsScreen from "./components/views/StatsScreen";
@@ -37,7 +39,8 @@ const sendLateSummary = (d) => { if (d && eveningPending(d.room)) notifyRoomEven
 export default function App() {
   useEffect(() => sendLateSummary(takeAbandonedHost()), []);
   const [joinInfo, setJoinInfo] = useState(resumeSeat);
-  const [mode, setMode] = useState(() => (joinInfo ? "player" : "entry")); // entry (the home page) | party (the party floor on a phone) | host | player | solo | calm (סלון רגוע: its lobby, or one of its games)
+  const [mode, setMode] = useState(() => (joinInfo ? "player" : new URLSearchParams(window.location.search).has("kitchen") ? "kitchen" : "entry")); // entry (the home page) | party (the party floor on a phone) | host | player | solo | calm (סלון רגוע: its lobby, or one of its games) | kitchen (the riddle of the day)
+  const daily = useRiddle();
   // The evening this device runs: { key, kind: "tv" | "mirror", resume: { roomCode, room } | null, pick }. It goes on
   // while the home page (or anything else) is on the screen; only "סיום הערב" ends it.
   const [host, setHost] = useState(null);
@@ -76,7 +79,10 @@ export default function App() {
   const [saved, setSaved] = useState(() => loadHost()); // an evening this device was hosting before the page was closed or refreshed
   // Every move to another screen starts at the top of the page, never half-scrolled.
   useScrollTop(`${mode}|${showStats}`);
-  const toHome = () => { setFloorGame(null); setMode("entry"); };
+  const toHome = () => {
+    if (new URLSearchParams(window.location.search).has("kitchen")) window.history.replaceState(null, "", window.location.pathname); // the link of a shared result was used
+    setFloorGame(null); setMode("entry");
+  };
   const openEvening = (kind, pick, resume = null) => { setSaved(null); setHost({ key: Date.now(), kind, pick, resume }); setMode("host"); };
   // Into the party floor: an open evening is returned to. A TV or a computer opens one at once, with its code;
   // a phone first shows the rooms.
@@ -165,6 +171,8 @@ export default function App() {
           open={open}
           onParty={toParty}
           onCalm={() => { setCalmGame(null); setMode("calm"); }}
+          riddle={daily.riddle}
+          onKitchen={() => setMode("kitchen")}
           onBackIn={() => { if (!seat) toParty(); else { setJoinInfo({ roomCode: seat.code, name: seat.name, traits: [] }); setMode("player"); } }}
           onEnd={() => setAskEnd(true)}
           onJoin={(info) => {
@@ -184,6 +192,7 @@ export default function App() {
       {mode === "calm" && !showStats && (calmGame
         ? <CompleteGame game={calmGame} level={calmLevel} light={prefs.light} onLobby={() => setCalmGame(null)} onHome={toHome} />
         : <CalmLobby level={calmLevel} onLevel={(l) => { setCalmLevel(l); saveLevel(l); }} light={prefs.light} onGame={setCalmGame} onHome={toHome} />)}
+      {mode === "kitchen" && !showStats && <Kitchen {...daily} onHome={toHome} />}
       {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={leavePlayer} onHome={() => { setPrefillCode(""); restSeat(); setJoinInfo(null); toHome(); }} onTakeover={(r) => { setJoinInfo(null); openEvening("tv", null, r); }} />}
       {askEnd && (
         <AskSheet
