@@ -130,7 +130,7 @@ export default function BogglePractice({ onBack }) {
   }
 
   return (
-    <div className="relative z-10 mx-auto flex h-[100dvh] max-w-md flex-col gap-3 overflow-hidden px-5 pb-6 pt-6">
+    <div className="relative z-10 mx-auto flex h-[100dvh] flex-col gap-3 overflow-hidden px-5 pb-6 pt-6" style={{ maxWidth: "max(28rem, 72dvh)" }}>
       <div className="flex shrink-0 items-center justify-between">
         <button onClick={() => { clearTimeout(mixRef.current); setMix(false); timer.stop(); setStage("end"); }} className="rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: COLORS.muted, background: COLORS.surfaceAlt }}>סיום</button>
         {/* the game's identity, with the points so far (the board below keeps its full size) */}
@@ -140,7 +140,7 @@ export default function BogglePractice({ onBack }) {
       <div className="flex h-[4.25rem] shrink-0 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border p-1.5" style={{ borderColor: COLORS.border }}>
         <MyWords words={mine} onDelete={remove} busy={path.length > 0} unknown={(w) => notInDict(dict, w)} />
       </div>
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={board} mix={mix} size="min(78vw, 100cqh)" onTap={mix ? undefined : tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
+      <div className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}><BoardGrid board={board} mix={mix} size="min(78vw, 100cqw, 100cqh)" onTap={mix ? undefined : tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
       <div className="flex h-10 shrink-0 items-center justify-center text-5xl font-black" style={{ color: COLORS.text, fontFamily: "Karantina, Heebo, sans-serif" }}>{showHeb(word) || <span key={msg} data-hint="" className={`px-2 text-center text-base font-bold leading-tight ${msg.startsWith("✓") ? "salon-pop" : msg && !msg.endsWith("נמחקה") ? "salon-shake" : ""}`} style={{ fontFamily: "Heebo, sans-serif", color: msg.startsWith("✓") ? COLORS.emerald : msg && !msg.endsWith("נמחקה") ? COLORS.coral : COLORS.muted }}>{msg || "מחליקים אצבע על אותיות סמוכות, או מקישים"}</span>}</div>
       <div className="flex shrink-0 gap-2">
         <Btn full variant="ghost" onClick={() => { setPath([]); setMsg(""); }}>ניקוי</Btn>

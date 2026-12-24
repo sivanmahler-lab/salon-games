@@ -316,7 +316,7 @@ export function PlayerBoggle({ room, dispatch, myId, bar }) {
       <Phone {...base} artMin={48} clock right={<span dir="ltr" data-clock="" className={low && !room.paused ? "salon-urgent" : ""} style={{ color: low ? CLAY_DARK : INK }}>{clock(B.timeLeft)}</span>} peak={!!B.mix} msg={B.mix ? "מערבבים, השעון עוד לא רץ" : word ? <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: "2.3rem", lineHeight: 1 }}>{showHeb(word)}</span> : <span key={msg} className={good ? "salon-pop" : msg && !gone ? "salon-shake" : ""}>{msg || "מחליקים על אותיות סמוכות"}</span>}
         art={<div className="absolute inset-x-4 inset-y-1.5 flex flex-wrap content-start justify-center gap-1.5 overflow-y-auto" aria-label="המילים שלי"><MyWords words={mine} onDelete={remove} busy={path.length > 0} /></div>}
         main={<><Act grow={2} onClick={() => { setPath([]); setMsg(""); }}>ניקוי</Act><Act dark grow={3} disabled={!word} onClick={() => add(path)}>הוספה</Act></>}>
-        <div className="flex justify-center"><BoardGrid board={B.board} mix={B.mix} size="min(82vw, 42dvh)" onTap={B.mix ? undefined : tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
+        <div className="flex justify-center"><BoardGrid board={B.board} mix={B.mix} size="min(82vw, 42dvh, 24rem)" onTap={B.mix ? undefined : tap} onSlide={slide} onSlideEnd={() => add()} path={path} /></div>
       </Phone>
     );
   }
