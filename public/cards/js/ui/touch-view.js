@@ -307,9 +307,12 @@ table.addEventListener('pointermove', e=>{
 // A tap is taken here and not from the click, which browsers sometimes leave out after a drag. The click serves the keyboard.
 table.addEventListener('pointerup', e=>{
   const p = press; press = null;
-  if(drag && e.pointerId===drag.id){ if(drag.ghost){ dragEnd(true); return; } drag = null; }
-  if(p && p.id===e.pointerId && Math.hypot(e.clientX-p.x, e.clientY-p.y)<8){ swallow = Date.now(); tap(p.loc); }
+  if(drag && e.pointerId===drag.id){ if(drag.ghost){ setTimeout(()=>dragEnd(true), 0); return; } drag = null; } // later: see js/ui/drag.js
+  // Pulling the closed pile opens a card too.
+  if(p && p.id===e.pointerId && (p.loc==='big' || Math.hypot(e.clientX-p.x, e.clientY-p.y)<8)){ swallow = Date.now(); tap(p.loc); }
 });
+// No fling of the page after a drag, see js/ui/drag.js.
+['touchmove','touchend'].forEach(t=>table.addEventListener(t, e=>{ if(drag && drag.ghost && e.cancelable) e.preventDefault(); }, {passive:false}));
 table.addEventListener('pointercancel', e=>{ press = null; if(drag && e.pointerId===drag.id) dragEnd(false); });
 let toastT;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove('show'), 2000); }

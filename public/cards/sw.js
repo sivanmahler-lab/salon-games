@@ -16,6 +16,7 @@ const APP_SHELL = [
   './icon-512.png',
   './icon-maskable-512.png',
   './js/ui/turn-alert.js',
+  './js/ui/drag.js',
   './js/ui/common.js',
   './js/ui/started.js',
   './js/ui/find-table.js',

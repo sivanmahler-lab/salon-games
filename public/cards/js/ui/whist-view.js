@@ -213,6 +213,28 @@ function tapCard(c){
   selectedCard = {suit:c.suit, rank:c.rank};
   updateTurnBanner(); renderHand(); paintMain();
 }
+// Dragging a card onto the table throws it. A card that is not allowed now goes back, and says why.
+function dragFromHand(target){
+  const el = target.closest('#fan-0 .card'); if(!el || !S || S.phase!=='playing') return null;
+  const [suit, rank] = el.dataset.key.split('-').map(Number), c = {suit, rank};
+  return {el, w:_hand.w, h:_hand.h, cls:'card', html:cardInner(c), drop(at, r){
+    const t = document.getElementById('table').getBoundingClientRect(), x = r.left+r.width/2, y = r.top+r.height/2;
+    if(!at('#table') && !(x>t.left && x<t.right && y>t.top && y<t.bottom)) return false;
+    const me = seatFor(0), legal = getLegalCardsForHuman();
+    if(S.phase!=='playing' || S.currentTrick.length>=4 || S.resolvingTrick) return false;
+    if(currentTrickPlayer()!==me || !S.isHuman[me] || legal && !legal.some(l=>l.suit===suit && l.rank===rank)){ selectedCard = null; tapCard(c); return false; }
+    selectedCard = null;
+    playHumanCard(c);
+    const on = document.querySelector('#trick-area .played-card[data-player="'+me+'"]');
+    if(on && on.animate){ // from the finger to its place
+      on.style.animation = 'none';
+      const b = on.getBoundingClientRect();
+      on.animate([{transform:'translate('+(x-b.left-b.width/2)+'px,'+(y-b.top-b.height/2)+'px) scale('+r.width/b.width+')'}, {transform:'none'}], {duration:180, easing:'ease-out'});
+    }
+    return true;
+  }};
+}
+dragCards(document.getElementById('fan-0'), dragFromHand);
 function throwPicked(){
   const c = selectedCard, me = seatFor(0);
   if(!c || S.phase!=='playing' || S.currentTrick.length>=4 || currentTrickPlayer()!==me) return;
@@ -320,7 +342,7 @@ function updateTurnBanner(){
   else if(_noteOn && mine && !_wasMine){ clearTimeout(_noteTimer); _noteTimer = setTimeout(clearTableNote, 1200); }
   _wasMine = mine;
   if(_noteOn) return;
-  if(picked) return setLine('picked', 'הקישו שוב על הקלף, או על הכפתור');
+  if(picked) return setLine('picked', 'הקישו שוב על הקלף, או גררו אותו לשולחן');
   if(!mine) return setLine('', actor!==undefined ? 'התור של '+UI.iso(S.names[actor]) : S.phase==='trick-bidding' ? 'כולם הכריזו' : S.phase==='playing' && S.currentTrick.length ? 'כולם זרקו' : S.phase==='round-end' ? 'סוף סיבוב '+S.roundNum : 'רגע');
   if(S.phase==='trump-bidding') return setLine('mine', 'התור שלכם! מציעים שליט, או פס');
   if(S.phase==='trick-bidding'){
