@@ -378,7 +378,7 @@ async function chooseMode(m){
     document.getElementById('setup-box').innerHTML = `<h2>מול המחשב</h2>
       ${UI.setupFields({name:getSavedNameSync(), bots:true})}
       <button class="btn-primary" onclick="startComputerGame()">מתחילים</button>
-      <button class="btn-secondary" onclick="goLobby()">חזרה</button>`;
+      ${UI.setupOut()}`;
     showScreen('screen-setup');
   } else if(m==='online'){
     // Returned so callers that need to act after the online-setup screen is ready — e.g.
@@ -1379,6 +1379,7 @@ function updateTopbarMode(){
   document.body.classList.toggle('is-online', !!(typeof isOnline!=='undefined' && isOnline));
 }
 function goLobby(){
+  if(UI.SOLO){ goHub(); return; } // there is no choice of a way to play to go back to
   if(isOnline && roomRef) roomRef.child('players/'+myOnlineSeat+'/present').set(false).catch(()=>{});
   if(window.HostHandoff) HostHandoff.stop();
   cleanupOnlineListeners();
@@ -1393,7 +1394,7 @@ function goLobby(){
 }
 function goHub(){
   cleanupOnlineListeners();
-  window.location.href = './index.html';
+  window.location.href = UI.HUB;
 }
 function goHome(){
   cleanupOnlineListeners();
@@ -2328,6 +2329,8 @@ const SplashScreen = {
   start(){
     if(this._startedAt!==null) return;
     if(openedForRules()){ this._done = true; this._startedAt = 0; document.getElementById('splash-screen').remove(); openInstructions(()=>offerOnlineRejoin(showResumeGamePrompt)); return; }
+    // From "השירותים": straight to the game against the computer, or to the one that was left in the middle.
+    if(UI.SOLO){ this._done = true; this._startedAt = 0; document.getElementById('splash-screen').remove(); chooseMode('computer'); showResumeGamePrompt(); return; }
     this._startedAt = performance.now();
     const fill = document.getElementById('splash-bar-fill');
     const status = document.getElementById('splash-status');
