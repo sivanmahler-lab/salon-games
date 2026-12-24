@@ -3,13 +3,15 @@
    to the Supabase Edge Function "notify" (code in supabase/functions/notify), which sends it on to ntfy from the
    server. The ntfy topic is kept there as a secret and is not in the site's code.
 
-   A message each time a game actually starts (in a room, or in "one phone for everyone"),
-   and one summary at the end of the evening (the games, how many times each, who played and how long it lasted).
+   A message each time a game actually starts, in every salon (the card games send theirs from cards/js/ui/started.js).
+   The relay makes one summary a day of them (.github/workflows/daily-summary.yml) and drops the one of each evening (the games, how many times each, who played and how long it lasted).
    Nothing is sent when someone joins, opens a room or opens the site, and nothing for practice on your own.
    No room code, secret words, answers or scores are sent. */
 
 import { SUPABASE_URL } from "./roomSync";
 import { GAME_DEFS } from "../constants/theme";
+import { GAME_NAMES } from "../data/gameNames";
+import { trackStart } from "./stats";
 
 const RELAY = `${SUPABASE_URL}/functions/v1/notify`;
 
@@ -32,18 +34,26 @@ function timed(promise, ms) {
 }
 
 /* "A game is on": the game's name, who plays (names as typed), and the mode. The relay adds the time.
-   mode: "room" (TV with phones) or "solo" (one phone for everyone). names may be empty (the Psychologist on one phone has none). */
+   mode: "room" (TV with phones), "solo" (one phone for everyone) or "calm" (one screen, no names). names may be empty (the Psychologist on one phone has none). */
 export function notifyGameStart({ game, names = [], mode, namesLabel = "שחקנים" }) {
   const list = names.map((n) => String(n || "").trim()).filter(Boolean).slice(0, 12);
   send({ type: "game_start", game, names: list, mode, namesLabel });
 }
 
+// A game of one shared screen without names (סלון רגוע and המחסן): when the first card is answered.
+export function calmStarted(id) {
+  trackStart(id, "calm", null);
+  notifyGameStart({ game: GAME_NAMES[id], mode: "calm" });
+}
+
 /* One phone: once for every game that is opened, however many rounds are played in it. */
 try { sessionStorage.removeItem("salon-solo-alerted"); } catch (e) { /* the old flag, no longer used */ }
-export function notifySoloStartOnce(info) {
+export function notifySoloStartOnce({ id, ...info }) {
   const first = !solo.counted;
   noteSolo(info);
-  if (first) notifyGameStart({ ...info, mode: "solo" });
+  if (!first) return;
+  trackStart(id, "solo", info.namesLabel === "קבוצות" ? null : (info.names || []).filter(Boolean).length);
+  notifyGameStart({ ...info, mode: "solo" });
 }
 
 /* The summary at the end of an evening. games: [{ game, times }]. late: the room was left without being closed, and the

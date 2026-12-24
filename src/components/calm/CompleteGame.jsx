@@ -7,6 +7,7 @@ import { THINGS } from "../../art/things";
 import { INK, CREAM, PAPER, MUSTARD, CLAY, CLAY_DARK } from "../../art/people";
 import { Stage, Person, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import { frieze, fit, fitText } from "../warm/Table";
+import { calmStarted } from "../../utils/notify";
 import { useScrollTop } from "../../utils/extras";
 import { TO_CALM, TO_STORE, TO_HOME } from "../../utils/nav";
 import { look, storeLook, WAVES, moveByArrows } from "./room";
@@ -94,6 +95,7 @@ export default function CompleteGame({ game, level, light, onLobby, onHome, onDo
     if (picked !== null || !ready()) return;
     setRound((r) => ({ ...r, picked: o }));
     setCount((n) => n + 1);
+    if (count === 0) calmStarted(game);
     if (o === p.end) setHits((n) => n + 1);
   };
   const next = () => {

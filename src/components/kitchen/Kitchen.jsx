@@ -5,6 +5,7 @@ import { Stage, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import { fit, fitText } from "../warm/Table";
 import WhoFor, { WHO, WHO_TITLE } from "../common/WhoFor";
 import { TO_HOME } from "../../utils/nav";
+import { trackStart } from "../../utils/stats";
 import { useScrollTop } from "../../utils/extras";
 import { loadPlay, savePlay, isRight, inClues, shortDate, shareText, LINK } from "../../utils/riddle";
 
@@ -36,7 +37,7 @@ function Riddle({ riddle, wide, onHome }) {
   const n = riddle.clues.length;
   const open = Math.min(play.open, n);
   const done = !!play.end;
-  const keep = (p) => { setPlay(p); savePlay(p); };
+  const keep = (p) => { if (p.end && !play.end) trackStart("riddle", "kitchen", null); setPlay(p); savePlay(p); }; // only the daily summary counts it
   useScrollTop(play.end);
   useEffect(() => { if (done) box.current?.querySelector("[data-share]")?.focus({ preventScroll: true }); }, [done]);
 

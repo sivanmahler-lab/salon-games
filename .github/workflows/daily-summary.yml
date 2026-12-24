@@ -1,0 +1,27 @@
+name: Daily summary (סיכום יומי)
+
+# One notification a day, just after midnight in Israel: how many games were played today, and which.
+# GitHub may start it some minutes late. Run by hand, it shows yesterday's numbers, and sends them only if "send" is marked.
+on:
+  schedule:
+    - cron: "5 21 * * *" # midnight in Israel in summer
+    - cron: "5 22 * * *" # and in winter
+  workflow_dispatch:
+    inputs:
+      send:
+        description: "לשלוח גם לטלגרם"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/scripts/daily-summary.mjs
+        env:
+          CRON: ${{ github.event.schedule }}
+          SEND: ${{ (github.event_name == 'schedule' || inputs.send) && 'yes' || 'no' }}

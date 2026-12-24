@@ -16,7 +16,7 @@ const GAMES = { alias: AliasSolo, who: WhoSolo, psy: PsySolo, lexquiz: LexiconQu
 export default function SoloApp({ game }) {
   const nav = useContext(NavContext);
   useScrollTop(game);
-  useEffect(() => { trackStart(game, "solo", null); soloGameOpened(); }, [game]);
+  useEffect(() => { if (game === "lexquiz" || game === "boggle1") trackStart(game, "solo", null); soloGameOpened(); }, [game]); // the others are counted when they really start (notifySoloStartOnce)
   const out = (go) => () => { soloLeft(); go(); };
   const toLobby = out(nav.toLobby);
   const Game = GAMES[game];

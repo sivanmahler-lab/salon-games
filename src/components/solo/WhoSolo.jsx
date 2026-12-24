@@ -75,7 +75,7 @@ export default function WhoSolo({ onBack }) {
     // a new random order every game, fixed until it ends
     const list = newOrder(typed.map((name, i) => ({ id: i, name })), typed.indexOf(lastFirst)).map((i) => typed[i]);
     lastFirst = list[0] || null;
-    notifySoloStartOnce({ game: "מי אני?", names: typed });
+    notifySoloStartOnce({ id: "who", game: "מי אני?", names: typed });
     setPlayers(list);
     setTotals({});
     setTurn(0);

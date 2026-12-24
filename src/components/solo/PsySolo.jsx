@@ -53,7 +53,7 @@ export default function PsySolo({ onBack }) {
             ))}
           </ol>
         </Section>
-        <div className="mt-8"><Btn full variant="success" onClick={() => { notifySoloStartOnce({ game: "הפסיכולוג" }); setStage("ask"); }}>מוכנים, מישהו יוצא</Btn></div>
+        <div className="mt-8"><Btn full variant="success" onClick={() => { notifySoloStartOnce({ id: "psy", game: "הפסיכולוג" }); setStage("ask"); }}>מוכנים, מישהו יוצא</Btn></div>
       </SoloScreen>
     );
   }
