@@ -247,7 +247,6 @@ function tap(loc){
   if(loc==='trash' && sel==='drawn') return act({do:'throw'});
   if(loc==='big'){ if(R.canOpen(S)) return act({do:'open'}); if(R.canTurnOver(S)) return act({do:'over'}); return; }
   if(again){
-    if(R.canPut(S, loc, 'mid')) return act({do:'put', from:loc, to:'mid'});
     if(loc!=='drawn') sel = null;
     render(); return;
   }
