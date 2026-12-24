@@ -22,6 +22,7 @@ const cards = (game) => () => { window.location.href = `${CARDS_URL}${game}.html
 const FIRST = [
   ["whist", "וויסט", "מול המחשב, מכריזים ומדייקים", "cards", cards("whist")],
   ["sheshiyot", "שישיות", "מול המחשב, הכי מעט נקודות", "cards", cards("sheshiyot")],
+  ["touch", "טאצ׳", "מול המחשב, לא לפספס את האמצע", "cards", cards("touch")],
   ["boggle", "קוביות", "90 שניות, כמה מילים תמצאו?", "party", "boggle1"],
   ["lexicon", "לקסיקון", "מילה לועזית, מה הפירוש?", "party", "lexquiz"],
 ];
@@ -64,7 +65,7 @@ function Wide({ wall, level, onLevel, onHome, first, calm }) {
         <h2 style={{ ...title, fontSize: 64 }}>{WHO_TITLE}</h2>
         <p style={{ margin: 0, fontWeight: 800, fontSize: 36, lineHeight: 1.25, textWrap: "pretty" }}>{WHO.washroom}</p>
       </section>
-      {first.map((g, k) => door(g, 1870 - 437 - k * 461, 356, 437, 270, 178, 56))}
+      {first.map((g, k) => door(g, 1870 - 350 - k * 367.5, 356, 350, 270, 178, 56))}
       <section role="group" aria-label={LEVEL} style={{ ...at(50, 646, 1820, 82), display: "flex", alignItems: "center", gap: 24, color: INK }}>
         <h2 style={{ ...title, margin: "0 0 0 16px", fontSize: 66, whiteSpace: "nowrap" }}>{LEVEL}</h2>
         {LEVELS.map(([id, name]) => <button key={id} data-level={id} aria-pressed={level === id} onClick={() => onLevel(id)} style={{ font: "800 40px Heebo, sans-serif", lineHeight: 1, width: 280, height: 78, color: INK, background: level === id ? MUSTARD : PAPER, border: `${level === id ? 7 : 4}px solid ${INK}`, borderRadius: 16, cursor: "pointer" }}>{name}</button>)}
@@ -93,7 +94,7 @@ function Tall({ wall, level, onLevel, onHome, first, calm }) {
       </header>
       <div className="flex flex-1 flex-col gap-3 px-4 py-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}>
         <WhoFor id="washroom" />
-        <div className="grid grid-cols-2 gap-3">{first.map((g) => door(g))}</div>
+        <div className="grid grid-cols-2 gap-3">{first.map((g, k) => door(g, k === first.length - 1))}</div>
         <section role="group" aria-label={LEVEL} className="flex flex-wrap items-center gap-2.5">
           <h2 className="w-full" style={{ ...title, fontSize: "min(1.9rem, 8vw)" }}>{LEVEL}</h2>
           {LEVELS.map(([id, name]) => <button key={id} data-level={id} aria-pressed={level === id} onClick={() => onLevel(id)} className="min-w-0 flex-1 rounded-xl font-extrabold" style={{ minHeight: 48, fontSize: "min(1.2rem, 5vw)", color: INK, background: level === id ? MUSTARD : PAPER, border: `${level === id ? 4 : 2}px solid ${INK}` }}>{name}</button>)}

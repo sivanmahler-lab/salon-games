@@ -1,14 +1,15 @@
 // Minimal service worker: caches the app shell (the game pages + icons) so the
-// lobby and both games' vs-computer/local modes still open after the first visit, even
+// lobby and the games' vs-computer/local modes still open after the first visit, even
 // with no connection. Online multiplayer still needs a live network for Firebase either
 // way, so this deliberately does NOT try to cache or intercept anything Firebase-related.
 // Bump this number whenever a deploy must not be served from an old cache: the activate handler
 // below deletes every older cache of the card games. The rest of the site keeps its own caches on the same address.
-const CACHE_NAME = 'card-games-v38';
+const CACHE_NAME = 'card-games-v39';
 const APP_SHELL = [
   './index.html',
   './whist.html',
   './sheshiyot.html',
+  './touch.html',
   './tv.html',
   './manifest.json',
   './icon-192.png',
@@ -24,6 +25,9 @@ const APP_SHELL = [
   './js/ui/whist.css',
   './js/ui/sheshiyot-view.js',
   './js/ui/sheshiyot.css',
+  './js/touch-rules.js',
+  './js/ui/touch-view.js',
+  './js/ui/touch.css',
   './js/ui/tv.js',
   './js/ui/tv.css',
   './js/ui/speech-bubbles.js',

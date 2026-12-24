@@ -155,13 +155,15 @@ function nextLook(cur, taken){
   return cur;
 }
 
-// Two people at a small round table with cards on it: the opening picture. game: 'whist' | 'six'
+// Two people at a small round table with cards on it: the opening picture. game: 'whist' | 'six' | 'touch'
 const tiny = (r, s, x, y, w, rot) => '<g transform="translate('+x+' '+y+') rotate('+rot+') scale('+w/100+')"><rect width="100" height="142" rx="10" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="3"/>'+cardFace(r,s).replace(/^<svg[^>]*>|<\/svg>$/g,'')+'</g>';
 const tinyBack = (x, y, w) => '<g transform="translate('+x+' '+y+') scale('+w/208+')"><rect width="208" height="295" rx="18" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="6"/>'+cardBack.replace(/^<svg[^>]*>|<\/svg>$/g,'')+'</g>';
 function hero(game){
   const rays = Array.from({length:22}, (_,k)=>{ const a = Math.PI*k/11, b = a+Math.PI/22; return '<path d="M300 190L'+(300+520*Math.cos(a)).toFixed(0)+' '+(190+520*Math.sin(a)).toFixed(0)+'L'+(300+520*Math.cos(b)).toFixed(0)+' '+(190+520*Math.sin(b)).toFixed(0)+'z" fill="#EDBE68"/>'; }).join('');
-  const who = game==='six' ? [1,4] : [3,6];
-  const cards = game==='six'
+  const who = game==='six' ? [1,4] : game==='touch' ? [2,0] : [3,6];
+  const cards = game==='touch'
+    ? tiny('3','h',166,62,64,-12)+tiny('4','h',372,48,64,12)+'<g transform="rotate(-5 300 70)"><path d="M212 22H388V104H318L300 126L286 104H212z" fill="'+CLAY_DARK+'" stroke="'+INK+'" stroke-width="5" stroke-linejoin="round"/><text x="300" y="88" text-anchor="middle" font-family="Karantina, sans-serif" font-weight="700" font-size="80" fill="'+PAPER+'">טאצ׳!</text></g>'
+    : game==='six'
     ? [0,1,2,3,4,5].map(k=>k===4 ? tiny('7','h',223+(k%3)*54,34+Math.floor(k/3)*70,46,0) : tinyBack(223+(k%3)*54,34+Math.floor(k/3)*70,46)).join('')
     : tiny('A','s',198,72,56,-16)+tiny('K','h',240,54,56,-5)+tiny('Q','c',286,52,56,5)+tiny('J','d',332,60,56,16);
   return '<svg class="hero-art" viewBox="0 0 600 190" aria-hidden="true">'+rays+'<g transform="translate(96 206) scale(.64)">'+person(who[0],'table')+'</g><g transform="translate(504 206) scale(.64)">'+person(who[1],'table')+'</g>'+cards+'</svg>';

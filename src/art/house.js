@@ -4,9 +4,9 @@ import { person, INK as K, CLAY as R, MUSTARD as Y, CREAM as C, PAPER as P, PETR
 import { THINGS as OLD } from "./things";
 
 export const PARTY_ROOMS = ["whoami", "shrink", "alias", "lexicon", "imposter", "boggle", "five"];
-export const CARD_ROOMS = ["whist", "sheshiyot"];
+export const CARD_ROOMS = ["whist", "sheshiyot", "touch"];
 export const CALM_ROOMS = ["proverbs", "songs", "then", "first", "mix"];
-const NAMES = { proverbs: "משלימים פתגם", songs: "ממשיכים את השיר", then: "אז והיום", first: "מה קדם למה?", mix: "קצת מהכול", whoami: "מי אני?", shrink: "הפסיכולוג", alias: "רמזים", lexicon: "לקסיקון", imposter: "המתחזה", boggle: "קוביות", five: "החמישייה", whist: "וויסט", sheshiyot: "שישיות" };
+const NAMES = { proverbs: "משלימים פתגם", songs: "ממשיכים את השיר", then: "אז והיום", first: "מה קדם למה?", mix: "קצת מהכול", whoami: "מי אני?", shrink: "הפסיכולוג", alias: "רמזים", lexicon: "לקסיקון", imposter: "המתחזה", boggle: "קוביות", five: "החמישייה", whist: "וויסט", sheshiyot: "שישיות", touch: "טאצ׳" };
 export const WALLS = { party: [Y, "#EFC476"], cards: [R, "#D06B4E"], calm: [G, GL] };
 
 const txt = (x, y, t, z, c = K, font = "Karantina", w = 700) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${font}, sans-serif" font-weight="${w}" font-size="${z}" fill="${c}">${t}</text>`;
@@ -26,6 +26,7 @@ const THINGS = {
   five: `<circle cy="-74" r="58" fill="${P}" stroke="${K}" stroke-width="3"/><circle cy="-74" r="42" fill="${R}"/><circle cy="-74" r="27" fill="${P}"/>${txt(0, -57, "5", 46)}<path d="M-22-18L-34 0M22-18L34 0" stroke="${K}" stroke-width="7"/>`,
   whist: fan([["♠", K], ["♥", CRED], ["♣", K], ["♦", CRED]]),
   sheshiyot: fan([["6", K], ["6", CRED], ["6", K]]),
+  touch: fan([["3", CRED], ["4", CRED]]) + `<path d="M-62-74H62V-26H14L0-10L-10-26H-62z" fill="#A8452F" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>${txt(0, -35, "טאצ׳!", 50, P)}`,
   proverbs: who(5, -24, 0.5) + `<path d="M4-152H72V-104H32L18-90V-104H4z" fill="${P}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>${txt(38, -94, "״ ״", 58, R)}` + desk,
   songs: `<g transform="translate(0 -56) scale(.74)">${OLD.record}</g><path d="M34-118V-146L62-152V-124" fill="none" stroke="${K}" stroke-width="5"/><circle cx="28" cy="-117" r="7" fill="${K}"/><circle cx="56" cy="-123" r="7" fill="${K}"/>`,
   then: `<g transform="translate(0 -60) scale(.76)">${OLD.dial}</g>`,

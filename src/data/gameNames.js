@@ -3,7 +3,7 @@
 export const GAME_NAMES = {
   whoami: "מי אני?", shrink: "הפסיכולוג", alias: "רמזים", lexicon: "לקסיקון", imposter: "המתחזה", boggle: "קוביות", five: "החמישייה",
   who: "מי אני?", psy: "הפסיכולוג", lexquiz: "חידון לקסיקון", boggle1: "אימון קוביות",
-  whist: "וויסט", sheshiyot: "שישיות",
+  whist: "וויסט", sheshiyot: "שישיות", touch: "טאצ׳",
   proverbs: "משלימים פתגם", songs: "ממשיכים את השיר", then: "אז והיום", first: "מה קדם למה?", mix: "קצת מהכול",
   year: "מה קרה השנה?", riddle: "החידה היומית",
 };

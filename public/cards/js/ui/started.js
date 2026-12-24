@@ -4,7 +4,7 @@
 (function(){
   const BASE = 'https://sshfawsafagentkefere.supabase.co';
   const KEY = 'sb_publishable_alsSqoA6sGOTUzG7HRCwqA_9MVgNxpK'; // public, the one the site uses in the browser
-  const NAMES = {whist:'וויסט', sheshiyot:'שישיות'};
+  const NAMES = {whist:'וויסט', sheshiyot:'שישיות', touch:'טאצ׳'};
   function post(path, headers, body){
     try{ fetch(BASE+path, {method:'POST', headers:{'Content-Type':'application/json', ...headers}, body:JSON.stringify(body)}).catch(()=>{}); }catch(e){}
   }
