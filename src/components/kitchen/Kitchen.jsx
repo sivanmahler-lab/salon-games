@@ -111,10 +111,9 @@ function Frame({ wide, onHome, day, lift, children }) {
       </header>
       <svg aria-hidden="true" viewBox={`0 0 ${vw} 150`} preserveAspectRatio="xMidYMax slice" className="kitchen-view block w-full shrink-0" style={{ height: "min(150px, 20vh)", borderBottom: `4px solid ${INK}` }} {...raw(kitchen(vw, 150, { lift }))} />
       <div className="flex flex-1 flex-col gap-3 px-4 pb-5 pt-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}>
-        {!lift && <WhoFor id="kitchen" />}
+        <WhoFor id="kitchen" />
         {day && <p className="text-center font-extrabold" style={{ margin: 0, color: CREAM, fontSize: "min(1.1rem, 4.8vw)" }}>{day}</p>}
         {children}
-        {lift && <WhoFor id="kitchen" />}
       </div>
     </div>
   );
