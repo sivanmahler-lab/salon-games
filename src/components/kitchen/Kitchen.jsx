@@ -3,6 +3,7 @@ import { INK, PAPER, CREAM, CLAY_DARK, MUSTARD, PETROL, SAGE_LIGHT } from "../..
 import { kitchen } from "../../art/kitchen";
 import { Stage, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import { fit, fitText } from "../warm/Table";
+import WhoFor, { WHO, WHO_TITLE } from "../common/WhoFor";
 import { TO_HOME } from "../../utils/nav";
 import { useScrollTop } from "../../utils/extras";
 import { loadPlay, savePlay, isRight, inClues, shortDate, shareText, LINK } from "../../utils/riddle";
@@ -91,6 +92,10 @@ function Frame({ wide, onHome, day, lift, children }) {
             </div>
             <button onClick={onHome} style={{ font: "800 42px Heebo, sans-serif", lineHeight: "58px", color: INK, background: "transparent", border: `4px solid ${INK}`, borderRadius: 12, padding: "14px 34px", cursor: "pointer" }}>{TO_HOME}</button>
           </header>
+          <section data-who="" style={{ ...at(40, 172, 640, 306), boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, padding: "0 34px", background: PAPER, color: INK, border: `5px solid ${INK}`, borderRadius: 18 }}>
+            <h2 style={{ ...big, fontSize: 80 }}>{WHO_TITLE}</h2>
+            <p style={{ margin: 0, fontWeight: 800, fontSize: 36, lineHeight: 1.28, textWrap: "pretty" }}>{WHO.kitchen}</p>
+          </section>
           {children}
         </Stage>
       </div>
@@ -106,8 +111,10 @@ function Frame({ wide, onHome, day, lift, children }) {
       </header>
       <svg aria-hidden="true" viewBox={`0 0 ${vw} 150`} preserveAspectRatio="xMidYMax slice" className="kitchen-view block w-full shrink-0" style={{ height: "min(150px, 20vh)", borderBottom: `4px solid ${INK}` }} {...raw(kitchen(vw, 150, { lift }))} />
       <div className="flex flex-1 flex-col gap-3 px-4 pb-5 pt-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}>
+        {!lift && <WhoFor id="kitchen" />}
         {day && <p className="text-center font-extrabold" style={{ margin: 0, color: CREAM, fontSize: "min(1.1rem, 4.8vw)" }}>{day}</p>}
         {children}
+        {lift && <WhoFor id="kitchen" />}
       </div>
     </div>
   );

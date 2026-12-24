@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { INK, PAPER, MUSTARD, CLAY_DARK } from "../../art/people";
 import { CALM_ROOMS, WALLS, room } from "../../art/house";
 import { Stage, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
+import WhoFor, { WHO, WHO_TITLE } from "../common/WhoFor";
 import { useScrollTop } from "../../utils/extras";
 import { TO_HOME } from "../../utils/nav";
 import { look, WAVES, LEVELS, moveByArrows } from "./room";
@@ -10,7 +11,6 @@ import { look, WAVES, LEVELS, moveByArrows } from "./room";
 
 const raw = (html) => ({ dangerouslySetInnerHTML: { __html: html } });
 export const CALM_TITLE = "הלובי הרגוע";
-const WHO = "לסבים ולסבתות, למשפחה של כמה דורות ולמפגש במועדון. כולם מול מסך אחד, בלי טלפונים, בלי שעון ובלי ניקוד.";
 const ASK = "איזו רמה?";
 const GAMES = {
   proverbs: ["משלימים פתגם", "למי שאוהב מילים וחוכמה של פעם"],
@@ -44,8 +44,8 @@ function Wide({ c, level, onLevel, onGame, onHome }) {
         <button onClick={onHome} style={{ font: "800 46px Heebo, sans-serif", lineHeight: "58px", whiteSpace: "nowrap", color: INK, background: "transparent", border: `4px solid ${INK}`, borderRadius: 12, padding: "14px 40px", cursor: "pointer" }}>{TO_HOME}</button>
       </header>
       <section data-who="" style={{ ...at(50, 158, 1820, 150), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 56, padding: "0 50px", background: PAPER, color: INK, border: `5px solid ${INK}`, borderRadius: 18 }}>
-        <h2 style={{ margin: 0, flex: "none", fontFamily: DISPLAY, fontWeight: 700, fontSize: 84, lineHeight: 1, whiteSpace: "nowrap" }}>למי זה מתאים?</h2>
-        <p style={{ margin: 0, fontWeight: 800, fontSize: 41, lineHeight: 1.28 }}>{WHO}</p>
+        <h2 style={{ margin: 0, flex: "none", fontFamily: DISPLAY, fontWeight: 700, fontSize: 84, lineHeight: 1, whiteSpace: "nowrap" }}>{WHO_TITLE}</h2>
+        <p style={{ margin: 0, fontWeight: 800, fontSize: 41, lineHeight: 1.28 }}>{WHO.calm}</p>
       </section>
       <section role="group" aria-label={ASK} style={{ ...at(50, 326, 1820, 108), display: "flex", alignItems: "center", gap: 28, color: INK }}>
         <h2 style={{ margin: "0 50px 0 0", fontFamily: DISPLAY, fontWeight: 700, fontSize: 84, lineHeight: 1, whiteSpace: "nowrap" }}>{ASK}</h2>
@@ -70,10 +70,7 @@ function Tall({ c, level, onLevel, onGame, onHome }) {
         <button onClick={onHome} className="shrink-0 rounded-xl px-3.5 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 50, fontSize: "min(1.2rem, 4.8vw)", color: INK, background: "transparent", whiteSpace: "nowrap" }}>{TO_HOME}</button>
       </header>
       <div className="flex flex-1 flex-col gap-3 px-4 py-3">
-        <section data-who="" className="rounded-2xl px-4 py-3" style={{ background: PAPER, border: `3px solid ${INK}` }}>
-          <h2 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: "min(2.2rem, 9.4vw)", lineHeight: 1 }}>למי זה מתאים?</h2>
-          <p className="font-bold" style={{ margin: "6px 0 0", fontSize: "min(1.15rem, 4.8vw)", lineHeight: 1.35 }}>{WHO}</p>
-        </section>
+        <WhoFor id="calm" />
         <section role="group" aria-label={ASK} className="flex items-center gap-2.5">
           <h2 className="shrink-0" style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: "min(2rem, 8.4vw)", lineHeight: 1 }}>{ASK}</h2>
           {LEVELS.map(([id, name]) => <button key={id} data-level={id} aria-pressed={level === id} onClick={() => onLevel(id)} className="min-w-0 flex-1 rounded-xl font-extrabold" style={{ minHeight: 54, fontSize: "min(1.35rem, 5.6vw)", color: INK, background: level === id ? MUSTARD : PAPER, border: `${level === id ? 4 : 2}px solid ${INK}` }}>{name}</button>)}

@@ -5,6 +5,7 @@ import { TO_HOME, TO_LOBBY } from "../../utils/nav";
 import { INK, CLAY_DARK, MUSTARD, CREAM, PAPER } from "../../art/people";
 import { PARTY_ROOMS, WALLS, room } from "../../art/house";
 import { WarmBackground, DISPLAY } from "../warm/Art";
+import WhoFor from "../common/WhoFor";
 import HowToPlay from "../common/HowToPlay";
 
 /* The party floor on a phone, before an evening is open: a room for every game. An evening with a code opens from the
@@ -79,6 +80,7 @@ export default function PartyFloor({ onHome, onOpen, onSolo, game, setGame }) {
         </div>
       ) : (
         <div className="relative flex flex-1 flex-col gap-3 px-4 py-3">
+          <WhoFor id="party" />
           <button onClick={() => onOpen(null)} className="text-xl" style={bold(CLAY_DARK, PAPER)}>פותחים ערב ומקבלים קוד</button>
           <Rooms onPick={setGame} />
           <div className="mt-auto">{links}</div>
