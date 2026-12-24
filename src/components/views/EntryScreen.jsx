@@ -111,14 +111,14 @@ function HomeWide({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp 
             <span style={{ fontWeight: 800, fontSize: 31, whiteSpace: "nowrap" }}>{room.note}</span>
           </span>} />
       ))}
-      <div style={{ ...at(28, 972, 1364, 96), display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
-        {open && <button onClick={onBackIn} style={line(light ? CLAY_DARK : MUSTARD, light ? PAPER : INK)}>חזרה לערב</button>}
+      <div style={{ ...at(28, 972, 1864, 96), display: "flex", alignItems: "center", gap: 28 }}>
         <button onClick={onCode} style={line("transparent", ink)}>יש לי קוד</button>
-      </div>
-      <div style={{ ...at(1400, 972, 500, 96), display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
-        <button onClick={onHelp} style={{ ...quiet, fontSize: 30 }}>איך משחקים?</button>
-        {open?.host && <button onClick={onEnd} style={{ ...quiet, fontSize: 30 }}>סיום הערב</button>}
-        <LookButton size={46} style={{ ...quiet, display: "flex", padding: 10 }} />
+        {open && <button onClick={onBackIn} style={line(light ? CLAY_DARK : MUSTARD, light ? PAPER : INK)}>חזרה לערב</button>}
+        <div style={{ marginRight: "auto", display: "flex", alignItems: "center", gap: 24 }}>
+          {open?.host && <button onClick={onEnd} style={{ ...quiet, fontSize: 30 }}>סיום הערב</button>}
+          <button onClick={onHelp} style={{ ...quiet, fontSize: 30 }}>איך משחקים?</button>
+          <LookButton size={46} style={{ ...quiet, display: "flex", padding: 10 }} />
+        </div>
       </div>
     </Stage>
   );
@@ -183,13 +183,14 @@ function HomePhone({ light, floors, annex, open, onBackIn, onEnd, onCode, onHelp
         </PhoneScene>
       </div>
       <nav data-foot="" className="shrink-0" style={{ background: ground, borderTop: `3px solid ${light ? INK : CREAM}`, paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
-        <div className="mx-auto flex max-w-[480px] flex-wrap items-center justify-center gap-x-2.5 px-3 py-1 text-sm font-bold">
-          {open && <button onClick={onBackIn} className="flex-1 text-base" style={{ ...(light ? btn(CLAY_DARK, PAPER) : btn(MUSTARD, INK)), minHeight: 44, whiteSpace: "nowrap" }}>חזרה לערב</button>}
+        <div className="mx-auto flex max-w-[480px] flex-wrap items-center justify-between gap-x-2.5 px-4 py-1 text-sm font-bold">
           <button onClick={onCode} style={{ ...btn("transparent", ink, ink), minHeight: 44, padding: "0 .9rem", whiteSpace: "nowrap" }}>יש לי קוד</button>
-          {open && <span className="h-0 basis-full" />}
-          <button onClick={onHelp} className="px-1 underline underline-offset-4" style={small}>איך משחקים?</button>
-          {open?.host && <button onClick={onEnd} className="px-1 underline underline-offset-4" style={small}>סיום הערב</button>}
-          <LookButton className="flex items-center justify-center" style={{ ...small, minWidth: 44 }} />
+          {open && <button onClick={onBackIn} className="flex-1 text-base" style={{ ...(light ? btn(CLAY_DARK, PAPER) : btn(MUSTARD, INK)), minHeight: 44, whiteSpace: "nowrap" }}>חזרה לערב</button>}
+          <div className="mr-auto flex items-center gap-x-2.5">
+            {open?.host && <button onClick={onEnd} className="px-1 underline underline-offset-4" style={small}>סיום הערב</button>}
+            <button onClick={onHelp} className="px-1 underline underline-offset-4" style={small}>איך משחקים?</button>
+            <LookButton className="flex items-center justify-center" style={{ ...small, minWidth: 44 }} />
+          </div>
         </div>
       </nav>
     </div>
