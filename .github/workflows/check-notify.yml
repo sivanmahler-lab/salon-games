@@ -8,7 +8,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          U="https://sshfawsafagentkefere.supabase.co/functions/v1/notify"
-          echo "== preflight"; curl -sS -m 30 -i -X OPTIONS -H "Origin: https://salongames.co.il" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type" "$U" | grep -i "^HTTP\|access-control"
-          echo "== unknown message (sends nothing)"; curl -sS -m 30 -i -X POST -H "Origin: https://salongames.co.il" -H "Content-Type: application/json" -d '{"type":"note","note":"x"}' "$U" | grep -i "^HTTP\|access-control\|result"
-          echo "== game with a wrong name (sends nothing)"; curl -sS -m 30 -X POST -H "Content-Type: application/json" -d '{"type":"game_start","game":"zzz","names":["a"],"mode":"room"}' "$U"
+          B="https://sshfawsafagentkefere.supabase.co"; K="sb_publishable_alsSqoA6sGOTUzG7HRCwqA_9MVgNxpK"
+          echo "== version (sends nothing)"; curl -sS -m 30 -w " %{http_code}\n" -X POST -H "Content-Type: application/json" -d '{"type":"evening_summary","games":[]}' "$B/functions/v1/notify"
+          echo "== last games"; curl -sS -m 30 -H "apikey: $K" "$B/rest/v1/game_starts?select=game,mode,players,created_at&order=created_at.desc&limit=8"; echo; date -u
