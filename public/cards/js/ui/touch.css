@@ -26,10 +26,8 @@
 #middle .slot{width:var(--cw);height:100%;aspect-ratio:auto;}
 #middle .slot.empty{border:2px dashed rgba(245,230,201,.55);display:flex;align-items:center;justify-content:center;}
 #middle .slot.empty svg{width:46%;height:auto;opacity:.75;}
-/* what is chosen, and where it can go */
+/* what is chosen */
 .sel .card.top{transform:translateY(-6%);box-shadow:0 0 0 4px var(--mustard),0 0 0 6px var(--ink);z-index:40 !important;}
-.goal{cursor:pointer;} .row.goal{box-shadow:0 0 0 3px var(--mustard);background:rgba(242,182,50,.3);}
-.heap.goal .slot,#middle .slot.goal{box-shadow:0 0 0 4px var(--mustard),0 0 0 6px var(--ink);}
 .card.last{box-shadow:0 0 0 3px var(--mustard),0 0 0 4.5px var(--ink);}
 .card.missed{box-shadow:0 0 0 5px var(--clay),0 0 0 7px var(--paper);z-index:41 !important;animation:pop .4s ease-out 3;}
 #touch-btn{background:var(--clay-dark) !important;color:var(--paper) !important;font-family:var(--display);font-weight:700;font-size:40px !important;}
