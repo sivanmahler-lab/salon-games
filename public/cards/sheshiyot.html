@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="js/ui/sheshiyot.css">
 <script src="js/ui/salon.js"></script>
 <script src="js/ui/common.js"></script>
+<script src="js/ui/started.js"></script>
 </head>
 <body>
 <div id="splash-screen">
@@ -386,6 +387,8 @@ async function chooseMode(m){
     return initOnlineSetup();
   }
 }
+// A new match (not every round of it).
+function tellStarted(){ cardsStarted('sheshiyot', isOnline, S.names.filter((_,p)=>S.isHuman[p] && (!S.active || S.active[p]))); }
 function startComputerGame(){
   LOOKS = {0: Salon.myLook()};
   const setup = UI.readSetup();
@@ -396,6 +399,7 @@ function startComputerGame(){
   buildRoundState([setup.name||ME_NAME, BOT_NAMES[0], BOT_NAMES[1], BOT_NAMES[2]], [true,false,false,false], [], 1, 0, active);
   showScreen('screen-game');
   renderAll();
+  tellStarted();
 }
 
 /* ============================= AUTO-SAVE / RESUME (against the computer only) ============================= */
@@ -1439,6 +1443,7 @@ function resetMatchInPlace(){
   const isHumanNow = S.isHuman.slice();
   const activeNow = S.active ? S.active.slice() : [true,true,true,true];
   buildRoundState(namesNow, isHumanNow, [], 1, 0, activeNow);
+  tellStarted();
   document.getElementById('results-panel').classList.remove('show');
   showScreen('screen-game');
   renderAll();
@@ -1498,6 +1503,7 @@ function handleResetVoteUpdate(vote, voteRef){
       // matchHistory (score history) is what actually resets; buildRoundState() takes care
       // of everything else (hands, peeked flags, deck, turn order).
       buildRoundState(S.names.slice(), S.isHuman.slice(), [], 1, 0, S.active.slice());
+      tellStarted();
       renderAll();
       pushStateToFirebase();
     }
@@ -2028,6 +2034,7 @@ async function hostStartGameNow(){
   pushStateToFirebase();
   listenForPendingActions();
   listenForResetVote();
+  tellStarted();
 }
 function startOnlineClientGame(remoteState, players){
   isOnline=true;

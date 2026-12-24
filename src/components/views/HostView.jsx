@@ -28,7 +28,6 @@ const HostApp = React.forwardRef(function HostApp({ onHome: goHome, onEnd, onAlo
   const [, bump] = useState(0);
   // The lexicon loads in the background; a game that needs it waits until it is here.
   const localDispatch = (action) => {
-    if (action.type === "START_GAME") trackStart(action.game, "room", roomRef.current.players.length);
     if (action.type === "START_GAME" && action.game === "lexicon" && !LEXICON.length) loadLexicon().then(() => rawDispatch(action)).catch(() => {});
     else rawDispatch(action);
   };
@@ -90,7 +89,9 @@ const HostApp = React.forwardRef(function HostApp({ onHome: goHome, onEnd, onAlo
     if (played <= told.current) return;
     told.current = played;
     const def = GAME_DEFS.find((g) => g.id === room.screen);
-    if (def) notifyGameStart({ game: def.title, names: room.players.map((p) => p.name), mode: "room" });
+    if (!def) return;
+    trackStart(def.id, "room", room.players.length);
+    notifyGameStart({ game: def.title, names: room.players.map((p) => p.name), mode: "room" });
   }, [played]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // One summary per room, when the evening ends: the room is closed, or the scoreboard of the end of the evening stays

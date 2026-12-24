@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { COLORS, GAME_DEFS } from "../../constants/theme";
+import { COLORS } from "../../constants/theme";
 import { Logo, GlassCard, Btn } from "../common/UIComponents";
+import { GAME_NAMES } from "../../data/gameNames";
 import { loadStats, STATS_SQL } from "../../utils/stats";
 
 /* The page for the owner: open the site with ?stats at the end of the address. Nothing is sent to anyone. */
 
 const SOLO_NAMES = { alias: "רמזים (טלפון אחד)", who: "מי אני (טלפון אחד)", psy: "הפסיכולוג (טלפון אחד)", lexquiz: "חידון לקסיקון (לבד)", boggle1: "אימון קוביות (לבד)" };
-const nameOf = (id) => SOLO_NAMES[id] || GAME_DEFS.find((g) => g.id === id)?.title || id;
+const nameOf = (id) => SOLO_NAMES[id] || GAME_NAMES[id] || id;
 const DAY = 24 * 60 * 60 * 1000;
 
 export default function StatsScreen({ onBack }) {

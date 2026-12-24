@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="js/ui/whist.css">
 <script src="js/ui/salon.js"></script>
 <script src="js/ui/common.js"></script>
+<script src="js/ui/started.js"></script>
 </head>
 <body>
 <div id="splash-screen">
@@ -1004,6 +1005,7 @@ function beginMatch(){
   S.roundHistory=[]; // one entry per finished round, for the cumulative match table
   showScreen('screen-game');
   startRound();
+  if(!isOnline || isHost) cardsStarted('whist', isOnline, S.names.filter((_,p)=>S.isHuman[p]));
 }
 
 /* ============================= ROUND SETUP ============================= */

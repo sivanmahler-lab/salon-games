@@ -47,7 +47,7 @@ export default function AliasSolo({ onBack }) {
   const renameTeam = (i, name) => setTeams(teams.map((t, idx) => (idx === i ? { ...t, name } : t)));
 
   const startGame = () => {
-    notifySoloStartOnce({ game: "רמזים", names: teams.map((t, i) => (t.name || "").trim() || `קבוצה ${i + 1}`), namesLabel: "קבוצות" });
+    notifySoloStartOnce({ id: "alias", game: "רמזים", names: teams.map((t, i) => (t.name || "").trim() || `קבוצה ${i + 1}`), namesLabel: "קבוצות" });
     setTeams(teams.map((t, i) => ({ name: (t.name || "").trim() || `קבוצה ${i + 1}`, score: 0 })));
     deck.current = shuffle(ALIAS_WORDS);
     lastFirst = shuffle(teams.map((_, i) => i).filter((i) => i !== lastFirst))[0]; // a random team opens
