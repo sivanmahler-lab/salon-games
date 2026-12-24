@@ -74,6 +74,7 @@ function Riddle({ riddle, wide, onHome }) {
 
 /* The room around the riddle: the band with the name and the way out, and the pot on the fire. */
 function Frame({ wide, onHome, day, lift, children }) {
+  const vw = Math.min(672, useViewport().w); // the width of the picture on a phone or a tablet held upright
   const css = `.salon-kitchen :focus-visible { outline: 5px solid ${MUSTARD} !important; outline-offset: 3px !important; } .salon-kitchen header :focus-visible { outline-color: ${INK} !important; }
     @keyframes kitchenSteam { 0%, 100% { transform: translateY(5px); opacity: .55 } 50% { transform: translateY(-5px); opacity: .95 } } .kitchen-steam { animation: kitchenSteam 3.6s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { .kitchen-steam { animation: none } } @media (max-height: 479px) and (orientation: landscape) { .kitchen-view { display: none !important } }`;
   if (wide) {
@@ -103,7 +104,7 @@ function Frame({ wide, onHome, day, lift, children }) {
         <h1 style={{ ...big, fontSize: "min(3rem, 12.5vw)", whiteSpace: "nowrap" }}>{TITLE}</h1>
         <button onClick={onHome} className="shrink-0 rounded-xl px-3.5 font-extrabold" style={{ border: `2px solid ${INK}`, minHeight: 48, fontSize: "min(1.15rem, 4.8vw)", background: "transparent" }}>{TO_HOME}</button>
       </header>
-      <svg aria-hidden="true" viewBox="0 0 390 150" preserveAspectRatio="xMidYMax slice" className="kitchen-view block w-full shrink-0" style={{ height: "min(150px, 20vh)", borderBottom: `4px solid ${INK}` }} {...raw(kitchen(390, 150, { lift }))} />
+      <svg aria-hidden="true" viewBox={`0 0 ${vw} 150`} preserveAspectRatio="xMidYMax slice" className="kitchen-view block w-full shrink-0" style={{ height: "min(150px, 20vh)", borderBottom: `4px solid ${INK}` }} {...raw(kitchen(vw, 150, { lift }))} />
       <div className="flex flex-1 flex-col gap-3 px-4 pb-5 pt-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}>
         {day && <p className="text-center font-extrabold" style={{ margin: 0, color: CREAM, fontSize: "min(1.1rem, 4.8vw)" }}>{day}</p>}
         {children}
