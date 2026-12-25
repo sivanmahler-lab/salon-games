@@ -237,6 +237,7 @@ function botSoon(){
 }
 
 // ---- touching the cards
+const ONLY = 'עכשיו משחקים רק עם הקלף שנפתח';
 let tapped = {loc:null, at:0};
 function tap(loc){
   if(!S || S.over) return;
@@ -247,6 +248,7 @@ function tap(loc){
   if(sel && !again && R.canPut(S, sel, loc)) return act({do:'put', from:sel, to:loc});
   if(loc==='trash' && sel==='drawn') return act({do:'throw'});
   if(loc==='big'){ if(S.big[ME].length && !S.drawn && R.smallFirst(S)){ toast('יש מקום פנוי. קודם שמים בו קלף מהקופה הקטנה'); return; } if(R.canOpen(S)) return act({do:'open'}); if(R.canTurnOver(S)) return act({do:'over'}); return; }
+  if(S.drawn && !again){ toast(loc==='small' || loc==='trash' ? ONLY : 'הקלף שנפתח לא מתאים לכאן, ועכשיו משחקים רק איתו'); return; }
   if(again){
     if(loc!=='drawn') sel = null;
     render(); return;
@@ -302,7 +304,7 @@ table.addEventListener('pointerdown', e=>{
   if(drag || !e.isPrimary || e.button || !S) return;
   const b = e.target.closest('[data-loc]'), loc = b && b.dataset.loc;
   press = loc ? {loc, id:e.pointerId, x:e.clientX, y:e.clientY} : null;
-  if(!loc || S.turn!==ME || frozen || S.over || !R.cardAt(S, loc)) return;
+  if(!loc || S.turn!==ME || frozen || S.over || !R.cardAt(S, loc) || S.drawn && loc!=='drawn') return;
   drag = {loc, id:e.pointerId, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, ghost:null};
 });
 table.addEventListener('pointermove', e=>{
@@ -324,6 +326,8 @@ table.addEventListener('pointerup', e=>{
   if(drag && e.pointerId===drag.id){ if(drag.ghost){ setTimeout(()=>dragEnd(true), 0); return; } drag = null; } // later: see js/ui/drag.js
   // Pulling the closed pile opens a card too.
   if(p && p.id===e.pointerId && (p.loc==='big' || Math.hypot(e.clientX-p.x, e.clientY-p.y)<8)){ swallow = Date.now(); tap(p.loc); }
+  // Trying to drag another card while an opened one waits.
+  else if(p && p.id===e.pointerId && S && S.turn===ME && S.drawn && !frozen && !S.over && p.loc!=='drawn' && R.cardAt(S, p.loc)){ swallow = Date.now(); toast(ONLY); }
 });
 // No fling of the page after a drag, see js/ui/drag.js.
 ['touchmove','touchend'].forEach(t=>table.addEventListener(t, e=>{ if(drag && drag.ghost && e.cancelable) e.preventDefault(); }, {passive:false}));
