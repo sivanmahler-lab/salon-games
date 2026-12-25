@@ -22,5 +22,5 @@ export function useStoreroom() {
   }, []);
   return now;
 }
-export const STORE_LINE = "pop-up משחקים מתחלפים"; // goes with the name wherever the name is
+export const STORE_LINE = "פופ-אפ משחקים משתנים"; // goes with the name wherever the name is
 export const DOOR_NOTE = { soon: "נפתח בסילבסטר", open: "פתוח הערב!", locked: "נעול כרגע" };
