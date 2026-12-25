@@ -155,21 +155,33 @@ function nextLook(cur, taken){
   return cur;
 }
 
-// Two people at a small round table with cards on it: the opening picture. game: 'whist' | 'six' | 'touch'
-const tiny = (r, s, x, y, w, rot) => '<g transform="translate('+x+' '+y+') rotate('+rot+') scale('+w/100+')"><rect width="100" height="142" rx="10" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="3"/>'+cardFace(r,s).replace(/^<svg[^>]*>|<\/svg>$/g,'')+'</g>';
-const tinyBack = (x, y, w) => '<g transform="translate('+x+' '+y+') scale('+w/208+')"><rect width="208" height="295" rx="18" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="6"/>'+cardBack.replace(/^<svg[^>]*>|<\/svg>$/g,'')+'</g>';
+// ---- The picture of each card game: its own table in play, 354 x 200. The lobby and the opening picture of each game show it,
+// and the home page has a small version of the same three (salon-games/src/art/house.js). A change here belongs there too.
+const inner = s => s.replace(/^<svg[^>]*>|<\/svg>$/g,'');
+// x, y: the middle of the card. No suit: a closed card. ring: a mustard frame.
+const tableCard = (x,y,w,r,s,rot,ring) => '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+') scale('+w/100+') translate(-50 -71)"><rect width="100" height="142" rx="9" fill="'+PAPER+'" stroke="'+(ring?MUSTARD:K)+'" stroke-width="'+(ring?9:4)+'"/>'+(s ? inner(cardFace(r,s)) : '<g transform="scale(.4808)">'+inner(cardBack)+'</g>')+'</g>';
+const tablePlace = (x,y,w,s) => '<g transform="translate('+x+' '+y+') scale('+w/100+')"><rect x="-48" y="-69" width="96" height="138" rx="9" fill="none" stroke="'+CREAM+'" stroke-opacity=".6" stroke-width="4" stroke-dasharray="11 8"/><g opacity=".6">'+suitPath(s,0,0,1.1).replace(/fill="[^"]*"/,'fill="'+CREAM+'"')+'</g></g>';
+const tableMat = (x,w) => '<path d="M'+x+' 200V24Q'+x+' 8 '+(x+16)+' 8H'+(x+w-16)+'Q'+(x+w)+' 8 '+(x+w)+' 24V200z" fill="'+PETROL+'" stroke="'+K+'" stroke-width="4"/>';
+const TABLES = {
+  // a round table, and the four cards of one trick, each in front of its player
+  whist: () => '<ellipse cx="177" cy="106" rx="160" ry="90" fill="'+K+'"/><ellipse cx="177" cy="100" rx="158" ry="90" fill="#8A5636" stroke="'+K+'" stroke-width="4"/><ellipse cx="177" cy="100" rx="142" ry="76" fill="'+PETROL+'" stroke="'+K+'" stroke-width="3"/>'
+    +tableCard(177,60,45,'K','h',5)+tableCard(102,100,45,'9','h',-8)+tableCard(252,100,45,'5','h',9)+tableCard(177,140,45,'A','h',-4),
+  // two rows of three closed cards; two of the bottom row are open, and they are a pair
+  six: () => tableMat(67,220)+[0,1,2,3,4,5].map(i=>{ const x = 111+(i%3)*66, y = i<3 ? 57 : 147; return i===3 ? tableCard(x,y,57,'6','h',0,1) : i===5 ? tableCard(x,y,57,'6','s',0,1) : tableCard(x,y,57); }).join(''),
+  // open cards on both sides and the middle between them: the two of hearts could go on the ace, and somebody noticed
+  touch: () => tableMat(22,310)+tableCard(70,55,54,'K','s')+tableCard(144,55,54,'A','h')+tablePlace(210,55,54,'s')+tableCard(284,55,54,'2','h',0,1)+tableCard(70,141,54,'7','c')+tablePlace(144,141,54,'c')+tablePlace(210,141,54,'d')+tableCard(284,141,54,'10','s')
+    +'<g transform="rotate(-4 177 140)"><path d="M108 112H246V170H108z" fill="'+CLAY_DARK+'"/><path d="M106 110H214L246 88L238 110H248V170H106z" fill="'+CLAY_DARK+'" stroke="'+K+'" stroke-width="4" stroke-linejoin="round"/><text x="177" y="159" text-anchor="middle" font-family="Karantina,sans-serif" font-weight="700" font-size="60" textLength="94" lengthAdjust="spacingAndGlyphs" fill="'+PAPER+'">טאצ׳!</text></g>'
+};
+const table = game => TABLES[game]();
+
+// Two people, and between them the table of the game: the opening picture. game: 'whist' | 'six' | 'touch'
 function hero(game){
   const rays = Array.from({length:22}, (_,k)=>{ const a = Math.PI*k/11, b = a+Math.PI/22; return '<path d="M300 190L'+(300+520*Math.cos(a)).toFixed(0)+' '+(190+520*Math.sin(a)).toFixed(0)+'L'+(300+520*Math.cos(b)).toFixed(0)+' '+(190+520*Math.sin(b)).toFixed(0)+'z" fill="#EDBE68"/>'; }).join('');
   const who = game==='six' ? [1,4] : game==='touch' ? [2,0] : [3,6];
-  const cards = game==='touch'
-    ? tiny('3','h',166,62,64,-12)+tiny('4','h',372,48,64,12)+'<g transform="rotate(-5 300 70)"><path d="M212 22H388V104H318L300 126L286 104H212z" fill="'+CLAY_DARK+'" stroke="'+INK+'" stroke-width="5" stroke-linejoin="round"/><text x="300" y="88" text-anchor="middle" font-family="Karantina, sans-serif" font-weight="700" font-size="80" fill="'+PAPER+'">טאצ׳!</text></g>'
-    : game==='six'
-    ? [0,1,2,3,4,5].map(k=>k===4 ? tiny('7','h',223+(k%3)*54,34+Math.floor(k/3)*70,46,0) : tinyBack(223+(k%3)*54,34+Math.floor(k/3)*70,46)).join('')
-    : tiny('A','s',198,72,56,-16)+tiny('K','h',240,54,56,-5)+tiny('Q','c',286,52,56,5)+tiny('J','d',332,60,56,16);
-  return '<svg class="hero-art" viewBox="0 0 600 190" aria-hidden="true">'+rays+'<g transform="translate(96 206) scale(.64)">'+person(who[0],'table')+'</g><g transform="translate(504 206) scale(.64)">'+person(who[1],'table')+'</g>'+cards+'</svg>';
+  return '<svg class="hero-art" viewBox="0 0 600 190" aria-hidden="true">'+rays+'<g transform="translate(96 206) scale(.64)">'+person(who[0],'table')+'</g><g transform="translate(504 206) scale(.64)">'+person(who[1],'table')+'</g><g transform="translate(159 27) scale(.797)">'+table(game)+'</g></svg>';
 }
 
-window.Salon = {hero, INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE, CARD_RED, PEOPLE, person, skinOf, face, fabrics, FABRICS,
+window.Salon = {hero, table, INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE, CARD_RED, PEOPLE, person, skinOf, face, fabrics, FABRICS,
   suit, suitPath, cardFace, fanFace, thumb, cardBack, frieze, edge, isRed, myLook, setMyLook, lookFor, nextLook};
 if(document.body) fabrics(); else document.addEventListener('DOMContentLoaded', fabrics);
 })();
