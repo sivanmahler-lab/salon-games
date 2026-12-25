@@ -27,7 +27,7 @@ body.hub{background:var(--cream);min-height:100vh;min-height:100svh;display:flex
 .room{position:relative;display:flex;flex-direction:column;border-bottom:14px solid var(--ink);background:var(--clay);color:var(--cream);text-align:center;text-decoration:none;overflow:hidden;}
 .room:nth-child(2){background:#D06B4E;}
 .room h2{font-size:62px;padding-top:8px;position:relative;} .room p{position:relative;margin:2px 10px 0;font-weight:800;font-size:16px;line-height:1.3;}
-.room svg{width:100%;height:auto;max-height:25vh;display:block;margin-top:auto;}
+.room svg{width:100%;height:auto;max-height:27vh;display:block;margin-top:auto;padding-top:10px;}
 .under{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:16px 16px 4px;}
 .under .btn-secondary{width:auto;margin:0;padding:6px 20px;text-decoration:none;}
 .links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px;padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 14px);margin-top:auto;}
@@ -54,9 +54,9 @@ body.hub{background:var(--cream);min-height:100vh;min-height:100svh;display:flex
 <header class="bar"><h1>לובי הקלפים</h1><a href="https://salongames.co.il/">לדף הבית</a></header>
 <section class="who"><h2>למי זה מתאים?</h2><p>לכל מי שאוהב קלפים, או רוצה ללמוד. אפשר לשחק לבד מול המחשב, או עם חברים, עד ארבעה שחקנים. כל אחד מהטלפון שלו, ביחד בסלון או מרחוק.</p></section>
 <main class="floor">
-  <a class="room" href="whist.html"><h2>וויסט</h2><p>ארבעה שחקנים, או לבד מול המחשב. מכריזים כמה לקיחות תיקחו, וצריך לדייק.</p><svg id="art-whist" viewBox="0 0 354 172" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></a>
-  <a class="room" href="sheshiyot.html"><h2>שישיות</h2><p>שניים עד ארבעה, או לבד מול המחשב. שישה קלפים הפוכים, וצריך לסיים עם הכי מעט נקודות.</p><svg id="art-six" viewBox="0 0 354 172" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></a>
-  <a class="room" href="touch.html"><h2>טאצ׳</h2><p>שניים זה מול זה, או לבד מול המחשב. מי שמפספס קלף לאמצע שומע "טאצ׳!"</p><svg id="art-touch" viewBox="0 0 354 172" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></a>
+  <a class="room" href="whist.html"><h2>וויסט</h2><p>ארבעה שחקנים, או לבד מול המחשב. מכריזים כמה לקיחות תיקחו, וצריך לדייק.</p><svg id="art-whist" viewBox="0 0 354 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></a>
+  <a class="room" href="sheshiyot.html"><h2>שישיות</h2><p>שניים עד ארבעה, או לבד מול המחשב. שישה קלפים הפוכים, וצריך לסיים עם הכי מעט נקודות.</p><svg id="art-six" viewBox="0 0 354 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></a>
+  <a class="room" href="touch.html"><h2>טאצ׳</h2><p>שניים זה מול זה, או לבד מול המחשב. מי שמפספס קלף לאמצע שומע "טאצ׳!"</p><svg id="art-touch" viewBox="0 0 354 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></a>
 </main>
 <div class="under"><button class="btn-secondary" id="have-code">יש לי קוד</button><a class="btn-secondary" href="tv.html">שולחן בטלוויזיה</a></div>
 <nav class="links"><a href="whist.html?rules=1">איך משחקים וויסט?</a><a href="sheshiyot.html?rules=1">איך משחקים שישיות?</a><a href="touch.html?rules=1">איך משחקים טאצ׳?</a></nav>
@@ -67,13 +67,22 @@ body.hub{background:var(--cream);min-height:100vh;min-height:100svh;display:flex
   <button class="btn-primary" id="code-go">נכנסים</button><button class="btn-secondary" type="button" id="code-close">סגירה</button>
 </form></div>
 <script>
-// The rooms of the floor: a fan of cards in each, as on the home page.
+// The rooms of the floor: in each one, the table of that game as it looks in play. The cards are the ones of the games.
 (function(){
-  const K='#3B2318', RED='#B4362A';
-  const fan = l => l.map(([t,c],k)=>'<g transform="rotate('+(k-(l.length-1)/2)*24+' 0 20)"><rect x="-30" y="-118" width="60" height="88" rx="8" fill="#FFFAEE" stroke="'+K+'" stroke-width="3"/><g font-family="Heebo,sans-serif" font-weight="800" text-anchor="middle" fill="'+c+'"><text x="-15" y="-90" font-size="29">'+t+'</text><text x="8" y="-46" font-size="38">'+t+'</text></g></g>').join('');
-  const draw = (id,l,extra)=>{ document.getElementById(id).innerHTML = '<path d="M47 172V130A130 126 0 0 1 307 130V172z" fill="#FFFAEE" opacity=".28"/><g transform="translate(177 168) scale(1.2)">'+fan(l)+(extra||'')+'</g>'; };
-  draw('art-whist', [['♠',K],['♥',RED],['♣',K],['♦',RED]]); draw('art-six', [['6',K],['6',RED],['6',K]]);
-  draw('art-touch', [['3',RED],['4',RED]], '<path d="M-62-74H62V-26H14L0-10L-10-26H-62z" fill="#A8452F" stroke="'+K+'" stroke-width="3" stroke-linejoin="round"/><text y="-35" text-anchor="middle" font-family="Karantina,sans-serif" font-weight="700" font-size="50" fill="#FFFAEE">טאצ׳!</text>');
+  const S = Salon, K = S.INK, inner = s => s.replace(/^<svg[^>]*>|<\/svg>$/g,'');
+  // x, y: the middle of the card. No suit: a closed card.
+  const card = (x,y,w,r,s,rot,ring) => '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+') scale('+w/100+') translate(-50 -71)"><rect width="100" height="142" rx="9" fill="'+S.PAPER+'" stroke="'+(ring?S.MUSTARD:K)+'" stroke-width="'+(ring?9:4)+'"/>'+(s ? inner(S.cardFace(r,s)) : '<g transform="scale(.4808)">'+inner(S.cardBack)+'</g>')+'</g>';
+  const place = (x,y,w,s) => '<g transform="translate('+x+' '+y+') scale('+w/100+')"><rect x="-48" y="-69" width="96" height="138" rx="9" fill="none" stroke="'+S.CREAM+'" stroke-opacity=".6" stroke-width="4" stroke-dasharray="11 8"/><g opacity=".6">'+S.suitPath(s,0,0,1.1).replace(/fill="[^"]*"/,'fill="'+S.CREAM+'"')+'</g></g>';
+  const mat = (x,w) => '<path d="M'+x+' 200V24Q'+x+' 8 '+(x+16)+' 8H'+(x+w-16)+'Q'+(x+w)+' 8 '+(x+w)+' 24V200z" fill="'+S.PETROL+'" stroke="'+K+'" stroke-width="4"/>';
+  const draw = (id,s) => { document.getElementById(id).innerHTML = s; };
+  // Whist: a round table, and the four cards of one trick, each in front of its player.
+  draw('art-whist', '<ellipse cx="177" cy="106" rx="160" ry="90" fill="'+K+'"/><ellipse cx="177" cy="100" rx="158" ry="90" fill="#8A5636" stroke="'+K+'" stroke-width="4"/><ellipse cx="177" cy="100" rx="142" ry="76" fill="'+S.PETROL+'" stroke="'+K+'" stroke-width="3"/>'
+    +card(177,60,45,'K','h',5)+card(102,100,45,'9','h',-8)+card(252,100,45,'5','h',9)+card(177,140,45,'A','h',-4));
+  // Sheshiyot: two rows of three closed cards. Two of the bottom row are open, and they are a pair.
+  draw('art-six', mat(67,220)+[0,1,2,3,4,5].map(i=>{ const x = 111+(i%3)*66, y = i<3 ? 57 : 147; return i===3 ? card(x,y,57,'6','h',0,1) : i===5 ? card(x,y,57,'6','s',0,1) : card(x,y,57); }).join(''));
+  // Touch: open cards on both sides, the middle between them. The two of hearts could go on the ace, and somebody noticed.
+  draw('art-touch', mat(22,310)+card(70,55,54,'K','s')+card(144,55,54,'A','h')+place(210,55,54,'s')+card(284,55,54,'2','h',0,1)+card(70,141,54,'7','c')+place(144,141,54,'c')+place(210,141,54,'d')+card(284,141,54,'10','s')
+    +'<g transform="rotate(-4 177 140)"><path d="M108 112H246V170H108z" fill="'+S.CLAY_DARK+'"/><path d="M106 110H214L246 88L238 110H248V170H106z" fill="'+S.CLAY_DARK+'" stroke="'+K+'" stroke-width="4" stroke-linejoin="round"/><text x="177" y="159" text-anchor="middle" font-family="Karantina,sans-serif" font-weight="700" font-size="60" textLength="94" lengthAdjust="spacingAndGlyphs" fill="'+S.PAPER+'">טאצ׳!</text></g>');
 
   const $ = id => document.getElementById(id), box = $('code-modal'), input = $('lobby-code');
   const show = on => { box.classList.toggle('show', on); UI.onlineMsg(''); if(on) input.focus(); };
