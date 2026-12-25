@@ -119,6 +119,10 @@ const thumb = skin => '<svg viewBox="0 0 60 110" aria-hidden="true"><path d="M8 
 const PETALS = Array.from({length:8}, (_,k)=>'<path d="M0 0Q14-18 0-36Q-14-18 0 0z" transform="rotate('+k*45+')" fill="'+(k%2?CLAY:CREAM)+'"/>').join("");
 const cardBack = '<svg viewBox="0 0 208 295" aria-hidden="true"><rect x="13" y="13" width="182" height="269" rx="12" fill="'+SAGE+'"/><rect x="27" y="27" width="154" height="241" rx="8" fill="none" stroke="'+PETROL+'" stroke-width="5"/><g transform="translate(104 147) scale(1.75)"><circle r="41" fill="'+PETROL+'"/>'+PETALS+'<circle r="8" fill="'+MUSTARD+'"/><path d="M0-62L7-52L0-42L-7-52zM0 62L7 52L0 42L-7 52z" fill="'+PETROL+'"/></g></svg>';
 
+// The back of the second deck, in games that are played with two: the same flower in warm colours.
+const WINE = "#6E2A22", cardBackWarm = cardBack.replace(/#[0-9A-F]{6}/g, c=>({[SAGE]:CLAY, [PETROL]:WINE, [CLAY]:MUSTARD, [MUSTARD]:CLAY}[c]||c)).replace('stroke="'+WINE+'"', 'stroke="'+CREAM+'"');
+const backOf = c => c && c.d ? cardBackWarm : cardBack; // d: the card is of the second deck
+
 const frieze = (w, h) => { let s = ""; for(let a=0; a<=w-2*h; a+=2*h) s += '<path d="M'+a+' '+h+'A'+h+' '+h+' 0 0 1 '+(a+2*h)+' '+h+'z" fill="'+[MUSTARD,CLAY,SAGE][(a/(2*h))%3]+'"/>'; return s; };
 const edge = '<svg class="edge" height="9" width="100%" aria-hidden="true"><g>'+frieze(2592, 9)+'</g></svg>';
 
@@ -182,6 +186,6 @@ function hero(game){
 }
 
 window.Salon = {hero, table, INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PAPER, PETROL, SAGE, CARD_RED, PEOPLE, person, skinOf, face, fabrics, FABRICS,
-  suit, suitPath, cardFace, fanFace, thumb, cardBack, frieze, edge, isRed, myLook, setMyLook, lookFor, nextLook};
+  suit, suitPath, cardFace, fanFace, thumb, cardBack, cardBackWarm, backOf, frieze, edge, isRed, myLook, setMyLook, lookFor, nextLook};
 if(document.body) fabrics(); else document.addEventListener('DOMContentLoaded', fabrics);
 })();

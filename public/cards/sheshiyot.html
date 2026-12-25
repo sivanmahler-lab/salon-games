@@ -208,7 +208,7 @@ function buildDeck(){
   const cards=[];
   for(let d=0; d<2; d++){
     for(const s of ['h','d','c','s']){
-      for(let r=1; r<=13; r++) cards.push({suit:s, rank:r});
+      for(let r=1; r<=13; r++) cards.push(d ? {suit:s, rank:r, d} : {suit:s, rank:r}); // d: the second deck, with its own back
     }
   }
   return cards;
@@ -633,7 +633,7 @@ function flyGhostCard(card, fromRect, toRect, toEl, onComplete, opts){
     if(onComplete) onComplete();
   });
 }
-// Same, for a card whose face shouldn't be shown in the air (a face-down draw).
+// Same, for a card whose face shouldn't be shown in the air (a face-down draw). opts.of: the card, only for its back.
 function flyGhostBack(fromRect, toRect, toEl, onComplete, opts){
   opts = opts || {};
   if(!fromRect || !toRect){
@@ -643,7 +643,7 @@ function flyGhostBack(fromRect, toRect, toEl, onComplete, opts){
   }
   const ghost = document.createElement('div');
   ghost.className = 'pcell ghost-flight';
-  ghost.innerHTML = Salon.cardBack;
+  ghost.innerHTML = Salon.backOf(opts.of || opts.landCard);
   _prepTarget(toEl, opts);
   _launchGhost(ghost, fromRect, toRect, opts.duration || 380, ()=>{
     _landTarget(toEl, opts, opts.landCard);
@@ -664,7 +664,7 @@ function animateSwap(inCard, inFromRect, slotRect, slotEl, outCard, openEl, unde
       {under: underTop, duration: opts.duration, long: opts.long});
   };
   const landed = ()=>setTimeout(goOut, opts.gap!=null ? opts.gap : 60);
-  const inOpts = {hideTarget:true, duration: opts.duration, long: opts.long};
+  const inOpts = {hideTarget:true, duration: opts.duration, long: opts.long, of: opts.of};
   if(inCard) flyGhostCard(inCard, inFromRect, slotRect, slotEl, landed, inOpts);
   else flyGhostBack(inFromRect, slotRect, slotEl, landed, inOpts);
 }
@@ -719,7 +719,7 @@ function prepareTurnAnim(p, prevHand, prevDiscardTop){
         !discardGrew;
       const freshSlotEl = freshGridEl ? freshGridEl.children[changedSlot] : null;
       animateSwap(cameFromOpen ? newHand[changedSlot] : null, cameFromOpen ? openRect : closedRect,
-        toRect, freshSlotEl, prevHand[changedSlot], freshOpenEl, discardTopBelow());
+        toRect, freshSlotEl, prevHand[changedSlot], freshOpenEl, discardTopBelow(), {of: newHand[changedSlot]});
     } else if(discardGrew && newDiscardTop){
       // No hand slot changed but the discard pile grew: the player drew and declined.
       // If it grew by exactly the previous open-pile top disappearing then reappearing,
@@ -1184,7 +1184,7 @@ function botResolveTurn(p, ctx){
       setTimeout(()=>{
         if(stale()) return;
         const src = liftDrawn();
-        const flyIn = (done, o)=> useOpen ? flyGhostCard(drawn, src, slotRect, freshSlot(), done, o) : flyGhostBack(src, slotRect, freshSlot(), done, o);
+        const flyIn = (done, o)=> useOpen ? flyGhostCard(drawn, src, slotRect, freshSlot(), done, o) : flyGhostBack(src, slotRect, freshSlot(), done, Object.assign({of: drawn}, o));
         flyIn(()=>{
           if(stale()) return;
           hand[w.idx] = drawn;
@@ -2208,7 +2208,7 @@ function applyHostAction(act){
       const freshGridEl = document.getElementById('pg-'+disp);
       const freshSlotEl = freshGridEl ? freshGridEl.children[slot] : null;
       const freshOpenEl = document.getElementById('pile-open');
-      animateSwap(incomingFromOpen ? incomingCard : null, sourceRect, slotRect, freshSlotEl, old, freshOpenEl, discardTopBelow());
+      animateSwap(incomingFromOpen ? incomingCard : null, sourceRect, slotRect, freshSlotEl, old, freshOpenEl, discardTopBelow(), {of: incomingCard});
     };
   } else if(act.type==='discardDrawn'){
     if(!S.pendingDraw || S.pendingDraw.owner!==p || S.pendingDraw.source!=='closed') return;
