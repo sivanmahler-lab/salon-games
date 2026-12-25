@@ -45,7 +45,7 @@ export default function EntryScreen({ onParty, onCalm, onKitchen, riddle, onStor
   const floors = [
     { id: "party", title: "סלון חברה", note: open ? "ערב פתוח" : "כולם משחקים יחד", ids: PARTY_ROOMS, bg: MUSTARD, fg: INK, onClick: onParty },
     { id: "cards", title: "סלון קלפים", note: "3 משחקים", ids: CARD_ROOMS, bg: CLAY, fg: CREAM, href: CARDS_URL },
-    { id: "calm", title: "סלון רגוע", note: "עם טעם של פעם", ids: CALM_ROOMS, bg: SAGE, fg: INK, onClick: onCalm },
+    { id: "calm", title: "סלון רגוע", note: "משחקים בטעם של פעם", ids: CALM_ROOMS, bg: SAGE, fg: INK, onClick: onCalm },
   ];
   const waiting = isWaiting(riddle);
   const cook = { onClick: onKitchen, waiting, note: riddle?.isToday && !waiting ? "להיום פתרנו" : "חידה יומית" };
