@@ -76,11 +76,21 @@ function Floor({ f, children, ...rest }) {
 
 // The small rooms beside the salons: the kitchen (one riddle a day; the sign is on it as long as today's was not answered on
 // this device) and the storeroom (games for one evening; the sign is on it while it is open).
-function SideRoom({ room, w, h, band, sign, style }) {
+// A paper sign on two cords, a little crooked: these words are replaced every time that something else happens in the room.
+function Hanging({ text, size, style }) {
+  const cord = { position: "absolute", bottom: "100%", width: Math.max(2, size * 0.13), height: size * 0.8, background: CREAM };
+  return (
+    <span data-hanging="" aria-hidden="true" style={{ position: "absolute", transform: "rotate(-3deg)", padding: ".28em .55em", background: MUSTARD, color: INK, border: `${Math.max(2, size * 0.13)}px solid ${INK}`, borderRadius: 3, fontWeight: 800, fontSize: size, lineHeight: 1.05, whiteSpace: "nowrap", ...style }}>
+      <span style={{ ...cord, right: "14%" }} /><span style={{ ...cord, left: "14%" }} />{text}
+    </span>
+  );
+}
+function SideRoom({ room, w, h, band, sign, hanging, style }) {
   return (
     <button data-floor={room.id} onClick={room.onClick} aria-label={[room.title, room.line, room.note].filter(Boolean).join(", ")} style={{ display: "flex", border: 0, ...style, background: INK, color: room.fg || CREAM, cursor: "pointer", textAlign: "right", fontFamily: "Heebo, sans-serif" }}>
       {band}
       <svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ flex: "none" }} {...raw(room.art(w, h))} />
+      {hanging}
       {room.sign && <svg data-sign={room.id} aria-hidden="true" viewBox="-34 -34 68 68" width={sign} height={sign} className="salon-urgent" style={{ position: "absolute", left: -sign * 0.2, top: -sign * 0.3 }} {...raw(room.sign)} />}
     </button>
   );
@@ -117,10 +127,10 @@ function HomeWide({ light, floors, wc, annex, open, onBackIn, onEnd, onCode, onH
           <span style={{ fontWeight: 800, fontSize: 36, lineHeight: 1.15, whiteSpace: "nowrap" }}>{wc.note}</span>
         </span>} />
       {annex.map((room, k) => (
-        <SideRoom key={room.id} room={room} w={438} h={room.line ? 64 : 80} sign={78} style={{ ...at(1436, 614 + k * 158, 450, room.line ? 184 : 152), flexDirection: "column", gap: 6, padding: 6 }} band={
+        <SideRoom key={room.id} room={room} w={438} h={room.line ? 64 : 80} sign={78} hanging={room.line && <Hanging text={room.note} size={28} style={{ left: room.sign ? 66 : 22, top: 15 }} />} style={{ ...at(1436, 614 + k * 158, 450, room.line ? 184 : 152), flexDirection: "column", gap: 6, padding: 6 }} band={
           <span style={{ height: room.line ? 102 : 54, width: 438, flexWrap: "wrap", alignContent: "center", boxSizing: "border-box", padding: `0 20px 0 ${room.sign ? 66 : 20}px`, background: room.bg, display: "flex", alignItems: "center", justifyContent: "space-between", flex: "none" }}>
             <span role="heading" aria-level="2" style={{ ...h2, fontSize: 60, whiteSpace: "nowrap" }}>{room.title}</span>
-            <span style={{ fontWeight: 800, fontSize: 31, whiteSpace: "nowrap" }}>{room.note}</span>
+            {!room.line && <span style={{ fontWeight: 800, fontSize: 31, whiteSpace: "nowrap" }}>{room.note}</span>}
             {room.line && <span style={{ flexBasis: "100%", fontWeight: 800, fontSize: 30, lineHeight: "36px", whiteSpace: "nowrap" }}>{room.line}</span>}
           </span>} />
       ))}
@@ -181,11 +191,11 @@ function HomePhone({ light, floors, wc, annex, open, onBackIn, onEnd, onCode, on
             {...raw(`${sun(60, roof * 0.62, roof * 0.42)}<rect x="12" y="${roof + 8}" width="366" height="${H - roof - 8}" fill="${wall}"/><rect x="4" y="${roof}" width="382" height="10" fill="${INK}"/>`)} />
           <h1 style={{ ...at(366 - logo, 4, logo), margin: 0 }}><Wordmark letters={ink} hole={sky} /></h1>
           {annex.map((x, n) => (
-            <SideRoom key={x.id} room={x} w={x.line ? 128 : 180} h={side - 8} sign={40} style={{ ...at(20, n ? tops[2] + tall + gap : roof + 18, 350, side), gap: 4, padding: 4 }} band={
+            <SideRoom key={x.id} room={x} w={x.line ? 128 : 180} h={side - 8} sign={40} hanging={x.line && <Hanging text={x.note} size={13.5} style={{ left: 68, top: 15, transform: "translateX(-50%) rotate(-3deg)" }} />} style={{ ...at(20, n ? tops[2] + tall + gap : roof + 18, 350, side), gap: 4, padding: 4 }} band={
               <span style={{ width: x.line ? 210 : 158, height: side - 8, boxSizing: "border-box", padding: "0 12px", background: x.bg, display: "flex", flexDirection: "column", justifyContent: "center", gap: side > 66 ? 3 : 0, flex: "none" }}>
-                <span style={{ display: "flex", flexDirection: x.line ? "row" : "column", alignItems: x.line ? "center" : "stretch", justifyContent: "space-between", gap: side > 66 && !x.line ? 3 : 0 }}>
+                <span style={{ display: "flex", flexDirection: "column", gap: side > 66 && !x.line ? 3 : 0 }}>
                   <span role="heading" aria-level="2" style={{ ...h2, fontSize: Math.min(40, (side - 8) * 0.55) }}>{x.title}</span>
-                  <span style={{ fontWeight: 800, fontSize: Math.min(x.line ? 15 : 17, (side - 8) * 0.3), lineHeight: 1.15, whiteSpace: "nowrap" }}>{x.note}</span>
+                  {!x.line && <span style={{ fontWeight: 800, fontSize: Math.min(17, (side - 8) * 0.3), lineHeight: 1.15, whiteSpace: "nowrap" }}>{x.note}</span>}
                 </span>
                 {x.line && <span style={{ fontWeight: 800, fontSize: Math.min(16, (side - 8) * 0.29), lineHeight: 1.35, whiteSpace: "nowrap" }}>{x.line}</span>}
               </span>} />
