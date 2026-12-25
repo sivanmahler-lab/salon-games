@@ -209,3 +209,6 @@ details.match-history summary{font-weight:800;font-size:16px;cursor:pointer;min-
   .screen:not(#screen-game){justify-content:flex-start;}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}}
+/* the place that a dragged card falls on if it is let go now */
+.aim,.heap.aim .slot{outline:4px solid var(--mustard) !important;outline-offset:1px;box-shadow:0 0 0 7px var(--ink) !important;z-index:5;}
+.heap.aim{outline:0 !important;box-shadow:none !important;}
