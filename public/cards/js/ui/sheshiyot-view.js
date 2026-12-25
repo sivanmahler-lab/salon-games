@@ -9,13 +9,15 @@ const cardName = c => ({1:'אס',11:'נסיך',12:'מלכה',13:'מלך'}[c.rank
 function cardHTML(c, cls){ return '<div class="pcell face '+(cls||'')+'" role="img" aria-label="'+cardName(c)+'">'+cardInner(c)+'</div>'; }
 
 // The piles. The closed one shows its back, or the card I drew from it and have not placed yet.
+// Two decks are shuffled together, and each has its own back.
+const nextClosed = ()=> S && S.drawPile ? S.drawPile[S.drawPile.length-1] : null;
 function revealPileFace(el, card){
-  const sig = card ? card.suit+card.rank : el.id==='pile-closed' ? 'back' : '';
+  const sig = card ? card.suit+card.rank : el.id==='pile-closed' ? 'back'+(nextClosed()?.d||0) : '';
   if(el.dataset.faceSig===sig) return;
   el.dataset.faceSig = sig;
   el.classList.remove('face','face-pop','empty');
   void el.offsetWidth;                             // restarts the short pop
-  el.innerHTML = card ? cardInner(card) : sig==='back' ? Salon.cardBack : '';
+  el.innerHTML = card ? cardInner(card) : sig.startsWith('back') ? Salon.backOf(nextClosed()) : '';
   if(card) el.classList.add('face','face-pop');
   else if(!sig) el.classList.add('empty');
 }
@@ -189,7 +191,7 @@ function renderPlayerGrid(k, p){
   const peeking = self && S.phase==='peek' && !S.peeked[p];
   for(let i=0;i<6;i++){
     const wrap = document.createElement('div');
-    wrap.innerHTML = all || (peeking && i>2 && peekedCards[i-3]) ? cardHTML(S.hands[p][i], pair[i]) : '<div class="pcell">'+Salon.cardBack+'</div>';
+    wrap.innerHTML = all || (peeking && i>2 && peekedCards[i-3]) ? cardHTML(S.hands[p][i], pair[i]) : '<div class="pcell">'+Salon.backOf(S.hands[p][i])+'</div>';
     const c = wrap.firstElementChild;
     c.dataset.slotIdx = i;
     if(S.graduated[p] && S.phase==='playing' && i>2) c.classList.add('locked');

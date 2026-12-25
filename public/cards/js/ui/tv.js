@@ -5,7 +5,7 @@
    One line under the header says what happens and never covers a card. People move only when something happened. */
 (function(){
 "use strict";
-const {INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PETROL, SAGE, person, skinOf, cardFace, cardBack, suit, frieze} = Salon;
+const {INK, CLAY, CLAY_DARK, MUSTARD, CREAM, PETROL, SAGE, person, skinOf, cardFace, backOf, suit, frieze} = Salon;
 // The same project as whist.html and sheshiyot.html.
 const CONFIG = {
   apiKey: "AIzaSyDPyCNI4MQMgb1kfvEaQFK5Ss86bq8t_4A",
@@ -126,7 +126,7 @@ function momentWhist(was){
 function momentSix(was){
   const had = was.discardPile.length, has = G.discardPile.length, d = G.pendingDraw, wd = was.pendingDraw;
   if(was.phase==='playing' && G.phase==='playing' || G.phase==='ended'){
-    if(d && !wd) fly(d.source==='open' ? d.card : null, d.source==='open' ? 'open' : 'closed', d.owner);
+    if(d && !wd) fly(d.source==='open' ? d.card : null, d.source==='open' ? 'open' : 'closed', d.owner, d.card);
     if(has>had && was.phase==='playing') fly(G.discardPile[has-1], was.turn, 'open');
   }
   if(G.finishCaller!==-1 && was.finishCaller===-1 && G.phase==='playing'){ win = G.finishCaller; say(nameOf(win)+': "סיימתי!"', 3200); }
@@ -155,7 +155,8 @@ function layer(id, html, cls, tag){
   return el;
 }
 const TOP = 494, box = (x,y,w,h) => 'left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px';
-const cardAt = (r, s, x, y, w, cls, st) => '<div class="t-card '+(cls||'')+'" style="position:absolute;'+box(x,y,w,Math.round(w*1.42))+';border-radius:'+Math.round(w*.09)+'px;'+(st||'')+'">'+(r ? cardFace(r,s) : cardBack)+'</div>';
+// r null: a closed card, and s is then the card itself, only for its back.
+const cardAt = (r, s, x, y, w, cls, st) => '<div class="t-card '+(cls||'')+'" style="position:absolute;'+box(x,y,w,Math.round(w*1.42))+';border-radius:'+Math.round(w*.09)+'px;'+(st||'')+'">'+(r ? cardFace(r,s) : backOf(s))+'</div>';
 const hands = (x, skin) => '<g transform="translate('+x+' '+(TOP+6)+')">'+[-46,46].map(e=>'<path d="M'+(e-20)+'-14Q'+e+'-24 '+(e+20)+'-14V8Q'+(e+18)+' 18 '+(e+8)+' 18H'+(e-8)+'Q'+(e-18)+' 18 '+(e-20)+' 8z" fill="'+skin+'" stroke="'+INK+'" stroke-width="2.4"/><path d="M'+(e-7)+' 0V17M'+(e+7)+' 0V17" stroke="'+INK+'" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>').join('')+'</g>';
 const rays = Array.from({length:24}, (_,k)=>{ const p = t=>(170+460*Math.cos(t)).toFixed(0)+' '+(170+460*Math.sin(t)).toFixed(0); return '<path d="M170 170L'+p(Math.PI*k/12)+'L'+p(Math.PI*(k+.5)/12)+'z" fill="#F2CB80"/>'; }).join('');
 const WALL = '<defs><pattern id="tvw" width="80" height="80" patternUnits="userSpaceOnUse"><g fill="none" stroke="#A9BF9A" stroke-width="5"><path d="M0 40A40 40 0 0 1 80 40M16 40A24 24 0 0 1 64 40M-40 80A40 40 0 0 1 40 80M-24 80A24 24 0 0 1 24 80M40 80A40 40 0 0 1 120 80M56 80A24 24 0 0 1 104 80"/></g></pattern><pattern id="tvf" width="90" height="90" patternUnits="userSpaceOnUse"><rect width="90" height="90" fill="'+CREAM+'"/><path d="M0 0H45V45H0zM45 45H90V90H45z" fill="#DDB98A"/></pattern></defs>'
@@ -262,7 +263,7 @@ function viewSix(P){
     if(peak && P.length>2 && seats.filter(p=>f[p]===hi).length===1) sad = seats.find(p=>f[p]===hi);
   } else {
     const [cx,cy] = PILE.closed, [ox,oy] = PILE.open, top = g.discardPile[g.discardPile.length-1-air];
-    cloth = [2,1,0].map(j=>cardAt(null, null, cx+j*5, cy+6-j*6, PILE.w)).join('')
+    cloth = [2,1,0].map(j=>cardAt(null, list(g.drawPile).slice(-1-j)[0], cx+j*5, cy+6-j*6, PILE.w)).join('')
       + (top ? cardAt(srank(top.rank), top.suit, ox, oy, PILE.w) : '<div class="t-slot" style="position:absolute;'+box(ox,oy,PILE.w,295)+'"></div>')
       + '<div class="t-lbl" style="position:absolute;left:1230px;top:640px;width:300px;text-align:right">קופה<br>סגורה</div><div class="t-lbl" style="position:absolute;left:390px;top:640px;width:300px;text-align:left">ערימה<br>פתוחה</div>';
   }
@@ -275,13 +276,13 @@ function viewSix(P){
     plate:p=>[tot(p), ended ? '<bdi dir="ltr">'+raw[p]+'</bdi> בסבב'+(f[p]<raw[p] ? ', בונוס <bdi dir="ltr">-10</bdi>' : f[p]>raw[p] ? ', קנס <bdi dir="ltr">+10</bdi>' : '') : g.finishCaller===p ? 'סיימתי!' : '']};
 }
 // A card travels between a player and a pile. from / to: a seat number, 'open' or 'closed'.
-function fly(card, from, to){
+function fly(card, from, to, of){ // of: a card that flies closed, only for its back
   if(calm.matches) return;
   const spot = q => typeof q==='string' ? [PILE[q][0], PILE[q][1], 1] : seatsX[q]===undefined ? null : [seatsX[q]-PILE.w/2, 420, .45];
   const a = spot(from), b = spot(to);
   if(!a || !b) return;
   const el = document.createElement('div');
-  el.innerHTML = card ? cardAt(srank(card.rank), card.suit, 0, 0, PILE.w) : cardAt(null, null, 0, 0, PILE.w);
+  el.innerHTML = card ? cardAt(srank(card.rank), card.suit, 0, 0, PILE.w) : cardAt(null, of, 0, 0, PILE.w);
   el.style.cssText = 'position:absolute;z-index:12;left:0;top:0;width:'+PILE.w+'px;height:295px';
   stage.appendChild(el);
   const down = to==='open'; if(down) air++;
