@@ -1,7 +1,9 @@
 /* Dragging a card in whist and in sheshiyot: it follows the finger, and is put down where it is let go. Tapping goes on as before.
    dragCards(root, start). When a finger that went down inside root begins to move, start(target, event) returns null, or
-     {el, w, h, cls, html, drop(at, rect)}
+     {el, w, h, cls, html, places, mark(at), drop(at, rect)}
    el: what is lifted (it is hidden meanwhile). w, h: the size of the card in the air. cls, html: how it looks.
+   places: where cards lie on the table, see UI.dragSize: the card takes their size as it comes near.
+   mark: the place that the card falls on if it is let go now, or null. It is marked, whether the card fits there or not.
    drop: at(selector) finds what lies under the finger, or under the middle of the card. True: it was put down. Otherwise it goes back. */
 (function(){
   let d = null, ended = 0;
@@ -20,6 +22,7 @@
     // The finger stays where it took the card, but never outside it.
     const inside = (v, size) => Math.max(-size*.4, Math.min(size*.4, v));
     d.gx = inside(d.x0-d.home.x, c.w); d.gy = inside(d.y0-d.home.y, c.h);
+    d.size = UI.dragSize(d.x0, d.y0, c.w, c.places||[]); d.z = 1;
     g.className = c.cls; g.innerHTML = c.html; g.setAttribute('aria-hidden', 'true');
     g.style.cssText = 'position:fixed;left:0;top:0;margin:0;z-index:99990;pointer-events:none;transition:none;animation:none;width:'+c.w+'px;height:'+c.h+'px;box-shadow:0 0 0 1.5px #2A1710,0 10px 18px rgba(27,16,10,.4)';
     document.body.appendChild(g);
@@ -27,23 +30,28 @@
     try{ d.root.setPointerCapture(e.pointerId); }catch(err){}
     return true;
   }
+  let aimed = null;
+  const aim = el => { if(aimed!==el){ if(aimed) aimed.classList.remove('aim'); aimed = el; } if(el) el.classList.add('aim'); };
+  const finder = (...points) => sel => { for(const [x,y] of points){ const el = document.elementFromPoint(x, y), hit = el && el.closest(sel); if(hit) return hit; } return null; };
   const spot = (x, y, w, h, z) => 'translate('+(x-w/2)+'px,'+(y-h/2)+'px) scale('+z+')';
   addEventListener('pointermove', e=>{
     if(!d || e.pointerId!==d.id) return;
     d.x = e.clientX; d.y = e.clientY;
     if(!d.card){ if(Math.hypot(d.x-d.x0, d.y-d.y0)<8 || !lift(e)) return; }
-    d.ghost.style.transform = spot(d.x-d.gx, d.y-d.gy, d.card.w, d.card.h, 1.06);
+    d.z = d.size(d.x, d.y);
+    d.ghost.style.transform = spot(d.x-d.gx*d.z, d.y-d.gy*d.z, d.card.w, d.card.h, d.z); // the finger stays on the same point of the card
+    if(d.card.mark) aim(d.card.mark(finder([d.x, d.y], [d.x-d.gx*d.z, d.y-d.gy*d.z])) || null);
   });
   function end(e, put){
     if(!d || e.pointerId!==d.id) return;
     const s = d;
     if(!s.card){ d = null; return; }
-    ended = Date.now();
+    ended = Date.now(); aim(null);
     // A moment later: when the lifted card leaves the page before the browser has closed the touch, the next tap can get lost.
     setTimeout(()=>{
       d = null;
-      const {card:c, ghost:g} = s, cx = s.x-s.gx, cy = s.y-s.gy, rect = {left:cx-c.w/2, top:cy-c.h/2, width:c.w, height:c.h, right:cx+c.w/2, bottom:cy+c.h/2};
-      const at = sel => { for(const [x,y] of [[s.x,s.y],[cx,cy]]){ const el = document.elementFromPoint(x, y), hit = el && el.closest(sel); if(hit) return hit; } return null; };
+      const {card:c, ghost:g} = s, cx = s.x-s.gx*s.z, cy = s.y-s.gy*s.z, w = c.w*s.z, h = c.h*s.z, rect = {left:cx-w/2, top:cy-h/2, width:w, height:h, right:cx+w/2, bottom:cy+h/2};
+      const at = finder([s.x, s.y], [cx, cy]);
       let done = false;
       try{ done = put && c.drop(at, rect); }catch(err){ console.error('drop failed', err); }
       const show = ()=>{ g.remove(); c.el.style.visibility = ''; };

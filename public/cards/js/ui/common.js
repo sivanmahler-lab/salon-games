@@ -135,5 +135,21 @@
     ? '<div class="ways-out"><button class="btn-secondary" onclick="goHub()">'+HUB_NAME+'</button><button class="btn-secondary" onclick="goHome()">לדף הבית</button></div>'
     : '<button class="btn-secondary" onclick="goLobby()">חזרה</button>';
 
-  window.UI = {setupOut, SOLO, HUB, HUB_NAME, HOME:'https://salongames.co.il/', lookRow, changeLook, waitingSeats, looksOf, savedName, setupFields, readSetup, pick, botLevel:()=>pref('cards_bot_level','normal'), esc, iso, ltr, net, netError, onlineMsg, busy, resetScroll};
+  // A card in the air changes its size on the way: as it was where it was lifted, and as the cards of the table when it is over a
+  // place. It goes by the nearest place, whether the card fits there or not, so it gives nothing away.
+  // x0, y0: where the finger took it. w: its width there. places: [{r: rectangle, w: width of a card there}]. Returns (x, y) => scale.
+  function dragSize(x0, y0, w, places){
+    const LIFT = 1.08, NEAR = 14; // a little larger than the cards that lie on the table; full change just before the place itself
+    const nearest = (x, y) => places.reduce((best, p)=>{
+      const d = Math.hypot(Math.max(p.r.left-x, 0, x-p.r.right), Math.max(p.r.top-y, 0, y-p.r.bottom));
+      return !best || d<best.d ? {d, w:p.w} : best;
+    }, null);
+    const start = nearest(x0, y0);
+    if(!start) return ()=>LIFT;
+    return (x, y)=>{
+      const n = nearest(x, y), way = start.d-NEAR, t = way<=0 ? 1 : Math.max(0, Math.min(1, (start.d-n.d)/way));
+      return LIFT*(1+(n.w/w-1)*t);
+    };
+  }
+  window.UI = {dragSize, setupOut, SOLO, HUB, HUB_NAME, HOME:'https://salongames.co.il/', lookRow, changeLook, waitingSeats, looksOf, savedName, setupFields, readSetup, pick, botLevel:()=>pref('cards_bot_level','normal'), esc, iso, ltr, net, netError, onlineMsg, busy, resetScroll};
 })();

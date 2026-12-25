@@ -73,3 +73,5 @@
   .p-name{height:20px;} #mid{align-items:center;padding:4px;} .oseat{padding:1px 3px 4px;}
   .ended .p-name .face-ic{display:none;}
 }
+/* the card in the air is as large as this place, so the frame stands out around it */
+.pcell.aim,#pile-open.aim{outline:5px solid var(--clay) !important;outline-offset:3px;box-shadow:none !important;}

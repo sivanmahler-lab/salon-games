@@ -23,7 +23,7 @@ function strip(c, right){
   return '<svg viewBox="0 0 100 142" aria-hidden="true"><text x="'+x+'" y="52" text-anchor="middle" direction="ltr" font-family="Heebo, sans-serif" font-weight="800" font-size="'+(t==='10'?40:50)+'" letter-spacing="'+(t==='10'?-5:0)+'" fill="'+(R.red(c.s)?Salon.CARD_RED:'#2A1710')+'">'+t+'</text>'+Salon.suitPath(c.s, x, 90, .78)+'</svg>';
 }
 const cardHtml = (c, cls, style, inner) => '<span class="card '+cls+'"'+(style?' style="'+style+'"':'')+'>'+(inner||Salon.cardFace(rank(c.r), c.s))+'</span>';
-const back = cls => '<span class="back '+(cls||'')+'">'+Salon.cardBack+'</span>';
+const back = (cls, mine) => '<span class="back '+cls+'">'+(mine ? Salon.cardBack : Salon.cardBackWarm)+'</span>'; // two decks, two backs
 const mark = loc => (last===loc ? ' last' : '')+(missed===loc ? ' missed' : '');
 
 function heap(p, kind){
@@ -31,7 +31,7 @@ function heap(p, kind){
   const loc = (mine ? '' : 'o')+(kind==='big' && open ? 'drawn' : kind);
   const n = arr.length+(kind==='big' && open ? 1 : 0), rest = arr.length-(kind==='big' ? 0 : 1);
   const name = {small:'קטנה', big:'גדולה', trash:'זבל'}[kind];
-  const hidden = kind!=='trash' && rest>0 ? back(open ? 'under' : '') : '';
+  const hidden = kind!=='trash' && rest>0 ? back(open ? 'under' : '', mine) : '';
   const label = (mine ? 'שלי, ' : UI.esc(foe.name)+', ')+'קופה '+name+', '+n+' קלפים'+(open ? ', '+read(open) : '');
   return '<button class="heap'+(sel===loc && mine ? ' sel' : '')+'" data-loc="'+(mine && kind==='big' && !open ? 'big' : loc)+'" aria-label="'+label+'">'
     +'<span class="slot'+(n ? '' : ' empty')+'">'+hidden+(open ? cardHtml(open, 'top'+mark(loc)) : '')+'</span>'
@@ -258,25 +258,38 @@ function tap(loc){
 $('screen-game').addEventListener('click', e=>{ if(Date.now()-swallow<350) return; const b = e.target.closest('[data-loc]'); if(b) tap(b.dataset.loc); });
 // Dragging: the card follows the finger, and is put down where it is let go. A wrong place says nothing: the card goes back.
 let drag = null, press = null, dropped = null, swallow = 0; // press: a finger that is down and has not moved
+// Every place on the table outside my own piles, and how wide a card is there.
+const places = ()=>[...document.querySelectorAll('#board [data-loc], #them [data-loc]')].map(b=>({r:b.getBoundingClientRect(), w:b.closest('#board') ? size.cw : b.querySelector('.slot').offsetWidth}));
 function dragStart(){
   const el = cardEl(drag.loc); if(!el){ drag = null; return false; }
   const r = el.getBoundingClientRect(), g = el.cloneNode(true);
   g.classList.remove('last', 'missed');
-  g.style.cssText = 'position:fixed;z-index:500;margin:0;pointer-events:none;inset:auto;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
+  g.style.cssText = 'position:fixed;z-index:500;margin:0;pointer-events:none;inset:auto;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;transform-origin:'+(drag.x0-r.left)+'px '+(drag.y0-r.top)+'px'; // it shrinks towards the finger
+  drag.size = UI.dragSize(drag.x0, drag.y0, r.width, places());
   // Not drawn again here: a phone can lose the finger when the card under it is replaced.
   sel = null; note = null; document.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));
   document.body.appendChild(g); drag.ghost = g; dragHide();
   return true;
 }
+// The place that the card falls on if it is let go now: under the finger, or under the middle of the card. It is marked whether the
+// card fits there or not: which place is right, the player finds.
+function under(d, r){
+  for(const [x,y] of [[d.x,d.y], [r.left+r.width/2, r.top+r.height/2]]){
+    const at = document.elementFromPoint(x, y), b = at && at.closest('[data-loc]'), to = b && b.dataset.loc;
+    if(to && to!==d.loc && (/^(c\d|mid|osmall|otrash)$/.test(to) || to==='trash' && d.loc==='drawn')) return b;
+  }
+  return null;
+}
+function aim(b){ document.querySelectorAll('.aim').forEach(x=>{ if(x!==b) x.classList.remove('aim'); }); if(b) b.classList.add('aim'); }
 function dragHide(){ const el = drag && drag.ghost && cardEl(drag.loc); if(el) el.style.visibility = 'hidden'; }
 function dragEnd(put){
   const d = drag; drag = null; if(!d || !d.ghost) return;
   swallow = Date.now();
   const r = d.ghost.getBoundingClientRect(), mine = S && S.turn===ME && !frozen && !S.over && R.cardAt(S, d.loc);
-  d.ghost.remove();
-  if(put && mine) for(const [x,y] of [[d.x,d.y], [r.left+r.width/2, r.top+r.height/2]]){
-    const at = document.elementFromPoint(x, y), b = at && at.closest('[data-loc]'), to = b && b.dataset.loc;
-    const a = !to || to===d.loc ? null : R.canPut(S, d.loc, to) ? {do:'put', from:d.loc, to} : d.loc==='drawn' && to==='trash' ? {do:'throw'} : null;
+  d.ghost.remove(); aim(null);
+  if(put && mine){
+    const b = under(d, r), to = b && b.dataset.loc;
+    const a = !to ? null : R.canPut(S, d.loc, to) ? {do:'put', from:d.loc, to} : d.loc==='drawn' && to==='trash' ? {do:'throw'} : null;
     if(a){ dropped = r; act(a); dropped = null; return; }
   }
   if(!S) return;
@@ -302,7 +315,8 @@ table.addEventListener('pointermove', e=>{
     try{ table.setPointerCapture(e.pointerId); }catch(err){}
     if(!dragStart()) return;
   }
-  drag.ghost.style.transform = 'translate('+dx+'px,'+dy+'px) scale(1.08)';
+  drag.ghost.style.transform = 'translate('+dx+'px,'+dy+'px) scale('+drag.size(drag.x, drag.y)+')';
+  aim(under(drag, drag.ghost.getBoundingClientRect()));
 });
 // A tap is taken here and not from the click, which browsers sometimes leave out after a drag. The click serves the keyboard.
 table.addEventListener('pointerup', e=>{

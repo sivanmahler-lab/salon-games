@@ -84,7 +84,8 @@ function dragFromPile(target){
     else { const why = whyNotNow(); if(why){ showToast(why); return null; } if(!isMyTurnLocal() || !S.discardPile.length) return null; }
   } else if(!closed) return null;
   const held = pendingDraw, card = held ? held.card : S.discardPile[S.discardPile.length-1];
-  return {el, w:el.offsetWidth, h:el.offsetHeight, cls:'pcell face', html:cardInner(card), drop(at, r){
+  const places = [...document.querySelectorAll('#pg-0 .pcell')].map(x=>{ const r = x.getBoundingClientRect(); return {r, w:r.width*.84}; }); // a little smaller than the place, so that its frame is seen around the card
+  return {el, w:el.offsetWidth, h:el.offsetHeight, places, cls:'pcell face', html:cardInner(card), mark:at=>at(held ? '#pg-0 .pcell, #pile-open' : '#pg-0 .pcell'), drop(at, r){
     const cell = at('#pg-0 .pcell'), i = cell ? +cell.dataset.slotIdx : -1;
     if(held ? pendingDraw!==held : pendingDraw || !isMyTurnLocal()) return false; // the table changed meanwhile
     if(i<0 && !(held && at('#pile-open'))) return false;

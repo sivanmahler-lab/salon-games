@@ -71,3 +71,5 @@
   #screen-game{--oh:44px;--mh:64px;} .table-line{height:40px;margin:4px var(--sidepad) 4px;font-size:16px;} .side{padding-bottom:4px;} #me{padding-top:4px;}
   #actions{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px));} #actions button{height:46px;} #touch-btn{font-size:32px !important;}
 }
+/* a card in the air is over this place */
+.row.aim{background:rgba(230,172,69,.42);box-shadow:none !important;outline-offset:-1px;} #middle.aim{border-radius:6px;background:rgba(230,172,69,.3);box-shadow:none !important;}

@@ -217,7 +217,8 @@ function tapCard(c){
 function dragFromHand(target){
   const el = target.closest('#fan-0 .card'); if(!el || !S || S.phase!=='playing') return null;
   const [suit, rank] = el.dataset.key.split('-').map(Number), c = {suit, rank};
-  return {el, w:_hand.w, h:_hand.h, cls:'card', html:cardInner(c), drop(at, r){
+  const spot = document.querySelector('#trick-area [data-d="0"]').getBoundingClientRect(); // where my card lands
+  return {el, w:_hand.w, h:_hand.h, places:spot.width ? [{r:spot, w:spot.width}] : [], cls:'card', html:cardInner(c), mark:at=>at('#table') && document.querySelector('#trick-area [data-d="0"]'), drop(at, r){
     const t = document.getElementById('table').getBoundingClientRect(), x = r.left+r.width/2, y = r.top+r.height/2;
     if(!at('#table') && !(x>t.left && x<t.right && y>t.top && y<t.bottom)) return false;
     const me = seatFor(0), legal = getLegalCardsForHuman();
