@@ -124,7 +124,6 @@ export default function App() {
       style={{ background: COLORS.bg, fontFamily: "Heebo, sans-serif" }}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&family=Karantina:wght@700&display=swap');
         * { -webkit-tap-highlight-color: transparent; }
         input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 0.85; }
         /* Keyboard focus is always visible (TV remotes and keyboards move a focus ring, not a mouse). */

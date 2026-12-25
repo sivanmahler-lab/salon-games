@@ -29,6 +29,9 @@
   <div class="screen active" id="screen-lobby">
     <div class="lobby-card">
       <div id="hero"></div>
+      <script>/* drawn at once, so the page does not jump when the rest of the scripts arrive */
+        document.getElementById('hero').innerHTML = Salon.hero('touch');
+        if(UI.SOLO || /^[A-Za-z0-9]{6}$/.test((new URLSearchParams(location.search).get('room')||'').trim())) document.getElementById('screen-lobby').classList.remove('active'); // goes straight to another screen</script>
       <div class="hero-title">טאצ׳</div>
       <div class="hero-sub">שניים זה מול זה, חפיסה שלמה לכל אחד. מי שמפספס קלף לאמצע שומע "טאצ׳!"</div>
       <div class="mode-grid">
