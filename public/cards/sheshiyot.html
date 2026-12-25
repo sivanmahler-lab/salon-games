@@ -158,7 +158,8 @@
     <p><b>מטרה:</b> לסיים עם כמה שפחות נקודות. אס שווה 1, קלפים <bdi dir="ltr">2–10</bdi> לפי המספר, נסיך או מלכה שווים 10, מלך שווה 0.</p>
     <p><b>קלפים זהים מתבטלים:</b> שניים או יותר מאותו ערך (למשל שתי מלכות) שווים ביחד 0. הם יכולים להיות בכל מקום ביד, גם בשורות ובעמודות שונות. בסוף הסבב הם מסומנים במסגרת צבעונית ובסימן 0.</p>
     <p><b>התחלה:</b> כולם מקבלים 6 קלפים הפוכים (2 שורות של 3). לפני שמתחילים מציצים בשורה התחתונה בלבד, וזוכרים אותה.</p>
-    <p><b>תור:</b> מושכים קלף מהקופה הסגורה, או לוקחים את הקלף העליון מהערימה הפתוחה. מחליפים אותו באחד הקלפים שלכם. קלף מהקופה אפשר גם לזרוק בלי להחליף: מקישים על הערימה הפתוחה. קלף מהערימה הפתוחה חייבים להחליף.</p>
+    <p><b>תור:</b> מושכים קלף מהקופה הסגורה, או לוקחים את הקלף העליון מהערימה הפתוחה. מחליפים אותו באחד הקלפים שלכם. קלף מהקופה אפשר גם לזרוק בלי להחליף: גוררים אותו לערימה הפתוחה, או מקישים עליה. קלף מהערימה הפתוחה חייבים להחליף.</p>
+    <p><b>איך מזיזים:</b> גוררים את הקלף מהקופה או מהערימה הפתוחה אל אחד הקלפים שלכם. אפשר גם לגעת בערימה, ואז בקלף שלכם.</p>
     <p><b>מה רואים אצל אחרים:</b> קלף שנמשך מהקופה נשאר סודי. קלף שנלקח מהערימה הפתוחה, וכל קלף שנזרק, גלויים לכולם.</p>
     <p><b>מעבר שורה:</b> ברגע שמחליפים קלף בשורה העליונה (שלא ראיתם מעולם), ממשיכים לשחק רק איתה. השורה התחתונה ננעלת ואי אפשר לחזור אליה.</p>
     <p><b>סיום:</b> כשחושבים שיש לכם הכי מעט נקודות, מכריזים "סיימתי!" (רק בתורכם, אחרי שביצעתם פעולה). לכל שאר השחקנים יש תור אחרון אחד, ואז סופרים נקודות.</p>
@@ -175,6 +176,7 @@ document.querySelectorAll('#hand').forEach(el=>el.insertAdjacentHTML('afterbegin
 function openMenu(){ const c = isOnline && roomCode ? roomCode : ''; document.getElementById('menu-room').innerHTML = c ? 'קוד הערב, גם לטלוויזיה: <b dir="ltr">'+c+'</b>' : ''; document.getElementById('menu-modal').classList.add('show'); }
 function closeMenu(){ document.getElementById('menu-modal').classList.remove('show'); }
 </script>
+<script src="js/ui/drag.js"></script>
 <script src="js/ui/sheshiyot-view.js"></script>
 <script>
 /* ============================= DECK / SCORING ============================= */
@@ -770,13 +772,13 @@ function onTakeOpen(){
   pendingDraw = {source:'open', card};
   renderAll();
   const closedElA = document.getElementById('pile-closed');
-  flyGhostCard(card, fromRectA, closedElA ? closedElA.getBoundingClientRect() : null, closedElA, null, {hideTarget:true, duration:320});
+  if(!dragFrom) flyGhostCard(card, fromRectA, closedElA ? closedElA.getBoundingClientRect() : null, closedElA, null, {hideTarget:true, duration:320});
 }
 function discardDrawn(){
   if(!pendingDraw || pendingDraw.source!=='closed') return;
   const closedEl = document.getElementById('pile-closed');
   const openEl = document.getElementById('pile-open');
-  const fromRect = closedEl ? closedEl.getBoundingClientRect() : null;
+  const fromRect = dragFrom || (closedEl ? closedEl.getBoundingClientRect() : null);
   const toRect = openEl ? openEl.getBoundingClientRect() : null;
   const flownCard = pendingDraw.card;
   if(isOnline && !isHost){
@@ -804,7 +806,7 @@ function useDrawnOnSlot(slotIdx){
   const closedEl = document.getElementById('pile-closed');
   const openEl = document.getElementById('pile-open');
   const slotEl = document.getElementById('pg-0').children[slotIdx];
-  const fromRect = closedEl ? closedEl.getBoundingClientRect() : null;
+  const fromRect = dragFrom || (closedEl ? closedEl.getBoundingClientRect() : null);
   const toRect = slotEl ? slotEl.getBoundingClientRect() : null;
   // Captured BEFORE the swap below overwrites it — this is the card currently sitting in the
   // slot, which is about to be bumped out to the discard pile and needs its own outgoing flight

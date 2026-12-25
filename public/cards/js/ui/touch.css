@@ -26,6 +26,15 @@
 #middle .slot{width:var(--cw);height:100%;aspect-ratio:auto;}
 #middle .slot.empty{border:2px dashed rgba(245,230,201,.55);display:flex;align-items:center;justify-content:center;}
 #middle .slot.empty svg{width:46%;height:auto;opacity:.75;}
+#screen-game [data-loc]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+/* a phone: the name of the other player always has its place */
+@media(orientation:portrait) and (max-width:699px){
+  #them .who-am{flex:none;} #screen-game{--oh:clamp(44px,min(9.4svh,15vw),92px);} #them{gap:clamp(6px,2.6vw,14px);}
+}
+@media(orientation:portrait) and (max-width:699px) and (min-height:740px){
+  #screen-game{--oh:clamp(50px,9.4svh,92px);}
+  #them .heap{flex-direction:column;gap:2px;} #them .heap>span:last-child{flex-direction:row;gap:4px;font-size:14px;} #them .who-am{width:82px;}
+}
 /* what is chosen */
 .sel .card.top{transform:translateY(-6%);box-shadow:0 0 0 4px var(--mustard),0 0 0 6px var(--ink);z-index:40 !important;}
 .card.last{box-shadow:0 0 0 3px var(--mustard),0 0 0 4.5px var(--ink);}
@@ -58,7 +67,7 @@
 }
 /* a short phone: the cards of the board get the room */
 @media(orientation:portrait) and (max-height:619px){
-  .in-game #topbar{height:36px;} .in-game #topbar h1{font-size:30px;}
+  .in-game #topbar{--tb:36px;} .in-game #topbar h1{font-size:30px;}
   #screen-game{--oh:44px;--mh:64px;} .table-line{height:40px;margin:4px var(--sidepad) 4px;font-size:16px;} .side{padding-bottom:4px;} #me{padding-top:4px;}
   #actions{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px));} #actions button{height:46px;} #touch-btn{font-size:32px !important;}
 }

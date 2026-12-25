@@ -73,6 +73,32 @@ function paintPiles(){
   open.classList.toggle('turn-hint', (can && S.discardPile.length>0) || (!!pendingDraw && pendingDraw.source==='closed'));
   open.onclick = onTakeOpen;
 }
+// Dragging from the piles: a card I drew goes to one of my cards, or to the open pile; the open card goes straight to one of mine.
+// Pulling the closed pile draws a card, exactly like a tap, and the card comes along with the finger.
+let dragFrom = null;                               // where a dragged card was let go: its flight starts there
+function dragFromPile(target){
+  const el = target.closest('.pile'); if(!el || !S) return null;
+  const closed = el.id==='pile-closed';
+  if(!pendingDraw){
+    if(closed){ onDrawClosed(); if(!pendingDraw) return null; } // in a table of another phone the card arrives a moment later
+    else { const why = whyNotNow(); if(why){ showToast(why); return null; } if(!isMyTurnLocal() || !S.discardPile.length) return null; }
+  } else if(!closed) return null;
+  const held = pendingDraw, card = held ? held.card : S.discardPile[S.discardPile.length-1];
+  return {el, w:el.offsetWidth, h:el.offsetHeight, cls:'pcell face', html:cardInner(card), drop(at, r){
+    const cell = at('#pg-0 .pcell'), i = cell ? +cell.dataset.slotIdx : -1;
+    if(held ? pendingDraw!==held : pendingDraw || !isMyTurnLocal()) return false; // the table changed meanwhile
+    if(i<0 && !(held && at('#pile-open'))) return false;
+    if(i>2 && S.graduated[seatFor(0)]){ showToast('השורה התחתונה נעולה אחרי מעבר לעליונה', 3000); return false; }
+    if(i<0 && held.source!=='closed'){ onTakeOpen(); return false; } // says why not
+    dragFrom = r;
+    try{
+      if(i<0) discardDrawn();
+      else { if(!held){ onTakeOpen(); if(!pendingDraw) pendingDraw = {source:'open', card}; } useDrawnOnSlot(i); }
+    } finally { dragFrom = null; }
+    return true;
+  }};
+}
+dragCards(document.getElementById('mid'), dragFromPile);
 // The buttons are always the same four; only what the big one does changes.
 let _main = null;
 function paintActions(){
@@ -105,7 +131,7 @@ function paintLine(){
   }
   if(!mine) return setTableLine({text:'התור של '+UI.iso(S.names[S.turn])});
   const lastTurn = hasFinishCaller() ? 'התור האחרון שלכם! ' : '';
-  if(pendingDraw) return setTableLine({mine:true, text: pendingDraw.source==='closed' ? 'נוגעים בקלף שרוצים להחליף, או זורקים' : 'נוגעים בקלף שרוצים להחליף'});
+  if(pendingDraw) return setTableLine({mine:true, text: pendingDraw.source==='closed' ? 'גוררים אותו לקלף שרוצים להחליף, או זורקים' : 'גוררים אותו לקלף שרוצים להחליף'});
   if(!S.turnActed) return setTableLine({mine:true, text: lastTurn || 'התור שלכם!', sub:'קלף מהקופה, או הקלף הפתוח'});
   setTableLine({mine:true, text: lastTurn ? 'זהו, מעבירים את התור' : 'מעבירים את התור', sub: lastTurn ? '' : 'חושבים שיש לכם הכי מעט? אומרים "סיימתי!"'});
 }
