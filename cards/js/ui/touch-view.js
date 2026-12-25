@@ -10,6 +10,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = null, level = 'normal', myName = '', sel = null, last = null, missed = null, note = null, frozen = false, serial = 0;
 let online = false, foe = {name:BOT, look:0}, away = false, version = 0, dealing = false; // foe: who sits across
 let turning = -1; // a middle pile whose king has just landed: still face up, about to be turned over
+let trail = []; // the moves of the proof that is on the table, to be taken back in front of the players
 let hold = null; // the table of a proof that has just succeeded, shown for a moment before the game goes on
 
 const rank = r => ({1:'A', 11:'J', 12:'Q', 13:'K'})[r] || String(r);
@@ -231,12 +232,15 @@ function herProof(){
 }
 // ---- the proof. One move of it, mine or the other one's. next: the state after it, when it came from the other phone.
 function proofMove(a, next){
+  if(proofBegins()) trail = [];
+  const was = JSON.parse(JSON.stringify(S.proof.board));
   const b = S.proof.board, p = b.turn, o = p===ME ? '' : 'o', across = p===ME ? 'o' : '';
   const src = cardEl(/^c\d/.test(a.from) ? a.from : o+a.from), from = dropped || src && src.getBoundingClientRect();
   const card = R.cardAt(b, a.from), k = card && a.to==='mid' ? R.midPile(b, card) : -1, r = R.prove(S, a);
   if(next) S = next;
   if(!r){ render(); return {done:null}; }
   const dest = a.to==='mid' ? 'mid' : /^c\d/.test(a.to) ? a.to : across+a.to.slice(1);
+  trail.push({board:was, src:/^c\d/.test(a.from) ? a.from : o+a.from, dest, k});
   sel = missed = null; last = dest==='mid' ? 'mid'+k : dest;
   if(k>=0 && card.r===13) turnSoon(k);
   if(p!==ME) note = null;
@@ -244,10 +248,25 @@ function proofMove(a, next){
     hold = b; frozen = 'touch';
     note = p!==ME ? ['הוכחתם! זה טאצ׳<small>'+say(r.done)+' יכול היה להגיע לאמצע. התור שלכם</small>', 'peak'] : ['הטאצ׳ הוכח<small>'+say(r.done)+' יכול היה להגיע לאמצע. התור עובר</small>', 'peak'];
     const n = serial;
-    setTimeout(()=>{ if(n===serial && S && hold===b) proofOver(); }, 3000);
+    setTimeout(()=>{ if(n===serial && S && hold===b) takeBack(Math.max(250, Math.min(700, 3500/trail.length))); }, 2600);
   }
   render(); fly(from, cardEl(dest, k)); save();
   return r;
+}
+// Nothing of this proof was played yet.
+function proofBegins(){ const s = JSON.parse(JSON.stringify(S)); R.restart(s); return JSON.stringify(s.proof.board)===JSON.stringify(S.proof.board); }
+// A proof only shows. Its cards go back one by one, the last first, and only then the game goes on, so it is plain that nothing of it stayed.
+function takeBack(ms){
+  const n = serial, t = trail.pop(), turn = S.turn===ME ? 'התור שלכם' : 'התור של '+who();
+  if(t){
+    const el = cardEl(t.dest, t.k), from = el && el.getBoundingClientRect();
+    hold = t.board; last = null; note = ['הקלפים חוזרים למקום<small>זו הייתה רק הדגמה</small>', ''];
+    render(); fly(from, cardEl(t.src));
+    setTimeout(()=>{ if(n===serial && S && hold===t.board) takeBack(ms); }, ms);
+    return;
+  }
+  hold = null; last = null; note = ['הכול חזר למקום<small>'+turn+'</small>', '']; render();
+  setTimeout(()=>{ if(n===serial && S && !hold && frozen==='touch') proofOver(); }, 1800);
 }
 // Back to the game as it stands.
 function proofOver(){
