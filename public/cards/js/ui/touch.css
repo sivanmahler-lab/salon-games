@@ -73,3 +73,5 @@
 }
 /* a card in the air is over this place */
 .row.aim{background:rgba(230,172,69,.42);box-shadow:none !important;outline-offset:-1px;} #middle.aim{border-radius:6px;background:rgba(230,172,69,.3);box-shadow:none !important;}
+/* A proof of "טאצ׳" is played on a table of its own: the frame says that this is not the game as it stands. */
+#screen-game.proof #board{box-shadow:inset 0 0 0 5px var(--mustard);}
