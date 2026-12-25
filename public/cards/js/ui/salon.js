@@ -165,7 +165,7 @@ const tableMat = (x,w) => '<path d="M'+x+' 200V24Q'+x+' 8 '+(x+16)+' 8H'+(x+w-16
 const TABLES = {
   // a round table, and the four cards of one trick, each in front of its player
   whist: () => '<ellipse cx="177" cy="106" rx="160" ry="90" fill="'+K+'"/><ellipse cx="177" cy="100" rx="158" ry="90" fill="#8A5636" stroke="'+K+'" stroke-width="4"/><ellipse cx="177" cy="100" rx="142" ry="76" fill="'+PETROL+'" stroke="'+K+'" stroke-width="3"/>'
-    +tableCard(177,60,45,'K','h',5)+tableCard(102,100,45,'9','h',-8)+tableCard(252,100,45,'5','h',9)+tableCard(177,140,45,'A','h',-4),
+    +tableCard(177,60,45,'K','h',5)+tableCard(102,100,45,'9','d',-8)+tableCard(252,100,45,'5','c',9)+tableCard(177,140,45,'A','s',-4),
   // two rows of three closed cards; two of the bottom row are open, and they are a pair
   six: () => tableMat(67,220)+[0,1,2,3,4,5].map(i=>{ const x = 111+(i%3)*66, y = i<3 ? 57 : 147; return i===3 ? tableCard(x,y,57,'6','h',0,1) : i===5 ? tableCard(x,y,57,'6','s',0,1) : tableCard(x,y,57); }).join(''),
   // two rows of four: an open card on each side, and the four places of the middle still empty. The ace belongs there, and somebody noticed
