@@ -37,6 +37,11 @@ function strip(c, right){
   const x = right ? 77 : 23, t = rank(c.r);
   return '<svg viewBox="0 0 100 142" aria-hidden="true"><text x="'+x+'" y="52" text-anchor="middle" direction="ltr" font-family="Heebo, sans-serif" font-weight="800" font-size="'+(t==='10'?40:50)+'" letter-spacing="'+(t==='10'?-5:0)+'" fill="'+(R.red(c.s)?Salon.CARD_RED:'#2A1710')+'">'+t+'</text>'+Salon.suitPath(c.s, x, 90, .78)+'</svg>';
 }
+// A long row is woven: one covered card up, the next one down, so each has twice the width for its rank and suit. w: that width, when a card is 100 wide.
+function half(c, right, w){
+  const x = right ? 100-w/2 : w/2, t = rank(c.r), ten = t==='10';
+  return '<svg viewBox="0 0 100 71" aria-hidden="true"><text x="'+x+'" y="'+(ten?31:32)+'" text-anchor="middle" direction="ltr" font-family="Heebo, sans-serif" font-weight="800" font-size="'+Math.min(ten?32:40, w*(ten?.74:1.08)).toFixed(1)+'" letter-spacing="'+(ten?-2:0)+'" fill="'+(R.red(c.s)?Salon.CARD_RED:'#2A1710')+'">'+t+'</text>'+Salon.suitPath(c.s, x, 53.5, Math.min(.44, w*.012).toFixed(3))+'</svg>';
+}
 const cardHtml = (c, cls, style, inner) => '<span class="card '+cls+'"'+(style?' style="'+style+'"':'')+'>'+(inner||Salon.cardFace(rank(c.r), c.s))+'</span>';
 const back = (cls, mine) => '<span class="back '+cls+'">'+(mine ? Salon.cardBack : Salon.cardBackWarm)+'</span>'; // two decks, two backs
 const mark = loc => (last===loc ? ' last' : '')+(missed===loc ? ' missed' : '');
@@ -67,8 +72,14 @@ function measure(){
 }
 function rowHtml(c){
   const a = S.cols[c], right = c<4, loc = 'c'+c; // my four rows are on the right
-  const off = a.length>1 ? Math.min(size.cw*.47, (size.side-size.cw)/(a.length-1)) : 0;
-  const cards = a.map((x,i)=>{ const t = i===a.length-1; return cardHtml(x, t ? 'top'+mark(loc) : missed===loc+':'+i ? 'missed' : '', (right?'left':'right')+':'+(i*off).toFixed(1)+'px;z-index:'+(i+1), t || missed===loc+':'+i ? '' : strip(x, !right)); }).join('');
+  const side = right ? 'left' : 'right', room = size.side-size.cw, n = a.length-1; // n: how many are covered
+  let off = n ? Math.min(size.cw*.47, room/n) : 0;
+  const woven = off<size.cw*.38 && n>1; if(woven) off = Math.min(size.cw*.24, room/(n+1));
+  const cards = a.map((x,i)=>{
+    const t = i===n, shown = t || missed===loc+':'+i, at = side+':'+((t && woven ? n+1 : i)*off).toFixed(1)+'px;z-index:';
+    if(woven && !shown) return cardHtml(x, i%2 ? 'down' : 'up', at+(i+1+(i%2 ? 13 : 0)), half(x, !right, 200*off/size.cw));
+    return cardHtml(x, t ? 'top'+mark(loc) : shown ? 'missed' : '', at+(i+1+(woven ? 26 : 0)), shown ? '' : strip(x, !right));
+  }).join('');
   return '<button class="row'+(sel===loc ? ' sel' : '')+'" data-loc="'+loc+'" aria-label="שורה '+(c+1)+', '+(a.length ? read(top(a)) : 'ריקה')+'">'+(cards||'<span class="slot empty"></span>')+'</button>';
 }
 // A middle pile that reached the king is finished: its last card lies face down.
