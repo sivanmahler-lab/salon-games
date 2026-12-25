@@ -67,22 +67,9 @@ body.hub{background:var(--cream);min-height:100vh;min-height:100svh;display:flex
   <button class="btn-primary" id="code-go">נכנסים</button><button class="btn-secondary" type="button" id="code-close">סגירה</button>
 </form></div>
 <script>
-// The rooms of the floor: in each one, the table of that game as it looks in play. The cards are the ones of the games.
+// The rooms of the floor: in each one, the table of that game (Salon.table).
 (function(){
-  const S = Salon, K = S.INK, inner = s => s.replace(/^<svg[^>]*>|<\/svg>$/g,'');
-  // x, y: the middle of the card. No suit: a closed card.
-  const card = (x,y,w,r,s,rot,ring) => '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+') scale('+w/100+') translate(-50 -71)"><rect width="100" height="142" rx="9" fill="'+S.PAPER+'" stroke="'+(ring?S.MUSTARD:K)+'" stroke-width="'+(ring?9:4)+'"/>'+(s ? inner(S.cardFace(r,s)) : '<g transform="scale(.4808)">'+inner(S.cardBack)+'</g>')+'</g>';
-  const place = (x,y,w,s) => '<g transform="translate('+x+' '+y+') scale('+w/100+')"><rect x="-48" y="-69" width="96" height="138" rx="9" fill="none" stroke="'+S.CREAM+'" stroke-opacity=".6" stroke-width="4" stroke-dasharray="11 8"/><g opacity=".6">'+S.suitPath(s,0,0,1.1).replace(/fill="[^"]*"/,'fill="'+S.CREAM+'"')+'</g></g>';
-  const mat = (x,w) => '<path d="M'+x+' 200V24Q'+x+' 8 '+(x+16)+' 8H'+(x+w-16)+'Q'+(x+w)+' 8 '+(x+w)+' 24V200z" fill="'+S.PETROL+'" stroke="'+K+'" stroke-width="4"/>';
-  const draw = (id,s) => { document.getElementById(id).innerHTML = s; };
-  // Whist: a round table, and the four cards of one trick, each in front of its player.
-  draw('art-whist', '<ellipse cx="177" cy="106" rx="160" ry="90" fill="'+K+'"/><ellipse cx="177" cy="100" rx="158" ry="90" fill="#8A5636" stroke="'+K+'" stroke-width="4"/><ellipse cx="177" cy="100" rx="142" ry="76" fill="'+S.PETROL+'" stroke="'+K+'" stroke-width="3"/>'
-    +card(177,60,45,'K','h',5)+card(102,100,45,'9','h',-8)+card(252,100,45,'5','h',9)+card(177,140,45,'A','h',-4));
-  // Sheshiyot: two rows of three closed cards. Two of the bottom row are open, and they are a pair.
-  draw('art-six', mat(67,220)+[0,1,2,3,4,5].map(i=>{ const x = 111+(i%3)*66, y = i<3 ? 57 : 147; return i===3 ? card(x,y,57,'6','h',0,1) : i===5 ? card(x,y,57,'6','s',0,1) : card(x,y,57); }).join(''));
-  // Touch: open cards on both sides, the middle between them. The two of hearts could go on the ace, and somebody noticed.
-  draw('art-touch', mat(22,310)+card(70,55,54,'K','s')+card(144,55,54,'A','h')+place(210,55,54,'s')+card(284,55,54,'2','h',0,1)+card(70,141,54,'7','c')+place(144,141,54,'c')+place(210,141,54,'d')+card(284,141,54,'10','s')
-    +'<g transform="rotate(-4 177 140)"><path d="M108 112H246V170H108z" fill="'+S.CLAY_DARK+'"/><path d="M106 110H214L246 88L238 110H248V170H106z" fill="'+S.CLAY_DARK+'" stroke="'+K+'" stroke-width="4" stroke-linejoin="round"/><text x="177" y="159" text-anchor="middle" font-family="Karantina,sans-serif" font-weight="700" font-size="60" textLength="94" lengthAdjust="spacingAndGlyphs" fill="'+S.PAPER+'">טאצ׳!</text></g>');
+  for(const [id,game] of [['art-whist','whist'],['art-six','six'],['art-touch','touch']]) document.getElementById(id).innerHTML = Salon.table(game);
 
   const $ = id => document.getElementById(id), box = $('code-modal'), input = $('lobby-code');
   const show = on => { box.classList.toggle('show', on); UI.onlineMsg(''); if(on) input.focus(); };

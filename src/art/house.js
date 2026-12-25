@@ -12,7 +12,13 @@ export const WALLS = { party: [Y, "#EFC476"], cards: [R, "#D06B4E"], calm: [G, G
 const txt = (x, y, t, z, c = K, font = "Karantina", w = 700) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${font}, sans-serif" font-weight="${w}" font-size="${z}" fill="${c}">${t}</text>`;
 const who = (i, x, s, pose = "") => `<g transform="translate(${x} -6) scale(${s})">${person(i, pose)}</g>`;
 const desk = `<rect x="-75" y="-34" width="150" height="34" fill="${K}"/>`;
-const fan = (list) => list.map(([t, c], k) => `<g transform="rotate(${(k - (list.length - 1) / 2) * 24} 0 20)"><rect x="-30" y="-118" width="60" height="88" rx="8" fill="${P}" stroke="${K}" stroke-width="3"/>${txt(-15, -90, t, 29, c, "Heebo", 800)}${txt(8, -46, t, 38, c, "Heebo", 800)}</g>`).join("");
+// The card games: a small version of the table that each one has in its lobby (public/cards/js/ui/salon.js, TABLES), with fewer
+// and larger signs. The suits are drawn, because the letters of the suits turn into emoji on phones.
+const SUIT = { d: "M0-27L20 0L0 27L-20 0z", s: "M0-26C30 0 24 16 10 14C6 14 3 11 2 9L7 24H-7L-2 9C-3 11-6 14-10 14C-24 16-30 0 0-26z", h: "M0 24C-34 0-24-24-8-22C-2-21 0-14 0-12C0-14 2-21 8-22C24-24 34 0 0 24z", c: "M0-26A12 12 0 0 1 10-7A12 12 0 1 1 3 9L7 24H-7L-3 9A12 12 0 1 1-10-7A12 12 0 0 1 0-26z" };
+const cardAt = (x, y, w, inside, rot = 0, edge = K, bg = P) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="${-w / 2}" y="${-w * 0.71}" width="${w}" height="${w * 1.42}" rx="${w * 0.12}" fill="${bg}" stroke="${edge}" stroke-width="${edge === K ? 3 : 5}"/>${inside}</g>`;
+const pip = (s, k, y = 0) => `<path transform="translate(0 ${y}) scale(${k})" d="${SUIT[s]}" fill="${s === "h" || s === "d" ? CRED : K}"/>`;
+const closed = (x, y, w) => cardAt(x, y, w, `<circle r="${w * 0.33}" fill="${T}"/>${[0, 45, 90, 135].map((a, k) => `<ellipse rx="${w * 0.29}" ry="${w * 0.09}" transform="rotate(${a})" fill="${k % 2 ? R : C}"/>`).join("")}<circle r="${w * 0.08}" fill="${Y}"/>`, 0, K, G);
+const six = (x, y, w, s) => cardAt(x, y, w, txt(0, 0, "6", 32, s === "h" ? CRED : K, "Heebo", 800) + pip(s, 0.44, 14), 0, Y);
 const cube = (x, y, t, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-28" y="-28" width="56" height="56" rx="10" fill="${P}" stroke="${K}" stroke-width="3"/>${txt(0, 17, t, 52)}</g>`;
 
 // What stands in each room. 0,0 is the middle of the floor; about 150 wide and 158 high.
@@ -24,9 +30,9 @@ const THINGS = {
   imposter: who(4, 0, 0.52) + `<path d="M-24-104Q0-112 24-104Q26-86 10-88Q2-90 0-96Q-2-90-10-88Q-26-86-24-104z" fill="${K}"/><ellipse cx="-11" cy="-98" rx="5" ry="3.4" fill="${P}"/><ellipse cx="11" cy="-98" rx="5" ry="3.4" fill="${P}"/>` + desk,
   boggle: cube(-32, -30, "א", 0) + cube(32, -30, "ג", 0) + cube(0, -90, "ש", -8),
   five: `<circle cy="-74" r="58" fill="${P}" stroke="${K}" stroke-width="3"/><circle cy="-74" r="42" fill="${R}"/><circle cy="-74" r="27" fill="${P}"/>${txt(0, -57, "5", 46)}<path d="M-22-18L-34 0M22-18L34 0" stroke="${K}" stroke-width="7"/>`,
-  whist: fan([["♠", K], ["♥", CRED], ["♣", K], ["♦", CRED]]),
-  sheshiyot: fan([["6", K], ["6", CRED], ["6", K]]),
-  touch: fan([["3", CRED], ["4", CRED]]) + `<path d="M-62-74H62V-26H14L0-10L-10-26H-62z" fill="#A8452F" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>${txt(0, -35, "טאצ׳!", 50, P)}`,
+  whist: `<ellipse cy="-66" rx="76" ry="66" fill="${K}"/><ellipse cy="-71" rx="74" ry="65" fill="#8A5636" stroke="${K}" stroke-width="3"/><ellipse cy="-71" rx="65" ry="56" fill="${T}" stroke="${K}" stroke-width="2"/>${[["h", 0, -99, 5], ["d", -38, -71, -8], ["c", 38, -71, 9], ["s", 0, -43, -4]].map(([s, x, y, r]) => cardAt(x, y, 31, pip(s, 0.5), r)).join("")}`,
+  sheshiyot: [[-47, 0], [0, 0], [47, 0], [0, 1]].map(([x, r]) => closed(x, r ? -37 : -103, 41)).join("") + six(-47, -37, 41, "h") + six(47, -37, 41, "s"),
+  touch: `<rect x="-76" y="-146" width="152" height="146" rx="10" fill="${T}" stroke="${K}" stroke-width="3"/>${[-117, -68].map((y) => [-18, 18].map((x) => `<rect x="${x - 15}" y="${y - 21}" width="30" height="42" rx="4" fill="none" stroke="${C}" stroke-opacity=".75" stroke-width="2.5" stroke-dasharray="6 4"/>`).join("")).join("")}${cardAt(-55, -117, 31, pip("s", 0.5))}${cardAt(-55, -68, 31, pip("h", 0.5))}${cardAt(55, -117, 31, pip("c", 0.5))}${cardAt(55, -68, 31, pip("h", 0.5), 0, Y)}<path d="M-38-38H22L46-46L38-32V-8H-38z" fill="#A8452F" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>${txt(0, -13, "טאצ׳!", 34, P).replace("<text", '<text textLength="54" lengthAdjust="spacingAndGlyphs"')}`,
   proverbs: who(5, -24, 0.5) + `<path d="M4-152H72V-104H32L18-90V-104H4z" fill="${P}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>${txt(38, -94, "״ ״", 58, R)}` + desk,
   songs: `<g transform="translate(0 -56) scale(.74)">${OLD.record}</g><path d="M34-118V-146L62-152V-124" fill="none" stroke="${K}" stroke-width="5"/><circle cx="28" cy="-117" r="7" fill="${K}"/><circle cx="56" cy="-123" r="7" fill="${K}"/>`,
   then: `<g transform="translate(0 -60) scale(.76)">${OLD.dial}</g>`,
