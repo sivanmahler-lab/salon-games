@@ -4,7 +4,7 @@
 // way, so this deliberately does NOT try to cache or intercept anything Firebase-related.
 // Bump this number whenever a deploy must not be served from an old cache: the activate handler
 // below deletes every older cache of the card games. The rest of the site keeps its own caches on the same address.
-const CACHE_NAME = 'card-games-v48';
+const CACHE_NAME = 'card-games-v49';
 const APP_SHELL = [
   './index.html',
   './whist.html',
