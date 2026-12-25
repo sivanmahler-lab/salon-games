@@ -53,7 +53,7 @@ function measure(){
 function rowHtml(c){
   const a = S.cols[c], right = c<4, loc = 'c'+c; // my four rows are on the right
   const off = a.length>1 ? Math.min(size.cw*.47, (size.side-size.cw)/(a.length-1)) : 0;
-  const cards = a.map((x,i)=>{ const t = i===a.length-1; return cardHtml(x, t ? 'top'+mark(loc) : '', (right?'left':'right')+':'+(i*off).toFixed(1)+'px;z-index:'+(i+1), t ? '' : strip(x, !right)); }).join('');
+  const cards = a.map((x,i)=>{ const t = i===a.length-1; return cardHtml(x, t ? 'top'+mark(loc) : missed===loc+':'+i ? 'missed' : '', (right?'left':'right')+':'+(i*off).toFixed(1)+'px;z-index:'+(i+1), t || missed===loc+':'+i ? '' : strip(x, !right)); }).join('');
   return '<button class="row'+(sel===loc ? ' sel' : '')+'" data-loc="'+loc+'" aria-label="שורה '+(c+1)+', '+(a.length ? read(top(a)) : 'ריקה')+'">'+(cards||'<span class="slot empty"></span>')+'</button>';
 }
 function middleHtml(){
@@ -153,11 +153,11 @@ function act(a){
     if(move(a)) TouchNet.commit(s=>s && s.turn===ME && R.play(s, a) ? {state:s, ev:{act:TouchNet.seat()===1 ? R.flipAct(a) : a}} : null);
     return;
   }
-  const hadMiss = !!S.miss, turns = S.turns;
+  const had = S.miss, turns = S.turns;
   if(!move(a)) return;
   if(S.over) return;
   // Missed a card for the middle: she may notice. When the turn has already passed there is nothing to say.
-  if(!hadMiss && S.miss && S.turns===turns && R.notices(level)){ setTimeoutHere(()=>herTouch(), 650); frozen = 'wait'; render(); return; }
+  if(S.miss && (!had || had.steps && !S.miss.steps) && S.turns===turns && R.notices(level, null, S.miss)){ setTimeoutHere(()=>herTouch(), 650); frozen = 'wait'; render(); return; }
   if(S.turn!==ME) botSoon();
 }
 const setTimeoutHere = (f, ms)=>{ const n = serial; setTimeout(()=>{ if(n===serial && S && !S.over) f(); }, ms); };
@@ -166,15 +166,21 @@ function shout(){ const el = $('shout'); el.innerHTML = '<span>טאצ׳!</span>'
 function herTouch(){
   const m = R.touch(S); sel = null; frozen = 'bot';
   if(!m){ frozen = false; render(); return; }
-  missed = where(m, ''); note = [BOT+' קראה טאצ׳!<small>'+say(m.card)+' היה צריך ללכת לאמצע. התור עובר</small>', 'peak'];
+  missed = where(m, ''); note = [BOT+' קראה טאצ׳!<small>'+why(m)+'. התור עובר</small>', 'peak'];
   shout(); render(); save();
   setTimeoutHere(()=>{ frozen = false; missed = null; note = null; render(); botSoon(); }, 3600);
 }
+// steps: how many moves it took to free the card. 0: it lay open.
+const why = m => say(m.card)+(m.steps ? ' היה מכוסה, ואפשר היה לחלץ אותו לאמצע' : ' היה צריך ללכת לאמצע');
 // The missed card, if it is still where it was. A card that was opened from the big pile is in the trash by now.
 function where(m, o){
   const c = online && TouchNet.seat()===1 ? R.flipAct({do:'put', from:m.from, to:'mid'}).from : m.from; // sent as seat 0 sees it
   const loc = /^c\d/.test(m.from) ? c : o+(m.from==='drawn' ? 'trash' : m.from);
-  const p = o ? 1 : 0, now = /^c/.test(loc) ? top(S.cols[+loc[1]]) : top(S[loc.replace(/^o/,'')][p]);
+  if(/^c/.test(loc)){ // in a row it may lie under others
+    const a = S.cols[+loc[1]], i = a.findIndex(x=>x.r===m.card.r && x.s===m.card.s);
+    return i<0 ? null : i===a.length-1 ? loc : loc+':'+i;
+  }
+  const p = o ? 1 : 0, now = top(S[loc.replace(/^o/,'')][p]);
   return now && now.r===m.card.r && now.s===m.card.s ? loc : null;
 }
 function callTouch(){
@@ -185,14 +191,14 @@ function callTouch(){
   if(!m){
     note = ['לא היה פספוס<small>'+BOT+' ממשיכה</small>', '']; render(); botSoon(); return;
   }
-  frozen = 'me'; missed = where(m, 'o'); note = ['תפסתם אותה!<small>'+say(m.card)+' היה צריך ללכת לאמצע. התור שלכם</small>', 'peak'];
+  frozen = 'me'; missed = where(m, 'o'); note = ['תפסתם אותה!<small>'+why(m)+'. התור שלכם</small>', 'peak'];
   shout(); render(); save();
   setTimeoutHere(()=>{ frozen = false; missed = null; note = null; render(); }, 3000);
 }
 // Against a friend the newest state on the server decides whether something was missed.
 async function callFriend(){
   frozen = 'wait'; render();
-  const said = await TouchNet.commit(s=>{ if(!s || s.turn===ME || s.called || s.over) return null; const m = R.touch(s); const from = m && (TouchNet.seat()===1 ? R.flipAct({do:'put', from:m.from, to:'mid'}).from : m.from); return {state:s, ev:m ? {touch:{card:m.card, from}} : {nothing:true}}; });
+  const said = await TouchNet.commit(s=>{ if(!s || s.turn===ME || s.called || s.over) return null; const m = R.touch(s); const from = m && (TouchNet.seat()===1 ? R.flipAct({do:'put', from:m.from, to:'mid'}).from : m.from); return {state:s, ev:m ? {touch:{card:m.card, from, steps:m.steps||0}} : {nothing:true}}; });
   if(frozen==='wait') frozen = false;
   render();
   if(!said) toast('התור כבר עבר');
@@ -206,7 +212,7 @@ function arrived(next, ev, v){
   if(!news){ S = next; sel = null; render(); return; }
   if(ev.touch){
     S = next; sel = null; last = null; missed = where(ev.touch, mine ? 'o' : '');
-    note = [(mine ? 'תפסתם!' : who()+': טאצ׳!')+'<small>'+say(ev.touch.card)+' היה צריך ללכת לאמצע. '+(mine ? 'התור שלכם' : 'התור עובר')+'</small>', 'peak'];
+    note = [(mine ? 'תפסתם!' : who()+': טאצ׳!')+'<small>'+why(ev.touch)+'. '+(mine ? 'התור שלכם' : 'התור עובר')+'</small>', 'peak'];
     shout(); frozen = 'touch'; render();
     setTimeoutHere(()=>{ frozen = false; missed = null; note = null; render(); alertTurn(); }, mine ? 2600 : 3200);
     return;
