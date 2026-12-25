@@ -68,7 +68,7 @@ const who = ()=>UI.esc(UI.iso(foe.name));
 function lineText(){
   if(note) return note;
   if(S.turn!==ME) return ['התור של '+who()+'<small>'+(away ? 'החיבור שם נותק. המקום נשמר, ומחכים' : online ? 'שמים לב אם יש פספוס לאמצע' : 'שמים לב אם היא מפספסת קלף לאמצע')+'</small>', ''];
-  if(S.drawn && sel==='drawn') return ['נפתח '+say(S.drawn)+'<small>נוגעים במקום שלו, או בזבל</small>', 'mine'];
+  if(S.drawn && sel==='drawn') return ['נפתח '+say(S.drawn)+'<small>שמים במקום שלו, או בזבל</small>', 'mine'];
   if(sel) return [say(R.cardAt(S, sel))+'<small>'+(sel==='trash' ? 'מהזבל משחקים רק לאמצע' : 'נוגעים במקום שרוצים לשים בו')+'</small>', 'mine'];
   if(R.canTurnOver(S)) return ['התור שלכם<small>הקופה הגדולה נגמרה. נגיעה בה הופכת את הזבל</small>', 'mine'];
   return ['התור שלכם<small>קודם הקופה הקטנה, אחר כך הגדולה</small>', 'mine'];
@@ -84,6 +84,7 @@ function render(){
   $('line').className = 'table-line '+cls; $('line').innerHTML = t;
   $('touch-btn').disabled = S.turn===ME || !!S.called || !!frozen || !!S.over;
   $('pass-btn').classList.toggle('off', !(S.turn===ME && !frozen && R.canPass(S)));
+  dragHide(); // the table can be drawn again while a card is in the air
   $('tb-info').textContent = online ? 'קוד '+UI.ltr(TouchNet.code()) : '';
   if(was){ const el = document.querySelector('[data-loc="'+was+'"]'); if(el) el.focus({preventScroll:true}); }
 }
@@ -109,7 +110,7 @@ function fly(from, el){
 function move(a, next){
   const p = S.turn, o = p===ME ? '' : 'o', across = p===ME ? 'o' : '';
   const srcLoc = a.do==='put' ? (/^c\d/.test(a.from) ? a.from : o+a.from) : a.do==='throw' ? o+'drawn' : a.do==='open' ? o+'big' : null;
-  const src = srcLoc && cardEl(srcLoc), from = src && src.getBoundingClientRect();
+  const src = srcLoc && cardEl(srcLoc), from = dropped || src && src.getBoundingClientRect(); // a card that was dragged goes on from the finger
   const card = a.do==='put' ? R.cardAt(S, a.from) : S.drawn;
   const k = a.do==='put' && a.to==='mid' ? R.midPile(S, card) : -1;
   if(next) S = next; else if(!R.play(S, a)) return false;
@@ -245,7 +246,7 @@ function tap(loc){
   const again = sel===loc;
   if(sel && !again && R.canPut(S, sel, loc)) return act({do:'put', from:sel, to:loc});
   if(loc==='trash' && sel==='drawn') return act({do:'throw'});
-  if(loc==='big'){ if(R.canOpen(S)) return act({do:'open'}); if(R.canTurnOver(S)) return act({do:'over'}); return; }
+  if(loc==='big'){ if(S.big[ME].length && !S.drawn && R.smallFirst(S)){ toast('יש מקום פנוי. קודם שמים בו קלף מהקופה הקטנה'); return; } if(R.canOpen(S)) return act({do:'open'}); if(R.canTurnOver(S)) return act({do:'over'}); return; }
   if(again){
     if(loc!=='drawn') sel = null;
     render(); return;
@@ -254,7 +255,65 @@ function tap(loc){
   if(!R.cardAt(S, loc)){ if(sel) toast('הקלף לא מתאים לכאן'); return; }
   sel = loc; render();
 }
-$('screen-game').addEventListener('click', e=>{ const b = e.target.closest('[data-loc]'); if(b) tap(b.dataset.loc); });
+$('screen-game').addEventListener('click', e=>{ if(Date.now()-swallow<350) return; const b = e.target.closest('[data-loc]'); if(b) tap(b.dataset.loc); });
+// Dragging: the card follows the finger, and is put down where it is let go. A wrong place says nothing: the card goes back.
+let drag = null, press = null, dropped = null, swallow = 0; // press: a finger that is down and has not moved
+function dragStart(){
+  const el = cardEl(drag.loc); if(!el){ drag = null; return false; }
+  const r = el.getBoundingClientRect(), g = el.cloneNode(true);
+  g.classList.remove('last', 'missed');
+  g.style.cssText = 'position:fixed;z-index:500;margin:0;pointer-events:none;inset:auto;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
+  // Not drawn again here: a phone can lose the finger when the card under it is replaced.
+  sel = null; note = null; document.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));
+  document.body.appendChild(g); drag.ghost = g; dragHide();
+  return true;
+}
+function dragHide(){ const el = drag && drag.ghost && cardEl(drag.loc); if(el) el.style.visibility = 'hidden'; }
+function dragEnd(put){
+  const d = drag; drag = null; if(!d || !d.ghost) return;
+  swallow = Date.now();
+  const r = d.ghost.getBoundingClientRect(), mine = S && S.turn===ME && !frozen && !S.over && R.cardAt(S, d.loc);
+  d.ghost.remove();
+  if(put && mine) for(const [x,y] of [[d.x,d.y], [r.left+r.width/2, r.top+r.height/2]]){
+    const at = document.elementFromPoint(x, y), b = at && at.closest('[data-loc]'), to = b && b.dataset.loc;
+    const a = !to || to===d.loc ? null : R.canPut(S, d.loc, to) ? {do:'put', from:d.loc, to} : d.loc==='drawn' && to==='trash' ? {do:'throw'} : null;
+    if(a){ dropped = r; act(a); dropped = null; return; }
+  }
+  if(!S) return;
+  if(S.turn===ME && S.drawn) sel = 'drawn';
+  render();
+  if(mine) fly(r, cardEl(d.loc));
+}
+const table = $('screen-game');
+table.addEventListener('pointerdown', e=>{
+  if(drag || !e.isPrimary || e.button || !S) return;
+  const b = e.target.closest('[data-loc]'), loc = b && b.dataset.loc;
+  press = loc ? {loc, id:e.pointerId, x:e.clientX, y:e.clientY} : null;
+  if(!loc || S.turn!==ME || frozen || S.over || !R.cardAt(S, loc)) return;
+  drag = {loc, id:e.pointerId, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, ghost:null};
+});
+table.addEventListener('pointermove', e=>{
+  if(!drag || e.pointerId!==drag.id) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  const dx = drag.x-drag.x0, dy = drag.y-drag.y0;
+  if(!drag.ghost){
+    if(Math.hypot(dx, dy)<8) return;
+    if(S.turn!==ME || frozen || S.over){ drag = null; return; }
+    try{ table.setPointerCapture(e.pointerId); }catch(err){}
+    if(!dragStart()) return;
+  }
+  drag.ghost.style.transform = 'translate('+dx+'px,'+dy+'px) scale(1.08)';
+});
+// A tap is taken here and not from the click, which browsers sometimes leave out after a drag. The click serves the keyboard.
+table.addEventListener('pointerup', e=>{
+  const p = press; press = null;
+  if(drag && e.pointerId===drag.id){ if(drag.ghost){ setTimeout(()=>dragEnd(true), 0); return; } drag = null; } // later: see js/ui/drag.js
+  // Pulling the closed pile opens a card too.
+  if(p && p.id===e.pointerId && (p.loc==='big' || Math.hypot(e.clientX-p.x, e.clientY-p.y)<8)){ swallow = Date.now(); tap(p.loc); }
+});
+// No fling of the page after a drag, see js/ui/drag.js.
+['touchmove','touchend'].forEach(t=>table.addEventListener(t, e=>{ if(drag && drag.ghost && e.cancelable) e.preventDefault(); }, {passive:false}));
+table.addEventListener('pointercancel', e=>{ press = null; if(drag && e.pointerId===drag.id) dragEnd(false); });
 let toastT;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove('show'), 2000); }
 

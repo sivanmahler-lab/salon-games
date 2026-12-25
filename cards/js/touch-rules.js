@@ -4,6 +4,8 @@
    Decided by the owner: the small pile comes first, then the big one; a card of the big pile that has no place goes to the
    trash and the turn passes; the trash is played only to the middle. The middle is a must, the sides are free: "טאצ׳" is said
    only when a card that could go to the middle was missed, and then the turn passes.
+   An empty place on the table is filled from the small pile before the big one is opened, and from the big one only when the
+   small one is finished. A turn may end with a place left empty: the other player gains it, and nothing is said about it.
    Taken from "Russian Bank": building down in changing colours, loading the other player's piles, turning the trash over. */
 (function(root){
   const SUITS = ['s','h','c','d'], red = s => s==='h' || s==='d', top = a => a[a.length-1];
@@ -43,7 +45,7 @@
     const c = col(to);
     if(c>=0){
       const on = top(S.cols[c]);
-      if(!on) return !(col(from)>=0 && S.cols[col(from)].length===1);
+      if(!on) return from==='small' || from==='drawn' && !S.small[p].length;
       return on.r===card.r+1 && red(on.s)!==red(card.s);
     }
     const on = top(to==='osmall' ? S.small[other(p)] : to==='otrash' ? S.trash[other(p)] : []);
@@ -61,7 +63,9 @@
     const m = toMiddle(S);
     return m.length ? {from:m[0], card:cardAt(S, m[0])} : null;
   }
-  const canOpen = S => !S.drawn && S.big[S.turn].length>0;
+  // The small pile goes to an empty place before the big pile may be opened.
+  const smallFirst = S => S.small[S.turn].length>0 && S.cols.some(a=>!a.length);
+  const canOpen = S => !S.drawn && S.big[S.turn].length>0 && !smallFirst(S);
   const canTurnOver = S => !S.drawn && !S.big[S.turn].length && S.trash[S.turn].length>0;
   const canPass = S => !S.drawn && !S.big[S.turn].length && !S.trash[S.turn].length;
   const left = (S, p) => S.small[p].length+S.big[p].length+S.trash[p].length+(S.drawn && S.turn===p ? 1 : 0);
@@ -160,6 +164,6 @@
   }
   const notices = (level, rnd) => (rnd||Math.random)() < (level==='easy' ? .35 : .85);
 
-  const api = {deal, play, touch, flip, flipAct, choose, notices, places, canPut, cardAt, midPile, canOpen, canTurnOver, canPass, left, toMiddle, SUITS, red};
+  const api = {deal, play, touch, flip, flipAct, choose, notices, places, canPut, cardAt, midPile, canOpen, canTurnOver, canPass, smallFirst, left, toMiddle, SUITS, red};
   if(typeof module!=='undefined' && module.exports) module.exports = api; else root.TouchRules = api;
 })(typeof window!=='undefined' ? window : globalThis);

@@ -25,7 +25,8 @@ svg{display:block;}
 
 /* ---------- the page and its header ---------- */
 #app{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;}
-#topbar{flex:none;height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:var(--clay);color:var(--cream);border-bottom:4px solid var(--ink);}
+/* an app from the home screen of an iPhone reaches under the clock, so the bar begins below it */
+#topbar{--tb:48px;box-sizing:border-box;flex:none;height:calc(var(--tb) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px) !important;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:var(--clay);color:var(--cream);border-bottom:4px solid var(--ink);}
 #topbar h1{font-size:40px;white-space:nowrap;}
 .g-info{display:none;align-items:center;gap:8px;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;}
 .in-game .g-info{display:flex;}
@@ -180,7 +181,7 @@ body.in-game{overflow:hidden;}
 .note-p{font-weight:600;font-size:15px;line-height:1.4;margin:10px 0;}
 details.match-history{margin-top:10px;}
 details.match-history summary{font-weight:800;font-size:16px;cursor:pointer;min-height:40px;}
-.toast,.toast-msg{position:fixed;top:56px;left:0;right:0;margin:0 auto;width:fit-content;max-width:min(92vw,440px);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--cream);font-weight:800;font-size:16px;line-height:1.35;text-align:center;z-index:950;opacity:0;pointer-events:none;transition:opacity .2s;}
+.toast,.toast-msg{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));left:0;right:0;margin:0 auto;width:fit-content;max-width:min(92vw,440px);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--cream);font-weight:800;font-size:16px;line-height:1.35;text-align:center;z-index:950;opacity:0;pointer-events:none;transition:opacity .2s;}
 .toast.show,.toast-msg.show{opacity:1;}
 .gate-bg{display:none;}
 .gate-bg.show{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:var(--petrol);color:var(--cream);text-align:center;}
@@ -188,7 +189,7 @@ details.match-history summary{font-weight:800;font-size:16px;cursor:pointer;min-
 /* ---------- screens of other shapes ---------- */
 @media(max-width:379px),(orientation:landscape) and (max-height:559px){#actions{gap:6px;} #actions button{padding:0 6px;font-size:14px;} #actions .main{font-size:16px;} #actions .second{font-size:15px;}}
 @media(min-width:700px) and (min-height:560px){
-  #topbar{height:64px;padding:0 24px;} #topbar h1{font-size:54px;}
+  #topbar{--tb:64px;padding:0 24px;} #topbar h1{font-size:54px;}
   .g-info{font-size:19px;gap:14px;} .chip{font-size:20px;} .chip .suit-ic{height:28px;width:28px;}
   .table-line{font-size:22px;height:52px;width:calc(100% - 48px);max-width:760px;justify-self:center;}
   #screen-game{--face:clamp(46px,10vh,104px);--sidepad:24px;}
@@ -197,7 +198,7 @@ details.match-history summary{font-weight:800;font-size:16px;cursor:pointer;min-
 }
 /* a phone on its side: the hand on one side, the table on the other */
 @media(orientation:landscape) and (max-height:559px){
-  #topbar{height:40px;} #topbar h1{font-size:34px;}
+  #topbar{--tb:40px;} #topbar h1{font-size:34px;}
   .in-game #topbar{padding-inline-start:max(14px,env(safe-area-inset-right));}
   #screen-game.active{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"hand line" "hand seats" "hand mid" "hand act";}
   #screen-game{--face:0px;--sidepad:8px;}
