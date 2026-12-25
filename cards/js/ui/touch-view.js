@@ -605,7 +605,6 @@ Object.assign(window, {callTouch, proveAgain, act, setup, startGame, deal, newGa
   openMenu:()=>{ $('menu-room').innerHTML = online ? 'קוד הערב: <b dir="ltr">'+TouchNet.code()+'</b>' : ''; $('menu-modal').classList.add('show'); }, closeMenu:()=>$('menu-modal').classList.remove('show'),
   goHub:()=>{ location.href = UI.HUB; }, goHome:()=>{ location.href = UI.HOME; }});
 
-$('hero').innerHTML = Salon.hero('touch');
 $('menu-hub').textContent = UI.HUB_NAME;
 let rs; addEventListener('resize', ()=>{ clearTimeout(rs); rs = setTimeout(render, 80); });
 const Q = new URLSearchParams(location.search), invited = (Q.get('room')||'').trim().toUpperCase();

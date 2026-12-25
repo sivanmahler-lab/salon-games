@@ -38,7 +38,32 @@
 
     <!-- Android/other PWA support (bonus, doesn't affect iOS) -->
     <link rel="manifest" href="./manifest.webmanifest?v=2" />
-    <script type="module" crossorigin src="./assets/index-CQCqvRsB.js"></script>
+
+    <!-- The letters of the site are asked for at once, together with the page. The first screen waits for them (main.jsx), so it is
+         not drawn in other letters and then changed. Never longer than a second and a half: after that it opens without them. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <style>html.opening, html.opening body { background: #1F4F55; } html.opening.day, html.opening.day body { background: #CFE2D6; }</style>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        root.classList.add("opening"); // the sky above the house, instead of a white page
+        try { if (localStorage.getItem("salon-light") === "1") root.classList.add("day"); } catch (e) {}
+        window.salonFonts = new Promise(function (done) {
+          setTimeout(done, 1500);
+          var css = document.createElement("link");
+          css.rel = "stylesheet";
+          css.href = "https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&family=Karantina:wght@700&display=swap";
+          css.onerror = done;
+          css.onload = function () {
+            if (!document.fonts || !document.fonts.load) return done();
+            Promise.all([document.fonts.load("700 40px Karantina", "סלון 1"), document.fonts.load("800 17px Heebo", "סלון 1")]).then(done, done);
+          };
+          document.head.appendChild(css);
+        });
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-B-B0WQaM.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-ivfzMooH.css">
   </head>
   <body>
