@@ -7,6 +7,7 @@
    An empty place on the table is filled from the small pile before the big one is opened, and from the big one only when the
    small one is finished. The top card of another row may move there too, whatever it is.
    A turn may end with a place left empty: the other player gains it, and nothing is said about it.
+   The rows may be played as long as the big pile is closed. Once a card of it is opened, only that card is played, or thrown.
    Taken from "Russian Bank": building down in changing colours, loading the other player's piles, turning the trash over. */
 (function(root){
   const SUITS = ['s','h','c','d'], red = s => s==='h' || s==='d', top = a => a[a.length-1];
@@ -41,6 +42,7 @@
   function canPut(S, from, to){
     const card = cardAt(S, from), p = S.turn;
     if(!card || from===to) return false;
+    if(S.drawn && from!=='drawn') return false; // an opened card is played before anything else
     if(to==='mid') return midPile(S, card)>=0;
     if(from==='trash') return false;
     const c = col(to);
