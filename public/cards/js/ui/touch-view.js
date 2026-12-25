@@ -9,6 +9,7 @@ const STEP = 1500; // between two moves of the computer: enough to see what she 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = null, level = 'normal', myName = '', sel = null, last = null, missed = null, note = null, frozen = false, serial = 0;
 let online = false, foe = {name:BOT, look:0}, away = false, version = 0, dealing = false; // foe: who sits across
+let turning = -1; // a middle pile whose king has just landed: still face up, about to be turned over
 let hold = null; // the table of a proof that has just succeeded, shown for a moment before the game goes on
 
 const rank = r => ({1:'A', 11:'J', 12:'Q', 13:'K'})[r] || String(r);
@@ -70,9 +71,24 @@ function rowHtml(c){
   const cards = a.map((x,i)=>{ const t = i===a.length-1; return cardHtml(x, t ? 'top'+mark(loc) : missed===loc+':'+i ? 'missed' : '', (right?'left':'right')+':'+(i*off).toFixed(1)+'px;z-index:'+(i+1), t || missed===loc+':'+i ? '' : strip(x, !right)); }).join('');
   return '<button class="row'+(sel===loc ? ' sel' : '')+'" data-loc="'+loc+'" aria-label="שורה '+(c+1)+', '+(a.length ? read(top(a)) : 'ריקה')+'">'+(cards||'<span class="slot empty"></span>')+'</button>';
 }
+// A middle pile that reached the king is finished: its last card lies face down.
+const midHtml = (a, k) => a.length===13 && turning!==k ? back(last==='mid'+k ? 'last' : '', true) : cardHtml(top(a), last==='mid'+k ? 'last' : '');
+// The king is seen for a moment, and then turned over. Only this place is drawn again, so a card in the air is not disturbed.
+function turnSoon(k){
+  const n = serial; turning = k;
+  setTimeout(()=>{
+    if(turning===k) turning = -1;
+    const T = n===serial && S && (hold || S.proof && S.proof.board || S), el = T && T.mid[k].length===13 && cardEl('mid', k);
+    if(!el) return;
+    const swap = ()=>{ el.innerHTML = midHtml(T.mid[k], k); };
+    if(calm || !el.animate){ swap(); return; }
+    el.animate([{transform:'none'}, {transform:'scaleX(0)'}], {duration:150, easing:'ease-in'}).onfinish = ()=>{ swap(); el.animate([{transform:'scaleX(0)'}, {transform:'none'}], {duration:170, easing:'ease-out'}); };
+  }, 750);
+}
 function middleHtml(){
-  return '<button id="middle" data-loc="mid" aria-label="האמצע, '+S.mid.reduce((n,a)=>n+a.length,0)+' קלפים">'+S.mid.map((a,k)=>
-    a.length ? '<span class="slot">'+cardHtml(top(a), last==='mid'+k ? 'last' : '')+'</span>'
+  const full = S.mid.filter(a=>a.length===13).length;
+  return '<button id="middle" data-loc="mid" aria-label="האמצע, '+S.mid.reduce((n,a)=>n+a.length,0)+' קלפים'+(full ? ', חבילות גמורות: '+full : '')+'">'+S.mid.map((a,k)=>
+    a.length ? '<span class="slot">'+midHtml(a, k)+'</span>'
              : '<span class="slot empty">'+Salon.suit(R.SUITS[k>>1]).replace(/fill="[^"]*"/, 'fill="#F5E6C9"')+'</span>').join('')+'</button>';
 }
 
@@ -140,6 +156,7 @@ function move(a, next){
   if(a.do==='put'){ dest = a.to==='mid' ? 'mid' : /^c\d/.test(a.to) ? a.to : across+a.to.slice(1); last = dest==='mid' ? 'mid'+k : dest; }
   if(a.do==='throw') dest = last = o+'trash';
   if(a.do==='open'){ if(p===ME) sel = 'drawn'; }
+  if(k>=0 && card.r===13) turnSoon(k);
   if(p!==ME) note = [(online ? friendDid : botSays)(a, card), ''];
   render();
   if(dest) fly(from, cardEl(dest, k));
@@ -210,6 +227,7 @@ function proofMove(a, next){
   if(!r){ render(); return {done:null}; }
   const dest = a.to==='mid' ? 'mid' : /^c\d/.test(a.to) ? a.to : across+a.to.slice(1);
   sel = missed = null; last = dest==='mid' ? 'mid'+k : dest;
+  if(k>=0 && card.r===13) turnSoon(k);
   if(p!==ME) note = null;
   if(r.done){
     hold = b; frozen = 'touch';
