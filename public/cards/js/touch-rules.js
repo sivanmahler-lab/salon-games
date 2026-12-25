@@ -5,7 +5,8 @@
    trash and the turn passes; the trash is played only to the middle. The middle is a must, the sides are free: "טאצ׳" is said
    only when a card that could go to the middle was missed, and then the turn passes.
    An empty place on the table is filled from the small pile before the big one is opened, and from the big one only when the
-   small one is finished. A turn may end with a place left empty: the other player gains it, and nothing is said about it.
+   small one is finished. The top card of another row may move there too, whatever it is.
+   A turn may end with a place left empty: the other player gains it, and nothing is said about it.
    Taken from "Russian Bank": building down in changing colours, loading the other player's piles, turning the trash over. */
 (function(root){
   const SUITS = ['s','h','c','d'], red = s => s==='h' || s==='d', top = a => a[a.length-1];
@@ -45,7 +46,7 @@
     const c = col(to);
     if(c>=0){
       const on = top(S.cols[c]);
-      if(!on) return from==='small' || from==='drawn' && !S.small[p].length;
+      if(!on) return from!=='drawn' || !S.small[p].length; // from another row too
       return on.r===card.r+1 && red(on.s)!==red(card.s);
     }
     const on = top(to==='osmall' ? S.small[other(p)] : to==='otrash' ? S.trash[other(p)] : []);
