@@ -9,12 +9,26 @@ const STEP = 1500; // between two moves of the computer: enough to see what she 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = null, level = 'normal', myName = '', sel = null, last = null, missed = null, note = null, frozen = false, serial = 0;
 let online = false, foe = {name:BOT, look:0}, away = false, version = 0, dealing = false; // foe: who sits across
+let hold = null; // the table of a proof that has just succeeded, shown for a moment before the game goes on
 
 const rank = r => ({1:'A', 11:'J', 12:'Q', 13:'K'})[r] || String(r);
 const SYM = {s:'♠', h:'♥', c:'♣', d:'♦'}, SUIT_HE = {s:'עלה', h:'לב', c:'תלתן', d:'מעוין'};
 const RANK_HE = {1:'אס', 11:'נסיך', 12:'מלכה', 13:'מלך'};
 const say = c => UI.ltr(rank(c.r)+SYM[c.s]), read = c => (RANK_HE[c.r]||c.r)+' '+SUIT_HE[c.s];
 const top = a => a[a.length-1];
+// A proof: whoever said "טאצ׳" plays in the place of the other, on the table as it was before the mistake.
+const proving = ()=>!!(S && S.proof && S.turn!==ME && !frozen && !S.over); // it is I who prove
+const inRules = loc => /^(c\d|mid)$/.test(loc) ? loc : loc[0]==='o' ? loc.slice(1) : 'o'+loc; // on the screen the other's piles are 'o...', in the rules they belong to the turn
+const fits = (from, to) => proving() ? R.canProve(S.proof.board, inRules(from), inRules(to)) : R.canPut(S, from, to);
+// A card that I may take now.
+function lift(loc){
+  if(!S || frozen || S.over) return null;
+  if(S.proof){
+    if(!proving() || !/^(c\d|o(small|drawn|trash))$/.test(loc)) return null;
+    const b = S.proof.board; return b.used && loc==='osmall' || b.drawn && loc!=='odrawn' ? null : R.cardAt(b, inRules(loc));
+  }
+  return S.turn===ME && !(S.drawn && loc!=='drawn') ? R.cardAt(S, loc) : null;
+}
 
 // ---- drawing
 // A card that is covered shows only a strip on one side: its rank and suit stand there.
@@ -27,13 +41,13 @@ const back = (cls, mine) => '<span class="back '+cls+'">'+(mine ? Salon.cardBack
 const mark = loc => (last===loc ? ' last' : '')+(missed===loc ? ' missed' : '');
 
 function heap(p, kind){
-  const mine = p===ME, turn = S.turn===p, arr = S[kind][p], open = kind==='big' ? (turn ? S.drawn : null) : top(arr);
+  const mine = p===ME, turn = S.turn===p, arr = S[kind][p], shut = kind==='small' && turn && S.used, open = kind==='big' ? (turn ? S.drawn : null) : shut ? null : top(arr);
   const loc = (mine ? '' : 'o')+(kind==='big' && open ? 'drawn' : kind);
-  const n = arr.length+(kind==='big' && open ? 1 : 0), rest = arr.length-(kind==='big' ? 0 : 1);
+  const n = arr.length+(kind==='big' && open ? 1 : 0), rest = arr.length-(kind==='big' || shut ? 0 : 1);
   const name = {small:'קטנה', big:'גדולה', trash:'זבל'}[kind];
   const hidden = kind!=='trash' && rest>0 ? back(open ? 'under' : '', mine) : '';
   const label = (mine ? 'שלי, ' : UI.esc(foe.name)+', ')+'קופה '+name+', '+n+' קלפים'+(open ? ', '+read(open) : '');
-  return '<button class="heap'+(sel===loc && mine ? ' sel' : '')+'" data-loc="'+(mine && kind==='big' && !open ? 'big' : loc)+'" aria-label="'+label+'">'
+  return '<button class="heap'+(sel===loc ? ' sel' : '')+'" data-loc="'+(mine && kind==='big' && !open ? 'big' : loc)+'" aria-label="'+label+'">'
     +'<span class="slot'+(n ? '' : ' empty')+'">'+hidden+(open ? cardHtml(open, 'top'+mark(loc)) : '')+'</span>'
     +(mine ? '<span>'+name+' '+n+'</span>' : '<span><span>'+name+'</span><b>'+n+'</b></span>')+'</button>';
 }
@@ -53,7 +67,7 @@ function measure(){
 function rowHtml(c){
   const a = S.cols[c], right = c<4, loc = 'c'+c; // my four rows are on the right
   const off = a.length>1 ? Math.min(size.cw*.47, (size.side-size.cw)/(a.length-1)) : 0;
-  const cards = a.map((x,i)=>{ const t = i===a.length-1; return cardHtml(x, t ? 'top'+mark(loc) : '', (right?'left':'right')+':'+(i*off).toFixed(1)+'px;z-index:'+(i+1), t ? '' : strip(x, !right)); }).join('');
+  const cards = a.map((x,i)=>{ const t = i===a.length-1; return cardHtml(x, t ? 'top'+mark(loc) : missed===loc+':'+i ? 'missed' : '', (right?'left':'right')+':'+(i*off).toFixed(1)+'px;z-index:'+(i+1), t || missed===loc+':'+i ? '' : strip(x, !right)); }).join('');
   return '<button class="row'+(sel===loc ? ' sel' : '')+'" data-loc="'+loc+'" aria-label="שורה '+(c+1)+', '+(a.length ? read(top(a)) : 'ריקה')+'">'+(cards||'<span class="slot empty"></span>')+'</button>';
 }
 function middleHtml(){
@@ -67,6 +81,8 @@ const who = ()=>UI.esc(UI.iso(foe.name));
 // The screen never tells where a card can go, or that it has no place: finding it is the game.
 function lineText(){
   if(note) return note;
+  if(proving()) return sel ? [say(lift(sel))+'<small>נוגעים במקום שרוצים לשים בו</small>', 'mine'] : ['מוכיחים: מחלצים קלף לאמצע<small>משחקים בקלפים של '+who()+', מלפני הפספוס</small>', 'mine'];
+  if(S.proof) return ['טאצ׳ של '+who()+'<small>עכשיו מוכיחים איך אפשר היה לחלץ קלף</small>', ''];
   if(S.turn!==ME) return ['התור של '+who()+'<small>'+(away ? 'החיבור שם נותק. המקום נשמר, ומחכים' : online ? 'שמים לב אם יש פספוס לאמצע' : 'שמים לב אם היא מפספסת קלף לאמצע')+'</small>', ''];
   if(S.drawn && sel==='drawn') return ['נפתח '+say(S.drawn)+'<small>שמים במקום שלו, או בזבל</small>', 'mine'];
   if(sel) return [say(R.cardAt(S, sel))+'<small>'+(sel==='trash' ? 'מהזבל משחקים רק לאמצע' : 'נוגעים במקום שרוצים לשים בו')+'</small>', 'mine'];
@@ -76,13 +92,18 @@ function lineText(){
 function render(){
   if(!S) return;
   const was = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.loc : null;
+  const game = S; S = hold || S.proof && S.proof.board || S; // while proving, the table of the proof is drawn
   $('them').innerHTML = person(1)+heap(1,'small')+heap(1,'big')+heap(1,'trash');
   $('me').innerHTML = person(0)+heap(0,'small')+heap(0,'big')+heap(0,'trash');
   measure();
   $('board').innerHTML = '<div class="rows" id="rows-l">'+[4,5,6,7].map(rowHtml).join('')+'</div>'+middleHtml()+'<div class="rows" id="rows-r">'+[0,1,2,3].map(rowHtml).join('')+'</div>';
-  const [t, cls] = lineText();
+  S = game;
+  const [t, cls] = lineText(), my = proving();
+  $('screen-game').classList.toggle('proof', !!(S.proof || hold));
   $('line').className = 'table-line '+cls; $('line').innerHTML = t;
-  $('touch-btn').disabled = S.turn===ME || !!S.called || !!frozen || !!S.over;
+  $('touch-btn').textContent = my ? 'ויתור' : 'טאצ׳!';
+  $('touch-btn').disabled = !my && (S.turn===ME || !!S.called || !!frozen || !!S.over);
+  $('again-btn').classList.toggle('off', !my);
   $('pass-btn').classList.toggle('off', !(S.turn===ME && !frozen && R.canPass(S)));
   dragHide(); // the table can be drawn again while a card is in the air
   $('tb-info').textContent = online ? 'קוד '+UI.ltr(TouchNet.code()) : '';
@@ -148,70 +169,132 @@ function friendDid(a, card){
   return x+' עבר לצד'+at;
 }
 function act(a){
-  if(!S || S.turn!==ME || frozen || S.over) return;
+  if(!S || S.proof || S.turn!==ME || frozen || S.over) return;
   if(online){
     if(move(a)) TouchNet.commit(s=>s && s.turn===ME && R.play(s, a) ? {state:s, ev:{act:TouchNet.seat()===1 ? R.flipAct(a) : a}} : null);
     return;
   }
-  const hadMiss = !!S.miss, turns = S.turns;
+  const had = S.miss, turns = S.turns;
   if(!move(a)) return;
   if(S.over) return;
   // Missed a card for the middle: she may notice. When the turn has already passed there is nothing to say.
-  if(!hadMiss && S.miss && S.turns===turns && R.notices(level)){ setTimeoutHere(()=>herTouch(), 650); frozen = 'wait'; render(); return; }
+  if(S.miss && (!had || had.steps && !S.miss.steps) && S.turns===turns && R.notices(level, null, S.miss)){ setTimeoutHere(()=>herTouch(), 650); frozen = 'wait'; render(); return; }
   if(S.turn!==ME) botSoon();
 }
 const setTimeoutHere = (f, ms)=>{ const n = serial; setTimeout(()=>{ if(n===serial && S && !S.over) f(); }, ms); };
 
 function shout(){ const el = $('shout'); el.innerHTML = '<span>טאצ׳!</span>'; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 1300); }
 function herTouch(){
-  const m = R.touch(S); sel = null; frozen = 'bot';
+  const said = R.claim(S), m = said && said.miss; sel = null; frozen = 'bot';
+  if(said && said.proof){
+    note = [BOT+' קראה טאצ׳!<small>היא מראה איך אפשר היה לחלץ קלף לאמצע</small>', 'peak'];
+    shout(); render(); save(); setTimeoutHere(herProof, 2200); return;
+  }
   if(!m){ frozen = false; render(); return; }
-  missed = where(m, ''); note = [BOT+' קראה טאצ׳!<small>'+say(m.card)+' היה צריך ללכת לאמצע. התור עובר</small>', 'peak'];
+  missed = where(m, ''); note = [BOT+' קראה טאצ׳!<small>'+why(m)+'. התור עובר</small>', 'peak'];
   shout(); render(); save();
   setTimeoutHere(()=>{ frozen = false; missed = null; note = null; render(); botSoon(); }, 3600);
 }
+const why = m => say(m.card)+' היה צריך ללכת לאמצע';
+function herProof(){
+  const a = S.proof && R.nextProof(S);
+  if(!a){ if(S.proof) R.giveUp(S); frozen = false; note = null; render(); save(); return; }
+  if(!proofMove(a).done) setTimeoutHere(herProof, STEP);
+}
+// ---- the proof. One move of it, mine or the other one's. next: the state after it, when it came from the other phone.
+function proofMove(a, next){
+  const b = S.proof.board, p = b.turn, o = p===ME ? '' : 'o', across = p===ME ? 'o' : '';
+  const src = cardEl(/^c\d/.test(a.from) ? a.from : o+a.from), from = dropped || src && src.getBoundingClientRect();
+  const card = R.cardAt(b, a.from), k = card && a.to==='mid' ? R.midPile(b, card) : -1, r = R.prove(S, a);
+  if(next) S = next;
+  if(!r){ render(); return {done:null}; }
+  const dest = a.to==='mid' ? 'mid' : /^c\d/.test(a.to) ? a.to : across+a.to.slice(1);
+  sel = missed = null; last = dest==='mid' ? 'mid'+k : dest;
+  if(p!==ME) note = null;
+  if(r.done){
+    hold = b; frozen = 'touch';
+    note = p!==ME ? ['הוכחתם! זה טאצ׳<small>'+say(r.done)+' יכול היה להגיע לאמצע. התור שלכם</small>', 'peak'] : ['הטאצ׳ הוכח<small>'+say(r.done)+' יכול היה להגיע לאמצע. התור עובר</small>', 'peak'];
+    const n = serial;
+    setTimeout(()=>{ if(n===serial && S && hold===b) proofOver(); }, 3000);
+  }
+  render(); fly(from, cardEl(dest, k)); save();
+  return r;
+}
+// Back to the game as it stands.
+function proofOver(){
+  hold = null; frozen = false; note = null; last = null; sel = S.turn===ME && S.drawn ? 'drawn' : null; render();
+  if(S.over) end(); else if(online) alertTurn(); else if(S.turn!==ME) botSoon();
+}
+const forSeat = a => TouchNet.seat()===1 ? R.flipAct(a) : a;
+function proveAct(a){
+  if(!proofMove(a) || !online) return;
+  TouchNet.commit(s=>s && s.proof && s.turn!==ME && R.prove(s, a) ? {state:s, ev:{step:forSeat(a)}} : null);
+}
+function proveAgain(){
+  if(!proving()) return;
+  R.restart(S); sel = last = note = null; render(); save();
+  if(online) TouchNet.commit(s=>{ if(!s || !s.proof || s.turn===ME) return null; R.restart(s); return {state:s, ev:{again:true}}; });
+}
+function giveUp(){
+  R.giveUp(S); sel = last = null; note = ['הטאצ׳ לא הוכח<small>המשחק ממשיך מאותו מקום</small>', '']; render(); save();
+  if(online) TouchNet.commit(s=>{ if(!s || !s.proof || s.turn===ME) return null; R.giveUp(s); return {state:s, ev:{gave:true}}; });
+  else botSoon();
+}
+let claimedAt = 0; // a second press right after the call is not a wish to give up
+const EARLY = 'עדיין לא היה פספוס בתור הזה';
 // The missed card, if it is still where it was. A card that was opened from the big pile is in the trash by now.
 function where(m, o){
   const c = online && TouchNet.seat()===1 ? R.flipAct({do:'put', from:m.from, to:'mid'}).from : m.from; // sent as seat 0 sees it
   const loc = /^c\d/.test(m.from) ? c : o+(m.from==='drawn' ? 'trash' : m.from);
-  const p = o ? 1 : 0, now = /^c/.test(loc) ? top(S.cols[+loc[1]]) : top(S[loc.replace(/^o/,'')][p]);
+  if(/^c/.test(loc)){ // in a row it may lie under others
+    const a = S.cols[+loc[1]], i = a.findIndex(x=>x.r===m.card.r && x.s===m.card.s);
+    return i<0 ? null : i===a.length-1 ? loc : loc+':'+i;
+  }
+  const p = o ? 1 : 0, now = top(S[loc.replace(/^o/,'')][p]);
   return now && now.r===m.card.r && now.s===m.card.s ? loc : null;
 }
 function callTouch(){
+  if(proving()){ if(Date.now()-claimedAt>1200) giveUp(); return; }
   if(!S || S.turn===ME || S.called || frozen || S.over) return;
   if(online){ callFriend(); return; }
+  const said = R.claim(S);
+  if(!said) return;
+  if(said.early){ toast(EARLY); return; }
   serial++; // stops her next move
-  const m = R.touch(S);
-  if(!m){
-    note = ['לא היה פספוס<small>'+BOT+' ממשיכה</small>', '']; render(); botSoon(); return;
-  }
-  frozen = 'me'; missed = where(m, 'o'); note = ['תפסתם אותה!<small>'+say(m.card)+' היה צריך ללכת לאמצע. התור שלכם</small>', 'peak'];
+  if(said.proof){ claimedAt = Date.now(); sel = last = missed = note = null; shout(); render(); save(); return; }
+  const m = said.miss;
+  frozen = 'me'; missed = where(m, 'o'); note = ['תפסתם אותה!<small>'+why(m)+'. התור שלכם</small>', 'peak'];
   shout(); render(); save();
   setTimeoutHere(()=>{ frozen = false; missed = null; note = null; render(); }, 3000);
 }
 // Against a friend the newest state on the server decides whether something was missed.
 async function callFriend(){
   frozen = 'wait'; render();
-  const said = await TouchNet.commit(s=>{ if(!s || s.turn===ME || s.called || s.over) return null; const m = R.touch(s); const from = m && (TouchNet.seat()===1 ? R.flipAct({do:'put', from:m.from, to:'mid'}).from : m.from); return {state:s, ev:m ? {touch:{card:m.card, from}} : {nothing:true}}; });
+  let early = false;
+  const said = await TouchNet.commit(s=>{ early = false; if(!s || s.turn===ME) return null; const c = R.claim(s), m = c && c.miss; if(!c) return null; if(c.early){ early = true; return null; } const from = m && (TouchNet.seat()===1 ? R.flipAct({do:'put', from:m.from, to:'mid'}).from : m.from); return {state:s, ev:m ? {touch:{card:m.card, from}} : {claim:true}}; });
   if(frozen==='wait') frozen = false;
   render();
-  if(!said) toast('התור כבר עבר');
+  if(!said) toast(early ? EARLY : 'התור כבר עבר');
 }
 // Something new on the table between the two phones. ev: what was done, and by whom.
 function arrived(next, ev, v){
   const news = v>version, step = v===version+1, mine = ev.by===TouchNet.seat(); version = v;
   if(!S || !document.body.classList.contains('in-game') || ev.deal && news){ begin(next); return; }
   const known = JSON.stringify(next)===JSON.stringify(S);
-  if(known && (!news || mine && ev.act)) return; // my own move, which is on the screen already
+  if(known && (!news || mine && (ev.act || ev.step || ev.again || ev.gave))) return; // my own move, which is on the screen already
+  if(hold && news){ hold = null; frozen = false; }
   if(!news){ S = next; sel = null; render(); return; }
   if(ev.touch){
     S = next; sel = null; last = null; missed = where(ev.touch, mine ? 'o' : '');
-    note = [(mine ? 'תפסתם!' : who()+': טאצ׳!')+'<small>'+say(ev.touch.card)+' היה צריך ללכת לאמצע. '+(mine ? 'התור שלכם' : 'התור עובר')+'</small>', 'peak'];
+    note = [(mine ? 'תפסתם!' : who()+': טאצ׳!')+'<small>'+why(ev.touch)+'. '+(mine ? 'התור שלכם' : 'התור עובר')+'</small>', 'peak'];
     shout(); frozen = 'touch'; render();
     setTimeoutHere(()=>{ frozen = false; missed = null; note = null; render(); alertTurn(); }, mine ? 2600 : 3200);
     return;
   }
-  if(ev.nothing){ S = next; if(mine) note = ['לא היה פספוס<small>המשחק ממשיך</small>', '']; else toast(foe.name+': טאצ׳! אבל לא היה פספוס'); render(); return; }
+  if(ev.claim){ S = next; sel = last = missed = note = null; frozen = false; claimedAt = Date.now(); shout(); render(); alertTurn(); return; }
+  if(ev.step && !mine && step && S.proof){ proofMove(forSeat(ev.step), next); return; }
+  if(ev.again){ S = next; sel = last = note = null; render(); return; }
+  if(ev.gave){ S = next; note = last = null; sel = S.turn===ME && S.drawn ? 'drawn' : null; render(); if(!mine) toast('הטאצ׳ לא הוכח. ממשיכים מאותו מקום'); alertTurn(); return; }
   if(!mine && step && ev.act && S.turn!==ME){
     if(frozen==='touch') frozen = false;
     move(TouchNet.seat()===1 ? R.flipAct(ev.act) : ev.act, next);
@@ -219,16 +302,16 @@ function arrived(next, ev, v){
   } else { S = next; if(S.turn!==ME || sel && !R.cardAt(S, sel)) sel = null; if(S.turn===ME && S.drawn && !sel) sel = 'drawn'; render(); if(S.over) end(); }
   alertTurn();
 }
-const alertTurn = ()=>TurnAlert.check(online && S && S.turn===ME && !S.over);
+const alertTurn = ()=>TurnAlert.check(online && S && S.turn===ME && !S.proof && !S.over);
 function begin(next){
-  serial++; S = next; sel = S.turn===ME && S.drawn ? 'drawn' : null; last = missed = null; frozen = false; TurnAlert.check(false);
+  serial++; hold = null; S = next; sel = S.turn===ME && S.drawn ? 'drawn' : null; last = missed = null; frozen = false; TurnAlert.check(false);
   $('end-modal').classList.remove('show'); $('ask-modal').classList.remove('show'); show('screen-game');
   note = S.turns===0 && !S.moved && !S.drawn ? [S.turn===ME ? 'אתם מתחילים<small>הקלף הפתוח שלכם גבוה יותר</small>' : who()+' בתור הראשון<small>הקלף הפתוח שם גבוה יותר</small>', S.turn===ME ? 'mine' : ''] : null;
   render(); if(S.over) end(); else alertTurn();
 }
 function botSoon(){
   setTimeoutHere(()=>{
-    if(S.turn===ME || frozen) return;
+    if(S.turn===ME || S.proof || frozen) return;
     move(R.choose(S, level));
     if(S.over) return;
     if(S.turn!==ME) botSoon();
@@ -241,6 +324,13 @@ const ONLY = 'עכשיו משחקים רק עם הקלף שנפתח';
 let tapped = {loc:null, at:0};
 function tap(loc){
   if(!S || S.over) return;
+  if(proving()){
+    note = null;
+    if(sel && sel!==loc && fits(sel, loc)) return proveAct({do:'put', from:inRules(sel), to:inRules(loc)});
+    if(sel===loc) sel = null; else if(lift(loc)) sel = loc; else toast(sel ? 'הקלף לא מתאים לכאן' : 'את הקלף הזה אי אפשר להזיז עכשיו');
+    render(); return;
+  }
+  if(S.proof){ toast('מחכים להוכחה של '+UI.iso(foe.name)); return; }
   if(S.turn!==ME){ toast('עכשיו התור של '+UI.iso(foe.name)); return; }
   if(frozen) return;
   note = null;
@@ -261,7 +351,7 @@ $('screen-game').addEventListener('click', e=>{ if(Date.now()-swallow<350) retur
 // Dragging: the card follows the finger, and is put down where it is let go. A wrong place says nothing: the card goes back.
 let drag = null, press = null, dropped = null, swallow = 0; // press: a finger that is down and has not moved
 // Every place on the table outside my own piles, and how wide a card is there.
-const places = ()=>[...document.querySelectorAll('#board [data-loc], #them [data-loc]')].map(b=>({r:b.getBoundingClientRect(), w:b.closest('#board') ? size.cw : b.querySelector('.slot').offsetWidth}));
+const places = ()=>[...document.querySelectorAll('#board [data-loc], '+(proving() ? '#me' : '#them')+' [data-loc]')].map(b=>({r:b.getBoundingClientRect(), w:b.closest('#board') ? size.cw : b.querySelector('.slot').offsetWidth}));
 function dragStart(){
   const el = cardEl(drag.loc); if(!el){ drag = null; return false; }
   const r = el.getBoundingClientRect(), g = el.cloneNode(true);
@@ -278,7 +368,7 @@ function dragStart(){
 function under(d, r){
   for(const [x,y] of [[d.x,d.y], [r.left+r.width/2, r.top+r.height/2]]){
     const at = document.elementFromPoint(x, y), b = at && at.closest('[data-loc]'), to = b && b.dataset.loc;
-    if(to && to!==d.loc && (/^(c\d|mid|osmall|otrash)$/.test(to) || to==='trash' && d.loc==='drawn')) return b;
+    if(to && to!==d.loc && ((proving() ? /^(c\d|mid|small|trash)$/ : /^(c\d|mid|osmall|otrash)$/).test(to) || to==='trash' && d.loc==='drawn')) return b;
   }
   return null;
 }
@@ -287,15 +377,15 @@ function dragHide(){ const el = drag && drag.ghost && cardEl(drag.loc); if(el) e
 function dragEnd(put){
   const d = drag; drag = null; if(!d || !d.ghost) return;
   swallow = Date.now();
-  const r = d.ghost.getBoundingClientRect(), mine = S && S.turn===ME && !frozen && !S.over && R.cardAt(S, d.loc);
+  const r = d.ghost.getBoundingClientRect(), mine = lift(d.loc);
   d.ghost.remove(); aim(null);
   if(put && mine){
     const b = under(d, r), to = b && b.dataset.loc;
-    const a = !to ? null : R.canPut(S, d.loc, to) ? {do:'put', from:d.loc, to} : d.loc==='drawn' && to==='trash' ? {do:'throw'} : null;
-    if(a){ dropped = r; act(a); dropped = null; return; }
+    const a = !to ? null : fits(d.loc, to) ? {do:'put', from:d.loc, to} : d.loc==='drawn' && to==='trash' ? {do:'throw'} : null;
+    if(a){ dropped = r; if(proving()) proveAct({do:'put', from:inRules(a.from), to:inRules(a.to)}); else act(a); dropped = null; return; }
   }
   if(!S) return;
-  if(S.turn===ME && S.drawn) sel = 'drawn';
+  if(S.turn===ME && S.drawn && !S.proof) sel = 'drawn';
   render();
   if(mine) fly(r, cardEl(d.loc));
 }
@@ -304,7 +394,7 @@ table.addEventListener('pointerdown', e=>{
   if(drag || !e.isPrimary || e.button || !S) return;
   const b = e.target.closest('[data-loc]'), loc = b && b.dataset.loc;
   press = loc ? {loc, id:e.pointerId, x:e.clientX, y:e.clientY} : null;
-  if(!loc || S.turn!==ME || frozen || S.over || !R.cardAt(S, loc) || S.drawn && loc!=='drawn') return;
+  if(!loc || !lift(loc)) return;
   drag = {loc, id:e.pointerId, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, ghost:null};
 });
 table.addEventListener('pointermove', e=>{
@@ -313,7 +403,7 @@ table.addEventListener('pointermove', e=>{
   const dx = drag.x-drag.x0, dy = drag.y-drag.y0;
   if(!drag.ghost){
     if(Math.hypot(dx, dy)<8) return;
-    if(S.turn!==ME || frozen || S.over){ drag = null; return; }
+    if(!lift(drag.loc)){ drag = null; return; }
     try{ table.setPointerCapture(e.pointerId); }catch(err){}
     if(!dragStart()) return;
   }
@@ -327,7 +417,7 @@ table.addEventListener('pointerup', e=>{
   // Pulling the closed pile opens a card too.
   if(p && p.id===e.pointerId && (p.loc==='big' || Math.hypot(e.clientX-p.x, e.clientY-p.y)<8)){ swallow = Date.now(); tap(p.loc); }
   // Trying to drag another card while an opened one waits.
-  else if(p && p.id===e.pointerId && S && S.turn===ME && S.drawn && !frozen && !S.over && p.loc!=='drawn' && R.cardAt(S, p.loc)){ swallow = Date.now(); toast(ONLY); }
+  else if(p && p.id===e.pointerId && S && S.turn===ME && S.drawn && !S.proof && !frozen && !S.over && p.loc!=='drawn' && R.cardAt(S, p.loc)){ swallow = Date.now(); toast(ONLY); }
 });
 // No fling of the page after a drag, see js/ui/drag.js.
 ['touchmove','touchend'].forEach(t=>table.addEventListener(t, e=>{ if(drag && drag.ghost && e.cancelable) e.preventDefault(); }, {passive:false}));
@@ -347,7 +437,7 @@ function setup(){
 }
 function deal(){
   if(online){ dealOnline(); return; }
-  serial++; S = R.deal(); sel = last = missed = null; frozen = false;
+  serial++; hold = null; S = R.deal(); sel = last = missed = null; frozen = false;
   $('end-modal').classList.remove('show'); show('screen-game');
   note = S.turn===ME ? null : [BOT+' מתחילה<small>הקלף הפתוח שלה גבוה יותר</small>', ''];
   render(); save(); cardsStarted('touch', false, [myName]);
@@ -361,8 +451,10 @@ function startGame(){
 function save(){ if(online) return; try{ if(S.over) localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, JSON.stringify({savedAt:Date.now(), state:S, level, name:myName})); }catch(e){} }
 function saved(){ try{ const g = JSON.parse(localStorage.getItem(SAVE)||'null'); return g && g.state && g.state.cols && g.state.cols.length===8 ? g : null; }catch(e){ return null; } }
 function resume(g){
-  serial++; S = g.state; level = g.level; myName = g.name||''; online = false; foe = {name:BOT, look:0}; away = false; sel = S.turn===ME && S.drawn ? 'drawn' : null; last = missed = note = null; frozen = false;
-  show('screen-game'); render(); if(S.turn!==ME) botSoon();
+  serial++; hold = null; S = g.state; level = g.level; myName = g.name||''; online = false; foe = {name:BOT, look:0}; away = false; sel = S.turn===ME && S.drawn ? 'drawn' : null; last = missed = note = null; frozen = false;
+  show('screen-game'); render();
+  if(S.proof && S.turn===ME){ frozen = 'bot'; sel = null; render(); setTimeoutHere(herProof, STEP); } // she was in the middle of a proof
+  else if(S.turn!==ME) botSoon();
 }
 function end(){
   const w = S.over.winner, a = R.left(S,0), b = R.left(S,1);
@@ -446,7 +538,7 @@ async function shareLink(){
 }
 function goLobby(){
   if(UI.SOLO){ goHub(); return; }
-  serial++; TouchNet.stop(); S = null; online = false; frozen = false; TurnAlert.check(false); show('screen-lobby');
+  serial++; TouchNet.stop(); hold = null; S = null; online = false; frozen = false; TurnAlert.check(false); show('screen-lobby');
 }
 // Back to the table this phone sat at, if it is still open. Otherwise the game against the computer, if one was left.
 async function offerTable(){
@@ -461,7 +553,7 @@ async function offerTable(){
 let afterRules = null;
 const openInstructions = then => { afterRules = typeof then==='function' ? then : null; $('instr-modal').classList.add('show'); };
 const closeInstructions = ()=>{ $('instr-modal').classList.remove('show'); if(afterRules){ const f = afterRules; afterRules = null; f(); } };
-Object.assign(window, {callTouch, act, setup, startGame, deal, newGame, askOut, showOnline, toggleJoin, createRoom, joinRoom, copyCode, shareLink, goLobby, openInstructions, closeInstructions,
+Object.assign(window, {callTouch, proveAgain, act, setup, startGame, deal, newGame, askOut, showOnline, toggleJoin, createRoom, joinRoom, copyCode, shareLink, goLobby, openInstructions, closeInstructions,
   openMenu:()=>{ $('menu-room').innerHTML = online ? 'קוד הערב: <b dir="ltr">'+TouchNet.code()+'</b>' : ''; $('menu-modal').classList.add('show'); }, closeMenu:()=>$('menu-modal').classList.remove('show'),
   goHub:()=>{ location.href = UI.HUB; }, goHome:()=>{ location.href = UI.HOME; }});
 
