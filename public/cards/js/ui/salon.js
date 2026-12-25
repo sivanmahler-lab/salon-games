@@ -168,9 +168,9 @@ const TABLES = {
     +tableCard(177,60,45,'K','h',5)+tableCard(102,100,45,'9','h',-8)+tableCard(252,100,45,'5','h',9)+tableCard(177,140,45,'A','h',-4),
   // two rows of three closed cards; two of the bottom row are open, and they are a pair
   six: () => tableMat(67,220)+[0,1,2,3,4,5].map(i=>{ const x = 111+(i%3)*66, y = i<3 ? 57 : 147; return i===3 ? tableCard(x,y,57,'6','h',0,1) : i===5 ? tableCard(x,y,57,'6','s',0,1) : tableCard(x,y,57); }).join(''),
-  // open cards on both sides and the middle between them: the two of hearts could go on the ace, and somebody noticed
-  touch: () => tableMat(22,310)+tableCard(70,55,54,'K','s')+tableCard(144,55,54,'A','h')+tablePlace(210,55,54,'s')+tableCard(284,55,54,'2','h',0,1)+tableCard(70,141,54,'7','c')+tablePlace(144,141,54,'c')+tablePlace(210,141,54,'d')+tableCard(284,141,54,'10','s')
-    +'<g transform="rotate(-4 177 140)"><path d="M108 112H246V170H108z" fill="'+CLAY_DARK+'"/><path d="M106 110H214L246 88L238 110H248V170H106z" fill="'+CLAY_DARK+'" stroke="'+K+'" stroke-width="4" stroke-linejoin="round"/><text x="177" y="159" text-anchor="middle" font-family="Karantina,sans-serif" font-weight="700" font-size="60" textLength="94" lengthAdjust="spacingAndGlyphs" fill="'+PAPER+'">טאצ׳!</text></g>'
+  // two rows of four: an open card on each side, and the four places of the middle still empty. The ace belongs there, and somebody noticed
+  touch: () => tableMat(42,270)+[['K','s',45],['7','h',113]].map(([r,t,y])=>tableCard(80,y,45,r,t)).join('')+tablePlace(145,45,45,'s')+tablePlace(209,45,45,'h')+tablePlace(145,113,45,'c')+tablePlace(209,113,45,'d')+tableCard(274,45,45,'10','c')+tableCard(274,113,45,'A','h',0,1)
+    +'<path d="M133 156H203L238 146L221 164V191H133z" fill="'+CLAY_DARK+'" stroke="'+K+'" stroke-width="3" stroke-linejoin="round"/><text x="177" y="186" text-anchor="middle" font-family="Karantina,sans-serif" font-weight="700" font-size="38" textLength="60" lengthAdjust="spacingAndGlyphs" fill="'+PAPER+'">טאצ׳!</text>'
 };
 const table = game => TABLES[game]();
 
