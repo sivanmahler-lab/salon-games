@@ -37,7 +37,7 @@
 }
 /* what is chosen */
 .sel .card.top{transform:translateY(-6%);box-shadow:0 0 0 4px var(--mustard),0 0 0 6px var(--ink);z-index:40 !important;}
-.card.last{box-shadow:0 0 0 3px var(--mustard),0 0 0 4.5px var(--ink);}
+.card.last,.slot .back.last{box-shadow:0 0 0 3px var(--mustard),0 0 0 4.5px var(--ink);}
 .card.missed{box-shadow:0 0 0 5px var(--clay),0 0 0 7px var(--paper);z-index:41 !important;animation:pop .4s ease-out 3;}
 #touch-btn{background:var(--clay-dark) !important;color:var(--paper) !important;font-family:var(--display);font-weight:700;font-size:40px !important;}
 #shout{position:fixed;inset:0;z-index:600;display:none;align-items:center;justify-content:center;pointer-events:none;}
