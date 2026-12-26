@@ -23,21 +23,25 @@ if (typed) { // 25.12, 25/12 or 25.12.2026
   if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== date) stop("אין תאריך כזה.");
   if (date < today) stop("התאריך הזה כבר עבר.");
 }
-const clues = [1, 2, 3, 4, 5].map((n) => env(`CLUE${n}`)).filter(Boolean);
+// Two tracks to the same answer. "clues" is the hard one: a page that was opened before there were tracks reads only it.
+const TRACKS = { HARD: "המסלול הקשה", EASY: "המסלול הקל" };
+const [clues, easy] = Object.keys(TRACKS).map((k) => [1, 2, 3].map((n) => env(`${k}${n}`) || stop(`חסר רמז ${n} של ${TRACKS[k]}.`)));
 const answer = env("ANSWER");
-if (!clues.length) stop("חסר רמז.");
 if (!answer) stop("חסרה תשובה.");
-const long = clues.find((c) => c.length > 160);
+const explain = env("EXPLAIN");
+if (!explain) stop("חסר הסבר קצר.");
+if (explain.length > 240) stop(`ההסבר ארוך מדי: ${explain.length} תווים, ואפשר עד 240.`);
+const long = [...clues, ...easy].find((c) => c.length > 160);
 if (long) stop(`הרמז הזה ארוך מדי, עד 160 תווים: ${long}`);
 const also = env("ALSO").split(",").map((x) => x.trim()).filter(Boolean);
 
 const all = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : {};
 const replaced = !!all[date];
-all[date] = { clues, answer, also };
+all[date] = { clues, easy, answer, also, explain };
 const kept = Object.fromEntries(Object.keys(all).sort().slice(-KEEP).map((k) => [k, all[k]]));
 
 const ok = process.env.APPROVED === "true";
-const show = [`**תאריך:** ${date.split("-").reverse().join(".")}`, ...clues.map((c, i) => `**רמז ${i + 1}:** ${c}`), `**התשובה:** ${answer}`, also.length ? `**מתקבל גם:** ${also.join(", ")}` : ""].filter(Boolean).join("\n\n");
+const show = [`**תאריך:** ${date.split("-").reverse().join(".")}`, ...[[TRACKS.HARD, clues], [TRACKS.EASY, easy]].flatMap(([name, list]) => list.map((c, i) => `**${name}, רמז ${i + 1}:** ${c}`)), `**התשובה:** ${answer}`, `**ההסבר:** ${explain}`, also.length ? `**מתקבל גם:** ${also.join(", ")}` : ""].filter(Boolean).join("\n\n");
 if (ok) {
   fs.mkdirSync("public/daily", { recursive: true });
   fs.writeFileSync(FILE, `${JSON.stringify(kept, null, 2)}\n`);

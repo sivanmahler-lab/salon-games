@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 /* The riddle of the day ("מה מתבשל", in the kitchen). The riddles are in daily/riddles.json, by date, and are written with
    the "Daily riddle" form on GitHub. The day is always the day in Israel, so everyone everywhere gets the same riddle.
-   What this device did with it (how many clues were opened, was it guessed) is kept on the device. */
+   What this device did with it (the track, how many clues were opened, was it guessed) is kept on the device.
+   Since 27 Dec 2026 a riddle has two tracks to the same answer: "clues" is the hard one, "easy" the easy one, and "explain"
+   is shown at the end. A riddle without "easy" is from before, and is played without choosing. */
 
 const KEY = "salon-kitchen";
 const FILE = "daily/riddles.json";
@@ -12,6 +14,10 @@ export const loadPlay = (date) => {
   return { date, open: 1, end: null }; // end: guessed | told
 };
 export const savePlay = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* it holds until the page is closed */ } };
+
+export const TRACKS = { easy: "המסלול הקל", hard: "המסלול הקשה" };
+export const hasTracks = (riddle) => !!riddle?.easy?.length;
+export const cluesOf = (riddle, track) => (hasTracks(riddle) && track === "easy" ? riddle.easy : riddle.clues);
 
 // Today's riddle. Before it is written, the last one that was.
 const pick = (all) => {
@@ -61,4 +67,7 @@ export function isRight(guess, { answer, also = [] }) {
 export const inClues = (n) => ["", "ברמז אחד", "בשני רמזים", "בשלושה רמזים", "בארבעה רמזים", "בחמישה רמזים"][n] || `ב־${n} רמזים`;
 export const shortDate = (date) => { const [, m, d] = date.split("-"); return `${Number(d)}.${Number(m)}`; };
 export const LINK = "https://salongames.co.il/?kitchen";
-export const shareText = (riddle, play) => `מה מתבשל? החידה של ${shortDate(riddle.date)}\n${play.end === "guessed" ? `ניחשתי ${inClues(play.open)}. ובכמה תנחשו אתם?` : "הפעם לא ניחשתי. ואתם?"}`;
+export const shareText = (riddle, play) => {
+  const on = hasTracks(riddle) && TRACKS[play.track] ? ` ב${TRACKS[play.track].replace(/^ה/, "")}` : ""; // במסלול הקשה
+  return `מה מתבשל? החידה של ${shortDate(riddle.date)}\n${play.end === "guessed" ? `ניחשתי${on} ${inClues(play.open)}. ובכמה תנחשו אתם?` : `הפעם לא ניחשתי${on}. ואתם?`}`;
+};
