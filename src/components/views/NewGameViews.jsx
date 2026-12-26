@@ -101,8 +101,8 @@ export function BoardGrid({ board, size = "min(60vw, 38vh)", onTap, onSlide, onS
 }
 
 /* A player's words after the round, in two groups: the words that gave points (✓ and the points) and the ones that
-   did not (✗, faded, with the reason). A sign and a heading, not only a colour. `onToggle` lets the host delete or
-   restore a word by pressing it. */
+   did not (✗, faded, with the reason). A sign and a heading, not only a colour. `onToggle` lets the host (or whoever plays
+   alone) delete or restore a word by pressing it. A word that is not on the word list is only marked, and still counts. */
 export function BoggleWords({ words, B, dict, onToggle, big }) {
   const idx = boggleIndex(B);
   const sorted = [...words].sort((a, b) => [...b].length - [...a].length || a.localeCompare(b, "he"));
@@ -146,9 +146,8 @@ export function BoggleWords({ words, B, dict, onToggle, big }) {
 export const adjacent = (a, b) => a !== b && Math.abs((a % 4) - (b % 4)) <= 1 && Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1;
 
 /* My words during the round (in the room game and in practice). Pressing a word asks, and a second press deletes it;
-   the question goes away by itself after a few seconds, or when a new word is started on the board (`busy`).
-   `unknown` marks a word that is not in the word list (practice checks this during the round). */
-export function MyWords({ words, onDelete, busy = false, unknown = () => false }) {
+   the question goes away by itself after a few seconds, or when a new word is started on the board (`busy`). */
+export function MyWords({ words, onDelete, busy = false }) {
   const [del, setDel] = useState(null);
   useEffect(() => { if (busy) setDel(null); }, [busy]);
   useEffect(() => {
@@ -159,9 +158,8 @@ export function MyWords({ words, onDelete, busy = false, unknown = () => false }
   if (!words.length) return <span className="m-auto text-center text-base font-bold" style={{ color: COLORS.muted }}>המילים שלך יופיעו כאן. לחיצה על מילה מוחקת אותה</span>;
   return words.map((w) => {
     const asks = del === w;
-    const odd = unknown(w);
     return (
-      <button key={w} type="button" data-mine={w} onClick={() => { if (asks) { setDel(null); onDelete(w); } else setDel(w); }} aria-label={asks ? `למחוק את ${showHeb(w)}? לחיצה נוספת מוחקת` : `${showHeb(w)}, לחיצה למחיקה`} className="rounded-lg border-2 px-2 text-base font-extrabold" style={{ minHeight: 34, borderColor: asks ? COLORS.coral : odd ? COLORS.amber : COLORS.text, borderStyle: odd && !asks ? "dashed" : "solid", background: asks ? COLORS.coral : "transparent", color: asks ? COLORS.ink : odd ? COLORS.muted : COLORS.text }}>
+      <button key={w} type="button" data-mine={w} onClick={() => { if (asks) { setDel(null); onDelete(w); } else setDel(w); }} aria-label={asks ? `למחוק את ${showHeb(w)}? לחיצה נוספת מוחקת` : `${showHeb(w)}, לחיצה למחיקה`} className="rounded-lg border-2 px-2 text-base font-extrabold" style={{ minHeight: 34, borderColor: asks ? COLORS.coral : COLORS.text, borderStyle: "solid", background: asks ? COLORS.coral : "transparent", color: asks ? COLORS.ink : COLORS.text }}>
         {asks ? <>למחוק את {showHeb(w)}?</> : <>{showHeb(w)} <span aria-hidden="true" style={{ color: COLORS.muted }}>×</span></>}
       </button>
     );
