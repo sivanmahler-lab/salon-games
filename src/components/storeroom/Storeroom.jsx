@@ -5,7 +5,7 @@ import { Stage, WarmBackground, DISPLAY, at, useViewport } from "../warm/Art";
 import WhoFor, { WHO, WHO_TITLE } from "../common/WhoFor";
 import CompleteGame from "../calm/CompleteGame";
 import { moveByArrows } from "../calm/room";
-import { STORE_LINE } from "../../utils/storeroom";
+import { STORE_LINE, storeFails } from "../../utils/storeroom";
 import { TO_HOME } from "../../utils/nav";
 import { useScrollTop } from "../../utils/extras";
 
@@ -22,7 +22,8 @@ const NOTES = {
 const When = ({ parts }) => parts.map((x) => <span key={x} style={{ display: "inline-block", whiteSpace: "nowrap" }}>{x} </span>);
 const GAME = { title: "מה קרה השנה?", text: "2026 מינואר עד דצמבר. מה אתם זוכרים?" };
 
-export default function Storeroom({ state, days, light, onHome }) {
+export default function Storeroom({ state, days, test, light, onHome }) {
+  if (storeFails) throw new Error("storeroom check: ?store=fail");
   const [playing, setPlaying] = useState(false); // whoever started before the door was locked finishes the game
   const [result, setResult] = useState(null);
   const { w, h } = useViewport();
@@ -33,7 +34,7 @@ export default function Storeroom({ state, days, light, onHome }) {
   if (playing) return <CompleteGame game="year" light={light} onLobby={() => setPlaying(false)} onHome={onHome} onDone={(r) => { setResult(r); setPlaying(false); }} />;
 
   const start = () => { setResult(null); setPlaying(true); };
-  const note = result ? { title: "זאת הייתה 2026", text: `זכרתם יחד ${result.hits} מתוך ${result.total}. שתהיה שנה טובה, עם הרבה סיפורים ל־2027!` } : { ...NOTES[state], count: state === "soon" ? left(days) : "" };
+  const note = result ? { title: "זאת הייתה 2026", text: `זכרתם יחד ${result.hits} מתוך ${result.total}. שתהיה שנה טובה, עם הרבה סיפורים ל־2027!` } : { ...NOTES[state], ...(test && { text: "זאת בדיקה. כל השאר רואים דלת סגורה עד 31 בדצמבר בשעה 18:00." }), count: state === "soon" ? left(days) : "" };
   const shared = { note, onHome, open: state === "open" || !!result, play: state === "open" ? start : null, again: !!result };
   return (
     <div ref={box} onKeyDown={(e) => moveByArrows(e, box.current)} className="salon-store">
