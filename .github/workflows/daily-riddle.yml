@@ -6,23 +6,29 @@ name: Daily riddle (חידת היום)
 on:
   workflow_dispatch:
     inputs:
-      clue1:
-        description: "רמז 1 (הכי קשה)"
+      hard1:
+        description: "המסלול הקשה, רמז 1 (הכי קשה)"
         required: true
-      clue2:
-        description: "רמז 2"
+      hard2:
+        description: "המסלול הקשה, רמז 2"
         required: true
-      clue3:
-        description: "רמז 3 (הכי קל)"
+      hard3:
+        description: "המסלול הקשה, רמז 3 (הכי קל במסלול)"
         required: true
-      clue4:
-        description: "רמז 4 (לא חובה)"
-        required: false
-      clue5:
-        description: "רמז 5 (לא חובה)"
-        required: false
+      easy1:
+        description: "המסלול הקל, רמז 1 (הכי קשה במסלול)"
+        required: true
+      easy2:
+        description: "המסלול הקל, רמז 2"
+        required: true
+      easy3:
+        description: "המסלול הקל, רמז 3 (הכי קל)"
+        required: true
       answer:
-        description: "התשובה"
+        description: "התשובה (אחת לשני המסלולים)"
+        required: true
+      explain:
+        description: "הסבר קצר, משפט או שניים. מופיע אחרי הפתרון"
         required: true
       also:
         description: "עוד תשובות שמתקבלות, עם פסיק ביניהן. למשל שם המשפחה לבד (לא חובה)"
@@ -54,12 +60,14 @@ jobs:
       - name: Read the riddle
         id: riddle
         env:
-          CLUE1: ${{ inputs.clue1 }}
-          CLUE2: ${{ inputs.clue2 }}
-          CLUE3: ${{ inputs.clue3 }}
-          CLUE4: ${{ inputs.clue4 }}
-          CLUE5: ${{ inputs.clue5 }}
+          HARD1: ${{ inputs.hard1 }}
+          HARD2: ${{ inputs.hard2 }}
+          HARD3: ${{ inputs.hard3 }}
+          EASY1: ${{ inputs.easy1 }}
+          EASY2: ${{ inputs.easy2 }}
+          EASY3: ${{ inputs.easy3 }}
           ANSWER: ${{ inputs.answer }}
+          EXPLAIN: ${{ inputs.explain }}
           ALSO: ${{ inputs.also }}
           DATE: ${{ inputs.date }}
           APPROVED: ${{ inputs.approved }}
