@@ -7,8 +7,15 @@ const LOCKS = Date.parse("2027-01-01T06:00:00+02:00");
 const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" });
 const dayOf = (t) => Date.parse(DAY.format(t)) / 864e5;
 
+/* The address with ?store opens the storeroom itself. For a check before the evening: ?store=test shows it as it will be when it is
+   open, and ?store=fail shows what is seen if the game breaks. Everybody else sees the door by the clock. */
+export const STORE_LINK = "store";
+const CHECK = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(STORE_LINK);
+export const storeFails = CHECK === "fail";
+
 const read = () => {
   const now = Date.now();
+  if (now < OPENS && (CHECK === "test" || storeFails)) return { state: "open", days: 0, test: true };
   return { state: now < OPENS ? "soon" : now < LOCKS ? "open" : "locked", days: Math.max(0, dayOf(OPENS) - dayOf(now)) };
 };
 // A page that stays open sees the door open by itself.

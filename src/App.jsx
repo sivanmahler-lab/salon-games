@@ -12,7 +12,8 @@ import CompleteGame from "./components/calm/CompleteGame";
 import Kitchen from "./components/kitchen/Kitchen";
 import Washroom, { WASHROOM_LINK } from "./components/washroom/Washroom";
 import Storeroom from "./components/storeroom/Storeroom";
-import { useStoreroom } from "./utils/storeroom";
+import StoreGuard from "./components/storeroom/StoreGuard";
+import { useStoreroom, STORE_LINK } from "./utils/storeroom";
 import { useRiddle } from "./utils/riddle";
 import AskSheet from "./components/common/AskSheet";
 import { NavContext, TO_WASHROOM } from "./utils/nav";
@@ -42,7 +43,7 @@ const sendLateSummary = (d) => { if (d && eveningPending(d.room)) notifyRoomEven
 export default function App() {
   useEffect(() => sendLateSummary(takeAbandonedHost()), []);
   const [joinInfo, setJoinInfo] = useState(resumeSeat);
-  const [mode, setMode] = useState(() => (joinInfo ? "player" : new URLSearchParams(window.location.search).has("kitchen") ? "kitchen" : new URLSearchParams(window.location.search).has(WASHROOM_LINK) ? "washroom" : "entry")); // entry (the home page) | party (the party floor on a phone) | host | player | solo | calm (סלון רגוע: its lobby, or one of its games) | kitchen (the riddle of the day) | store (המחסן: games for one evening) | washroom (השירותים: games to play alone)
+  const [mode, setMode] = useState(() => (joinInfo ? "player" : new URLSearchParams(window.location.search).has("kitchen") ? "kitchen" : new URLSearchParams(window.location.search).has(WASHROOM_LINK) ? "washroom" : new URLSearchParams(window.location.search).has(STORE_LINK) ? "store" : "entry")); // entry (the home page) | party (the party floor on a phone) | host | player | solo | calm (סלון רגוע: its lobby, or one of its games) | kitchen (the riddle of the day) | store (המחסן: games for one evening) | washroom (השירותים: games to play alone)
   const daily = useRiddle();
   const store = useStoreroom();
   // The evening this device runs: { key, kind: "tv" | "mirror", resume: { roomCode, room } | null, pick }. It goes on
@@ -86,7 +87,7 @@ export default function App() {
   useScrollTop(`${mode}|${showStats}`);
   const toHome = () => {
     const link = new URLSearchParams(window.location.search);
-    if (link.has("kitchen") || link.has(WASHROOM_LINK)) window.history.replaceState(null, "", window.location.pathname); // the link of a shared result, or of the way back from the cards, was used
+    if (link.has("kitchen") || link.has(WASHROOM_LINK) || link.has(STORE_LINK)) window.history.replaceState(null, "", window.location.pathname); // the link of a shared result, or of the way back from the cards, was used
     setFloorGame(null); setAlone(false); setMode("entry");
   };
   const toWashroom = () => { setAlone(false); setCalmGame(null); setMode("washroom"); };
@@ -207,7 +208,7 @@ export default function App() {
         <Washroom light={prefs.light} level={calmLevel} onLevel={pickLevel} onHome={toHome}
           onSolo={(id) => { setAlone(true); setSolo(id); setMode("solo"); }} onCalm={(id) => { setAlone(true); setCalmGame(id); setMode("calm"); }} />
       )}
-      {mode === "store" && !showStats && <Storeroom {...store} light={prefs.light} onHome={toHome} />}
+      {mode === "store" && !showStats && <StoreGuard onHome={toHome}><Storeroom {...store} light={prefs.light} onHome={toHome} /></StoreGuard>}
       {mode === "player" && joinInfo && <PlayerApp {...joinInfo} onExit={leavePlayer} onHome={() => { setPrefillCode(""); restSeat(); setJoinInfo(null); toHome(); }} onTakeover={(r) => { setJoinInfo(null); openEvening("tv", null, r); }} />}
       {askEnd && (
         <AskSheet
