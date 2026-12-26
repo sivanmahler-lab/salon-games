@@ -5,6 +5,12 @@ import { normHeb } from "../game/newGames";
    It is downloaded only when a Boggle screen opens. A word that is not on the list is
    only marked for the group to decide; nothing is removed automatically.
    Source and licence: public/boggle-words.LICENSE.txt (FrequencyWords, CC BY-SA 4.0). */
+// Real words that the list lacks (it comes from film subtitles). To add a word, write it here without vowel marks.
+const MISSING_WORDS = `
+הסלל הסליל הסלילו הסללתי הסללנו הסללה הסללת הסללות להסליל מסליל מסלילה מסלילים מסלילות
+אסליל יסליל תסליל נסליל יסלילו תסלילו הוסלל מוסלל מוסללת מוסללים סלילות
+הדגרה הנבטה הנגשה הצנעה השחרה השטחה לחלוח סלסל איזוב חמציץ ירקון כורכר לוטם מטווה סתוונית
+`.trim().split(/\s+/);
 let dict = null;
 let common = null; // the 20,000 most common words (the file lists the most common first)
 let loading = null;
@@ -18,7 +24,7 @@ export function loadBoggleDict() {
         const all = t.split("\n").filter(Boolean);
         const top = all.slice(0, 20000);
         common = new Set(top);
-        return (dict = new Set(all));
+        return (dict = new Set([...all, ...MISSING_WORDS.map(normHeb)]));
       })
       .catch(() => { loading = null; return null; });
   }
